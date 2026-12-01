@@ -639,12 +639,12 @@ export function EssayApp() {
                       key={item.id}
                       type="button"
                       onClick={() => goTo(item.id)}
-                      className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-150 ${isActive
-                          ? "bg-accent text-accent-foreground font-semibold"
-                          : "text-muted-foreground font-medium hover:bg-secondary/80 hover:text-foreground"
+                      className={`btn-tactile group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150 ${isActive
+                          ? "bg-accent text-accent-foreground font-semibold shadow-xs"
+                          : "text-muted-foreground font-medium hover:bg-secondary/80 hover:text-foreground hover:translate-x-0.5"
                         }`}
                     >
-                      <item.icon className={`size-4 shrink-0 ${isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"}`} />
+                      <item.icon className={`size-4 shrink-0 transition-transform duration-200 ${isActive ? "text-primary scale-105" : "text-muted-foreground group-hover:text-foreground group-hover:scale-105"}`} />
                       <span>{item.label}</span>
                     </button>
                   );
@@ -665,12 +665,12 @@ export function EssayApp() {
                       key={item.id}
                       type="button"
                       onClick={() => goTo(item.id)}
-                      className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-150 ${isActive
-                          ? "bg-accent text-accent-foreground font-semibold"
-                          : "text-muted-foreground font-medium hover:bg-secondary/80 hover:text-foreground"
+                      className={`btn-tactile group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150 ${isActive
+                          ? "bg-accent text-accent-foreground font-semibold shadow-xs"
+                          : "text-muted-foreground font-medium hover:bg-secondary/80 hover:text-foreground hover:translate-x-0.5"
                         }`}
                     >
-                      <item.icon className={`size-4 shrink-0 ${isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"}`} />
+                      <item.icon className={`size-4 shrink-0 transition-transform duration-200 ${isActive ? "text-primary scale-105" : "text-muted-foreground group-hover:text-foreground group-hover:scale-105"}`} />
                       <span>{item.label}</span>
                     </button>
                   );
@@ -737,10 +737,10 @@ export function EssayApp() {
 
           {/* Rodapé: Sequência & Logout */}
           <div className="mt-4 pt-3 border-t border-border/70 space-y-2">
-            <div className="rounded-2xl border border-border/70 bg-secondary/40 p-3">
+            <div className="card-interactive group rounded-2xl border border-border/70 bg-secondary/40 p-3 hover:border-amber-500/30">
               <div className="mb-2 flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                  <span className="grid size-6 place-items-center rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                  <span className="grid size-6 place-items-center rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
                     <Flame className="size-3.5" />
                   </span>
                   <span className="tabular-nums">{streakDays} {streakDays === 1 ? 'dia' : 'dias'}</span>
@@ -814,7 +814,7 @@ export function EssayApp() {
             >
               <MessageCircle className="size-4" />
               {unreadMessagesCount > 0 && (
-                <span className="tabular-nums absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                <span className="animate-pop-in tabular-nums absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground shadow-xs">
                   {unreadMessagesCount > 9 ? "9+" : unreadMessagesCount}
                 </span>
               )}
@@ -831,7 +831,7 @@ export function EssayApp() {
             >
               <Bell className="size-4" />
               {unreadNotifsCount > 0 && (
-                <span className="tabular-nums absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                <span className="animate-pop-in tabular-nums absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground shadow-xs">
                   {unreadNotifsCount > 9 ? "9+" : unreadNotifsCount}
                 </span>
               )}
@@ -865,7 +865,7 @@ export function EssayApp() {
           </div>
         </header>
 
-        <div className={`mx-auto max-w-7xl ${section === "mensagens" ? "p-0 md:p-6 lg:p-8" : "p-4 md:p-8 lg:p-10"}`}>
+        <div key={section} className={`animate-view-enter mx-auto max-w-7xl ${section === "mensagens" ? "p-0 md:p-6 lg:p-8" : "p-4 md:p-8 lg:p-10"}`}>
           {section === "dashboard" && <Dashboard goTo={goTo} />}
           {section === "feed" && (
             <SocialFeed
@@ -1113,9 +1113,9 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
       />
 
       {/* Proposta do Dia — Banner Violeta Moderno e Limpo */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#6d28d9] via-[#7c3aed] to-[#5b21b6] text-white p-6 sm:p-8 md:p-9 shadow-sm">
+      <section className="animate-card-rise relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#6d28d9] via-[#7c3aed] to-[#5b21b6] text-white p-6 sm:p-8 md:p-9 shadow-lg shadow-primary/20 transition-shadow duration-300 hover:shadow-xl hover:shadow-primary/25">
         <div
-          className="pointer-events-none absolute -top-20 -right-20 size-72 rounded-full opacity-30 blur-3xl"
+          className="animate-hero-float pointer-events-none absolute -top-20 -right-20 size-72 rounded-full opacity-35 blur-3xl"
           style={{ background: "radial-gradient(circle, #ddd6fe 0%, transparent 70%)" }}
         />
         <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -1139,11 +1139,11 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
           <div className="shrink-0">
             <Button
               onClick={() => goTo("laboratorio")}
-              className="h-11 rounded-xl bg-white text-primary hover:bg-white/95 font-semibold px-5 gap-2 shadow-sm"
+              className="group h-11 rounded-xl bg-white text-primary hover:bg-white/95 font-semibold px-5 gap-2 shadow-sm hover:shadow-md"
             >
-              <PenLine className="size-4" />
+              <PenLine className="size-4 transition-transform duration-200 group-hover:-rotate-6" />
               Começar redação
-              <ArrowRight className="size-4" />
+              <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </Button>
           </div>
         </div>
@@ -1151,13 +1151,17 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
 
       {/* Métricas Limpas */}
       <section className="mt-6 grid gap-4 sm:grid-cols-3">
-        {dashboardStats.map(({ value, label, meta, Icon }) => (
-          <div key={label} className="rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/30">
+        {dashboardStats.map(({ value, label, meta, Icon }, idx) => (
+          <div
+            key={label}
+            style={{ "--stagger": idx + 1 } as React.CSSProperties}
+            className="animate-card-rise card-interactive group rounded-2xl border border-border bg-card p-5 hover:border-primary/30"
+          >
             <div className="mb-4 flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">
                 {meta}
               </span>
-              <span className="grid size-8 place-items-center rounded-xl bg-accent text-primary">
+              <span className="grid size-9 place-items-center rounded-xl bg-accent text-primary transition-all duration-250 group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-110 group-hover:-rotate-3">
                 <Icon className="size-4" />
               </span>
             </div>
@@ -1179,18 +1183,19 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
             { id: "repertorio" as const, title: "Repertórios", sub: "Leis, obras e dados", Icon: BookOpen },
             { id: "mural" as const, title: "Mural Nota 1000", sub: "Textos comentados", Icon: Award },
             { id: "treinamento" as const, title: "Treinamento 900+", sub: "Modelos guiados", Icon: GraduationCap },
-          ].map(({ id, title, sub, Icon }) => (
+          ].map(({ id, title, sub, Icon }, idx) => (
             <button
               key={id}
               type="button"
               onClick={() => goTo(id)}
-              className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5 text-left transition-all hover:border-primary/40 hover:shadow-xs"
+              style={{ "--stagger": idx + 2 } as React.CSSProperties}
+              className="animate-card-rise card-interactive btn-tactile group flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5 text-left hover:border-primary/40"
             >
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-200 group-hover:scale-105">
                 <Icon className="size-4" />
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold text-foreground">{title}</span>
+                <span className="block truncate text-sm font-semibold text-foreground group-hover:text-primary transition-colors">{title}</span>
                 <span className="block truncate text-xs text-muted-foreground">{sub}</span>
               </span>
             </button>
@@ -1224,19 +1229,22 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
             </div>
 
             {essayStats.recentScores.map((score, i) => (
-              <div key={i} className="relative z-10 flex h-full flex-1 flex-col justify-end gap-2 text-center">
-                <span className="tabular-nums text-xs font-bold text-foreground">
+              <div key={i} className="group relative z-10 flex h-full flex-1 flex-col justify-end gap-2 text-center">
+                <span className="tabular-nums text-xs font-bold text-foreground transition-transform duration-200 group-hover:-translate-y-0.5">
                   {score > 0 ? score : "—"}
                 </span>
                 <div
-                  className={`mx-auto w-full max-w-[44px] rounded-t-xl transition-all ${
+                  className={`animate-bar-grow mx-auto w-full max-w-[44px] rounded-t-xl transition-colors duration-200 ${
                     score >= targetScoreNum
-                      ? "bg-success"
+                      ? "bg-success group-hover:bg-success/90"
                       : score > 0
-                      ? "bg-primary/85 hover:bg-primary"
+                      ? "bg-primary/85 group-hover:bg-primary"
                       : "bg-secondary"
                   }`}
-                  style={{ height: `${score > 0 ? Math.max(8, score / 10) : 6}%` }}
+                  style={{
+                    height: `${score > 0 ? Math.max(8, score / 10) : 6}%`,
+                    "--stagger": i + 1,
+                  } as React.CSSProperties}
                 />
                 <span className="tabular-nums pb-2 text-xs font-medium text-muted-foreground">
                   R{i + 1}
@@ -1274,7 +1282,7 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
                   strokeLinecap="round"
                   strokeDasharray={ringCircumference}
                   strokeDashoffset={ringOffset}
-                  className="text-primary transition-all duration-700"
+                  className="animate-ring-draw text-primary transition-all duration-700"
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
@@ -1318,13 +1326,14 @@ function Mural({ onOpen, currentTheme }: { onOpen: (essay: any) => void; current
           <article
             key={essay.title}
             onClick={() => onOpen(essay)}
-            className="group cursor-pointer rounded-2xl border border-border bg-card p-6 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm"
+            style={{ "--stagger": i } as React.CSSProperties}
+            className="animate-card-rise card-interactive group cursor-pointer rounded-2xl border border-border bg-card p-6 hover:border-primary/40"
           >
             <div className="mb-5 flex items-center justify-between">
               <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-primary">
                 Nota 1000
               </span>
-              <span className="font-heading text-3xl font-extrabold text-primary/15">0{i + 1}</span>
+              <span className="font-heading text-3xl font-extrabold text-primary/15 transition-colors duration-200 group-hover:text-primary/30">0{i + 1}</span>
             </div>
             <h2 className="font-heading text-lg font-bold leading-snug group-hover:text-primary transition-colors">
               {essay.title}
@@ -1762,14 +1771,15 @@ function Repertory({
 
       {/* Grid de Cards de Repertório com Imagens Reais */}
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {filteredRepertories.map((item) => {
+        {filteredRepertories.map((item, idx) => {
           const itemImage = getRepertoryImage(currentTheme.day, item.title, item.category);
           const CategoryIcon = getCategoryIcon(item.category);
           return (
             <article
               key={item.title}
               onClick={() => setSelectedItem(item)}
-              className="group overflow-hidden rounded-2xl border border-border bg-card shadow-sm hover:shadow-md hover:border-primary/50 transition-all cursor-pointer flex flex-col"
+              style={{ "--stagger": Math.min(idx, 8) } as React.CSSProperties}
+              className="animate-card-rise card-interactive group overflow-hidden rounded-2xl border border-border bg-card hover:border-primary/50 cursor-pointer flex flex-col"
             >
               <div className="relative h-48 w-full overflow-hidden bg-muted">
                 <img
@@ -1999,13 +2009,13 @@ function Laboratory(props: {
               key={theme.day}
               type="button"
               onClick={() => handleSelectDay(idx)}
-              className={`relative flex min-w-[76px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 p-3 text-center transition-all ${isSelected
-                  ? 'border-primary bg-primary text-primary-foreground shadow-lg scale-105'
+              className={`btn-tactile relative flex min-w-[76px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 p-3 text-center transition-all duration-200 ${isSelected
+                  ? 'border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/20 scale-105'
                   : isDone
-                    ? 'border-success/40 bg-success/5 text-foreground hover:bg-success/10'
+                    ? 'border-success/40 bg-success/5 text-foreground hover:bg-success/10 hover:-translate-y-0.5'
                     : isHot
-                      ? 'border-orange-400/40 bg-orange-500/5 text-foreground hover:bg-orange-500/10'
-                      : 'border-border bg-background text-muted-foreground hover:border-primary/40 hover:bg-accent'
+                      ? 'border-orange-400/40 bg-orange-500/5 text-foreground hover:bg-orange-500/10 hover:-translate-y-0.5'
+                      : 'border-border bg-background text-muted-foreground hover:border-primary/40 hover:bg-accent hover:-translate-y-0.5'
                 }`}
             >
               {isHot && !isDone && (
@@ -2112,7 +2122,7 @@ function Laboratory(props: {
       <Button variant={props.tab === "photo" ? "default" : "ghost"} onClick={() => props.setTab("photo")} className="rounded-lg"><Camera /> Redação manuscrita</Button>
     </div>
     {props.tab === "digital" ? (
-      <div className="overflow-hidden rounded-2xl border border-border bg-card">
+      <div key="tab-digital" className="animate-tab-in overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 focus-within:border-primary/40 focus-within:shadow-lg focus-within:shadow-primary/5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-secondary/40 px-5 py-3.5">
           <div className="flex flex-wrap items-center gap-3 sm:gap-4 tabular-nums text-xs font-semibold text-muted-foreground">
             <span>{props.stats.words} palavras</span>

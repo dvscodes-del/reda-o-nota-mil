@@ -284,7 +284,7 @@ function LoginPage() {
               </div>
             </div>
           ) : (
-            <div className="space-y-6">
+            <div className="animate-card-rise space-y-6">
               <div className="space-y-1.5">
                 <h1 className="font-heading text-[1.75rem] sm:text-[2rem] font-extrabold tracking-[-0.03em] text-foreground leading-tight">
                   {activeTab === 'login' ? 'Entrar na sua conta' : 'Comece grátis no Aprova Red'}
@@ -346,7 +346,7 @@ function LoginPage() {
               </div>
 
               {activeTab === 'login' ? (
-                <form onSubmit={handleLogin} className="space-y-4">
+                <form key="login-form" onSubmit={handleLogin} className="animate-tab-in space-y-4">
                   <div className="space-y-1.5">
                     <label htmlFor="login-email" className="block text-sm font-medium text-foreground">
                       E-mail
@@ -397,7 +397,7 @@ function LoginPage() {
                   </Button>
                 </form>
               ) : (
-                <form onSubmit={handleSignUp} className="space-y-3.5">
+                <form key="signup-form" onSubmit={handleSignUp} className="animate-tab-in space-y-3.5">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <label htmlFor="signup-name" className="block text-sm font-medium text-foreground">

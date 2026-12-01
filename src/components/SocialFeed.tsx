@@ -963,7 +963,7 @@ function PostCard({
   };
 
   return (
-    <article className="rounded-2xl border border-border/60 bg-card shadow-sm hover:shadow-md transition-shadow overflow-hidden">
+    <article className="animate-card-rise card-interactive rounded-2xl border border-border/60 bg-card hover:border-primary/25 overflow-hidden">
       {/* ── Cabeçalho do Post ── */}
       <div className="flex items-start justify-between px-5 pt-5 pb-3">
         <div className="flex items-start gap-3 min-w-0">

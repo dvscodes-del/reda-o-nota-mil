@@ -355,9 +355,9 @@ export function StudentProfile({
         )}
       </div>
 
-      <div className="relative mb-8 overflow-hidden rounded-3xl bg-gradient-to-br from-[#6d28d9] via-[#7c3aed] to-[#5b21b6] p-6 md:p-9 text-white shadow-sm">
+      <div className="animate-card-rise relative mb-8 overflow-hidden rounded-3xl bg-gradient-to-br from-[#6d28d9] via-[#7c3aed] to-[#5b21b6] p-6 md:p-9 text-white shadow-lg shadow-primary/20">
         <div
-          className="pointer-events-none absolute -top-20 -right-16 size-64 rounded-full opacity-30 blur-3xl"
+          className="animate-hero-float pointer-events-none absolute -top-20 -right-16 size-64 rounded-full opacity-35 blur-3xl"
           style={{ background: "radial-gradient(circle, #ddd6fe 0%, transparent 70%)" }}
         />
         <div className="relative z-10 flex flex-col md:flex-row gap-6 items-center md:items-end">

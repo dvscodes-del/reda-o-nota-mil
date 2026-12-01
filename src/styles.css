@@ -158,6 +158,27 @@
   button, a, input, textarea {
     letter-spacing: inherit;
   }
+
+  /* Barra de rolagem discreta e editorial */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: oklch(0.75 0.015 280 / 45%);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: oklch(0.58 0.03 280 / 65%);
+  }
+}
+
+:root {
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .font-heading {
@@ -167,4 +188,187 @@
 .paper-ruled {
   background-image: linear-gradient(to bottom, transparent 31px, var(--line) 32px);
   background-size: 100% 32px;
+}
+
+/* ============================================================
+   Sistema de Movimento Editorial & Tátil — Aprova Red
+   Curvas orgânicas e rápidas, sem exageros visuais.
+   ============================================================ */
+
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cardRise {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes barGrowY {
+  from {
+    transform: scaleY(0.05);
+    opacity: 0.25;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ringDraw {
+  from {
+    stroke-dashoffset: 340;
+  }
+}
+
+@keyframes tabContentIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes subtleHeart {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes heroFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-view-enter {
+  animation: viewEnter 380ms var(--ease-out-expo) both;
+}
+
+.animate-card-rise {
+  animation: cardRise 480ms var(--ease-out-expo) both;
+  animation-delay: calc(var(--stagger, 0) * 60ms);
+}
+
+.animate-pop-in {
+  animation: popIn 280ms var(--ease-spring) both;
+}
+
+.animate-bar-grow {
+  transform-origin: bottom;
+  animation: barGrowY 750ms var(--ease-out-expo) both;
+  animation-delay: calc(var(--stagger, 0) * 85ms);
+}
+
+.animate-ring-draw {
+  animation: ringDraw 950ms var(--ease-out-expo) both;
+}
+
+.animate-tab-in {
+  animation: tabContentIn 280ms var(--ease-out-expo) both;
+}
+
+.animate-heart-pop {
+  animation: subtleHeart 300ms var(--ease-spring);
+}
+
+.animate-hero-float {
+  animation: heroFloat 5s ease-in-out infinite;
+}
+
+/* Superfície de card tátil com elevação visível */
+.card-interactive {
+  transition:
+    transform 240ms var(--ease-out-expo),
+    box-shadow 240ms ease,
+    border-color 220ms ease,
+    background-color 220ms ease;
+}
+
+.card-interactive:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 14px 30px -12px oklch(0.35 0.12 292 / 18%),
+    0 4px 10px -4px oklch(0.2 0.04 285 / 8%);
+}
+
+.card-interactive:active {
+  transform: translateY(-1px);
+}
+
+/* Botões e controles táteis */
+.btn-tactile {
+  transition:
+    transform 180ms var(--ease-out-expo),
+    box-shadow 200ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.btn-tactile:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn-tactile:active:not(:disabled) {
+  transform: translateY(0) scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-view-enter,
+  .animate-card-rise,
+  .animate-pop-in,
+  .animate-bar-grow,
+  .animate-ring-draw,
+  .animate-tab-in,
+  .animate-heart-pop,
+  .animate-hero-float {
+    animation: none !important;
+  }
+
+  .card-interactive,
+  .btn-tactile {
+    transition: none !important;
+  }
+
+  .card-interactive:hover,
+  .btn-tactile:hover:not(:disabled) {
+    transform: none;
+  }
 }

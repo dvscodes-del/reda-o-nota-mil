@@ -326,13 +326,14 @@ export function Notifications({ goTo, onStartChat, onOpenEssay }: NotificationsP
         </div>
       ) : (
         <div className="space-y-3">
-          {filteredNotifications.map((notif) => {
+          {filteredNotifications.map((notif, idx) => {
             const isUnread = !notif.isRead;
 
             return (
               <div
                 key={notif.id}
-                className={`group relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border p-4 transition-all duration-200 ${
+                style={{ "--stagger": Math.min(idx, 8) } as React.CSSProperties}
+                className={`animate-card-rise card-interactive group relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border p-4 ${
                   isUnread
                     ? "border-primary/40 bg-primary/5 shadow-sm hover:border-primary"
                     : "border-border bg-card hover:border-border/80 hover:bg-accent/40"

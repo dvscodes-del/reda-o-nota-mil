@@ -78,8 +78,14 @@ export function BrandMark({
   };
 
   return (
-    <span className={cn("inline-flex items-center gap-2.5 text-left", className)}>
-      <BrandLogoIcon className={iconSizes[size]} inverted={isLight} />
+    <span className={cn("group inline-flex items-center gap-2.5 text-left", className)}>
+      <BrandLogoIcon
+        className={cn(
+          iconSizes[size],
+          "group-hover:scale-105 group-hover:-rotate-3 transition-transform duration-300 ease-out"
+        )}
+        inverted={isLight}
+      />
       <span className="flex flex-col">
         <span
           className={cn(
