@@ -1340,12 +1340,12 @@ function PostCard({
           <button
             type="button"
             onClick={() => onLike(post.id, post.is_liked ?? false)}
-            className={`flex w-full items-center justify-center gap-1.5 sm:gap-2 rounded-xl py-2.5 text-xs sm:text-sm font-semibold transition-all hover:bg-muted/60 cursor-pointer ${
+            className={`btn-tactile group flex w-full items-center justify-center gap-1.5 sm:gap-2 rounded-xl py-2.5 text-xs sm:text-sm font-semibold transition-all hover:bg-muted/60 cursor-pointer ${
               post.is_liked ? "text-blue-500 font-bold" : "text-muted-foreground hover:text-foreground"
             }`}
             title="Curtir publicação"
           >
-            <ThumbsUp className={`size-4 shrink-0 ${post.is_liked ? "fill-blue-500 text-blue-500" : ""}`} />
+            <ThumbsUp className={`size-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${post.is_liked ? "animate-heart-pop fill-blue-500 text-blue-500" : ""}`} />
             <span>Curtir</span>
             {post.likes_count > 0 && (
               <span className={`inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none ${
@@ -1358,10 +1358,10 @@ function PostCard({
         </div>
 
         <button type="button" onClick={() => onToggleComments(post.id)}
-          className="flex flex-1 items-center justify-center gap-1.5 sm:gap-2 rounded-xl py-2.5 text-xs sm:text-sm font-semibold text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-all cursor-pointer"
+          className="btn-tactile group flex flex-1 items-center justify-center gap-1.5 sm:gap-2 rounded-xl py-2.5 text-xs sm:text-sm font-semibold text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-all cursor-pointer"
           title="Ver comentários"
         >
-          <MessageCircle className="size-4 shrink-0" />
+          <MessageCircle className="size-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />
           <span>Comentar</span>
           {post.comments_count > 0 && (
             <span className="inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none bg-muted text-muted-foreground">

@@ -154,7 +154,7 @@ function OnboardingPage() {
                       key={preset}
                       type="button"
                       onClick={() => setTargetScore(preset)}
-                      className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all tabular-nums ${
+                      className={`btn-tactile rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all tabular-nums ${
                         targetScore === preset
                           ? 'bg-primary text-primary-foreground shadow-xs'
                           : 'bg-secondary text-muted-foreground hover:text-foreground'

@@ -277,6 +277,17 @@
   }
 }
 
+@keyframes numberPop {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .animate-view-enter {
   animation: viewEnter 380ms var(--ease-out-expo) both;
 }
@@ -288,6 +299,11 @@
 
 .animate-pop-in {
   animation: popIn 280ms var(--ease-spring) both;
+}
+
+.animate-number-pop {
+  animation: numberPop 500ms var(--ease-spring) both;
+  animation-delay: calc(var(--stagger, 0) * 70ms);
 }
 
 .animate-bar-grow {
@@ -310,6 +326,17 @@
 
 .animate-hero-float {
   animation: heroFloat 5s ease-in-out infinite;
+}
+
+.row-interactive {
+  transition:
+    transform 200ms var(--ease-out-expo),
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.row-interactive:hover {
+  transform: translateX(3px);
 }
 
 /* Superfície de card tátil com elevação visível */

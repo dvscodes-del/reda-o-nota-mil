@@ -975,7 +975,7 @@ export function EssayApp() {
 function PageTitle({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
   return (
     <div className="mb-7">
-      <p className="mb-1 text-xs font-semibold text-primary">
+      <p className="animate-pop-in mb-1 inline-block text-xs font-semibold text-primary">
         {eyebrow}
       </p>
       <h1 className="font-heading text-2xl font-extrabold tracking-[-0.03em] text-foreground md:text-[2rem] md:leading-tight">
@@ -1005,35 +1005,35 @@ function CourseTarget({ goTo }: { goTo: (section: Section) => void }) {
       <PageTitle eyebrow="Seu objetivo" title={`Meta: ${course} na ${college}`} description="Entenda os números e o ritmo semanal necessários para chegar com segurança na sua vaga." />
 
       <div className="grid gap-4 md:grid-cols-3 mb-6">
-        <div className="rounded-2xl border border-border bg-card p-6">
+        <div style={{ "--stagger": 0 } as React.CSSProperties} className="animate-card-rise card-interactive group rounded-2xl border border-border bg-card p-6 hover:border-primary/35">
           <div className="mb-4 flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Nota alvo</span>
-            <span className="grid size-8 place-items-center rounded-lg bg-accent text-primary"><Target className="size-4" /></span>
+            <span className="grid size-9 place-items-center rounded-xl bg-accent text-primary transition-all duration-250 group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-110 group-hover:-rotate-3"><Target className="size-4" /></span>
           </div>
-          <p className="font-heading text-3xl font-extrabold tabular-nums text-foreground">{targetScoreNum}</p>
+          <p className="animate-number-pop font-heading text-3xl font-extrabold tabular-nums text-foreground">{targetScoreNum}</p>
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Pontuação de referência para manter margem segura na redação.</p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-6">
+        <div style={{ "--stagger": 1 } as React.CSSProperties} className="animate-card-rise card-interactive group rounded-2xl border border-border bg-card p-6 hover:border-emerald-500/35">
           <div className="mb-4 flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Média dos aprovados</span>
-            <span className="grid size-8 place-items-center rounded-lg bg-emerald-500/10 text-emerald-600"><TrendingUp className="size-4" /></span>
+            <span className="grid size-9 place-items-center rounded-xl bg-emerald-500/10 text-emerald-600 transition-all duration-250 group-hover:bg-emerald-600 group-hover:text-white group-hover:scale-110 group-hover:-rotate-3"><TrendingUp className="size-4" /></span>
           </div>
-          <p className="font-heading text-3xl font-extrabold tabular-nums text-foreground">{avgRequired}</p>
+          <p className="animate-number-pop font-heading text-3xl font-extrabold tabular-nums text-foreground" style={{ "--stagger": 1 } as React.CSSProperties}>{avgRequired}</p>
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Faixa habitual dos candidatos selecionados neste curso.</p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-6">
+        <div style={{ "--stagger": 2 } as React.CSSProperties} className="animate-card-rise card-interactive group rounded-2xl border border-border bg-card p-6 hover:border-amber-500/35">
           <div className="mb-4 flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Ritmo sugerido</span>
-            <span className="grid size-8 place-items-center rounded-lg bg-amber-500/10 text-amber-600"><Clock3 className="size-4" /></span>
+            <span className="grid size-9 place-items-center rounded-xl bg-amber-500/10 text-amber-600 transition-all duration-250 group-hover:bg-amber-500 group-hover:text-white group-hover:scale-110 group-hover:-rotate-3"><Clock3 className="size-4" /></span>
           </div>
-          <p className="font-heading text-3xl font-extrabold tabular-nums text-foreground">{hoursPerWeek}h<span className="text-base font-medium text-muted-foreground">/sem</span></p>
+          <p className="animate-number-pop font-heading text-3xl font-extrabold tabular-nums text-foreground" style={{ "--stagger": 2 } as React.CSSProperties}>{hoursPerWeek}h<span className="text-base font-medium text-muted-foreground">/sem</span></p>
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Tempo dedicado à escrita, leitura de repertório e revisão.</p>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-6 sm:p-8">
+      <div style={{ "--stagger": 3 } as React.CSSProperties} className="animate-card-rise rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-xs">
         <h3 className="font-heading text-lg font-bold mb-2">Onde você está vs. onde precisa chegar</h3>
         <p className="mb-6 text-sm text-muted-foreground">
           Sua média atual nas últimas redações é de <strong className="tabular-nums text-foreground">{currentAvg}</strong> pontos. Faltam <strong className="tabular-nums text-foreground">{distance}</strong> pontos para alcançar sua meta.
@@ -1426,20 +1426,24 @@ function Competencies({ active, setActive, currentTheme }: {
         const currentEval = evalResults[answerKey];
 
         return (
-          <div key={comp.code} className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+          <div
+            key={comp.code}
+            style={{ "--stagger": i } as React.CSSProperties}
+            className="animate-card-rise overflow-hidden rounded-2xl border border-border bg-card shadow-xs transition-[border-color,box-shadow] duration-200 hover:border-primary/30 hover:shadow-sm"
+          >
             {/* Header */}
-            <button type="button" onClick={() => setActive(active === i ? -1 : i)} className="flex w-full items-center gap-4 p-5 text-left">
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent font-bold text-primary">{comp.code}</span>
+            <button type="button" onClick={() => setActive(active === i ? -1 : i)} className="group flex w-full items-center gap-4 p-5 text-left transition-colors hover:bg-secondary/35">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent font-bold text-primary transition-all duration-200 group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-105">{comp.code}</span>
               <span className="flex-1">
                 <strong className="block">{comp.title}</strong>
                 <small className="text-muted-foreground">0 a 200 pontos</small>
               </span>
-              <ChevronDown className={`size-5 transition-transform ${active === i ? 'rotate-180' : ''}`} />
+              <ChevronDown className={`size-5 transition-transform duration-300 ease-out ${active === i ? 'rotate-180 text-primary' : ''}`} />
             </button>
 
             {/* Expanded Content */}
             {active === i && (
-              <div className="border-t border-border">
+              <div className="animate-tab-in border-t border-border">
                 {/* Section Tabs */}
                 <div className="flex gap-2 overflow-x-auto border-b border-border bg-muted/30 px-5 py-3">
                   {comp.sections.map((section) => (
@@ -3221,23 +3225,23 @@ function TrainingSection({ goTo }: { goTo: (section: Section) => void }) {
 
       {/* Estatísticas */}
       <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
+        <div style={{ "--stagger": 0 } as React.CSSProperties} className="animate-card-rise card-interactive group rounded-2xl border border-border bg-card p-5 hover:border-primary/30">
           <div className="mb-3 flex items-center gap-2">
-            <span className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary"><FileText className="size-5" /></span>
+            <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary transition-all duration-200 group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-110"><FileText className="size-5" /></span>
           </div>
-          <strong className="text-2xl">{filtered.length}</strong>
+          <strong className="animate-number-pop block text-2xl font-extrabold tabular-nums">{filtered.length}</strong>
           <p className="mt-1 text-sm text-muted-foreground">Redações para estudo</p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
+        <div style={{ "--stagger": 1 } as React.CSSProperties} className="animate-card-rise card-interactive group rounded-2xl border border-border bg-card p-5 hover:border-emerald-500/30">
           <div className="mb-3 flex items-center gap-2">
-            <span className="grid size-10 place-items-center rounded-lg bg-emerald-500/10 text-emerald-600"><Star className="size-5" /></span>
+            <span className="grid size-10 place-items-center rounded-xl bg-emerald-500/10 text-emerald-600 transition-all duration-200 group-hover:bg-emerald-600 group-hover:text-white group-hover:scale-110"><Star className="size-5" /></span>
           </div>
-          <strong className="text-2xl">{Math.round(filtered.reduce((s, e) => s + e.score, 0) / (filtered.length || 1))}</strong>
+          <strong className="animate-number-pop block text-2xl font-extrabold tabular-nums">{Math.round(filtered.reduce((s, e) => s + e.score, 0) / (filtered.length || 1))}</strong>
           <p className="mt-1 text-sm text-muted-foreground">Média de pontuação</p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-5 sm:col-span-2 lg:col-span-1">
+        <div style={{ "--stagger": 2 } as React.CSSProperties} className="animate-card-rise card-interactive group rounded-2xl border border-border bg-card p-5 sm:col-span-2 lg:col-span-1 hover:border-primary/30">
           <div className="mb-3 flex items-center gap-2">
-            <span className="grid size-10 place-items-center rounded-xl bg-accent text-primary"><Award className="size-5" /></span>
+            <span className="grid size-10 place-items-center rounded-xl bg-accent text-primary transition-all duration-200 group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-110"><Award className="size-5" /></span>
           </div>
           <strong className="font-heading text-2xl font-extrabold">Nota 900+</strong>
           <p className="mt-1 text-sm text-muted-foreground">Padrão de excelência</p>
@@ -3246,11 +3250,12 @@ function TrainingSection({ goTo }: { goTo: (section: Section) => void }) {
 
       {/* Lista de redações */}
       <div className="grid gap-5 md:grid-cols-2">
-        {filtered.map((essay) => (
+        {filtered.map((essay, idx) => (
           <article
             key={essay.id}
             onClick={() => setOpenEssay(essay)}
-            className="group cursor-pointer rounded-xl border border-border bg-card p-6 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md hover:border-primary/30"
+            style={{ "--stagger": Math.min(idx, 8) } as React.CSSProperties}
+            className="animate-card-rise card-interactive group cursor-pointer rounded-2xl border border-border bg-card p-6 hover:border-primary/35"
           >
             <div className="mb-4 flex items-center justify-between">
               <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">Redação Modelo</span>
@@ -3270,7 +3275,7 @@ function TrainingSection({ goTo }: { goTo: (section: Section) => void }) {
             </div>
 
             <div className="mt-5 flex items-center gap-2 text-sm font-bold text-primary">
-              <Eye className="size-4" /> Ler e estudar <ChevronRight className="size-4" />
+              <Eye className="size-4" /> Ler e estudar <ChevronRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
             </div>
           </article>
         ))}
