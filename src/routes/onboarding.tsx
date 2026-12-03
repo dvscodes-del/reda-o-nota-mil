@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { universityData } from '@/data/universities';
 import { BrandMark } from '@/components/BrandMark';
+import { ThemeQuickToggle } from '@/components/SettingsSection';
 import { ArrowRight } from 'lucide-react';
 
 export const Route = createFileRoute('/onboarding')({
@@ -74,11 +75,14 @@ function OnboardingPage() {
   return (
     <div className="min-h-screen bg-background px-4 py-8 sm:py-12">
       <div className="mx-auto max-w-xl space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <BrandMark size="md" subtitle={null} />
-          <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-primary">
-            Configuração rápida
-          </span>
+          <div className="flex items-center gap-2">
+            <ThemeQuickToggle />
+            <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-primary">
+              Configuração rápida
+            </span>
+          </div>
         </div>
 
         <div className="rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-sm">
@@ -104,7 +108,7 @@ function OnboardingPage() {
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="h-11 rounded-xl bg-secondary/40 focus:bg-white"
+                  className="h-11 rounded-xl bg-secondary/40 focus:bg-card"
                 />
               </div>
 
@@ -119,7 +123,7 @@ function OnboardingPage() {
                     placeholder="Ex: 17"
                     value={age}
                     onChange={(e) => setAge(e.target.value)}
-                    className="h-11 rounded-xl bg-secondary/40 focus:bg-white"
+                    className="h-11 rounded-xl bg-secondary/40 focus:bg-card"
                   />
                 </div>
 
@@ -128,7 +132,7 @@ function OnboardingPage() {
                     Gênero
                   </Label>
                   <Select value={gender} onValueChange={setGender}>
-                    <SelectTrigger id="gender" className="h-11 rounded-xl bg-secondary/40 focus:bg-white">
+                    <SelectTrigger id="gender" className="h-11 rounded-xl bg-secondary/40 focus:bg-card">
                       <SelectValue placeholder="Selecione" />
                     </SelectTrigger>
                     <SelectContent>
@@ -171,7 +175,7 @@ function OnboardingPage() {
                   required
                   value={targetScore}
                   onChange={(e) => setTargetScore(e.target.value)}
-                  className="h-11 rounded-xl bg-secondary/40 focus:bg-white tabular-nums"
+                  className="h-11 rounded-xl bg-secondary/40 focus:bg-card tabular-nums"
                 />
               </div>
 
@@ -188,7 +192,7 @@ function OnboardingPage() {
                       setCourse('');
                     }}
                   >
-                    <SelectTrigger className="h-11 rounded-xl bg-secondary/40 focus:bg-white">
+                    <SelectTrigger className="h-11 rounded-xl bg-secondary/40 focus:bg-card">
                       <SelectValue placeholder="Selecione o estado" />
                     </SelectTrigger>
                     <SelectContent>
@@ -221,7 +225,7 @@ function OnboardingPage() {
                     }}
                     disabled={!state}
                   >
-                    <SelectTrigger className="h-11 rounded-xl bg-secondary/40 focus:bg-white">
+                    <SelectTrigger className="h-11 rounded-xl bg-secondary/40 focus:bg-card">
                       <SelectValue placeholder="Selecione a instituição" />
                     </SelectTrigger>
                     <SelectContent>
@@ -248,7 +252,7 @@ function OnboardingPage() {
                   Curso pretendido
                 </Label>
                 <Select value={course} onValueChange={setCourse} disabled={!college}>
-                  <SelectTrigger className="h-11 rounded-xl bg-secondary/40 focus:bg-white">
+                  <SelectTrigger className="h-11 rounded-xl bg-secondary/40 focus:bg-card">
                     <SelectValue placeholder="Selecione o curso" />
                   </SelectTrigger>
                   <SelectContent>

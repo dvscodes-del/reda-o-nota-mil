@@ -19,7 +19,7 @@ export function BrandLogoIcon({
       className={cn(
         "relative inline-flex shrink-0 items-center justify-center rounded-xl transition-transform duration-200",
         inverted
-          ? "bg-white text-primary shadow-sm"
+          ? "bg-white text-zinc-950 shadow-sm"
           : "bg-primary text-primary-foreground shadow-sm shadow-primary/25",
         className
       )}

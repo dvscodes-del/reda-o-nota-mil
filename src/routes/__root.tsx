@@ -15,6 +15,7 @@ import { AuthProvider } from "../context/AuthContext";
 import { UserPreferencesProvider } from "../context/UserPreferencesContext";
 import { EssaysProvider } from "../context/EssaysContext";
 import { NotificationsProvider } from "../context/NotificationsContext";
+import { ThemeProvider } from "../context/ThemeContext";
 import { Toaster } from "../components/ui/sonner";
 import { BrandMark } from "../components/BrandMark";
 
@@ -124,10 +125,30 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const themeInitScript = `
+    (function() {
+      try {
+        var t = localStorage.getItem('aprova_red_theme');
+        var isDark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (isDark) {
+          document.documentElement.classList.add('dark');
+          document.documentElement.style.colorScheme = 'dark';
+        } else {
+          document.documentElement.classList.remove('dark');
+          document.documentElement.style.colorScheme = 'light';
+        }
+        if (localStorage.getItem('aprova_red_reduced_motion') === 'true') {
+          document.documentElement.setAttribute('data-reduced-motion', 'true');
+        }
+      } catch (e) {}
+    })();
+  `;
+
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body>
         {children}
@@ -142,17 +163,19 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <UserPreferencesProvider>
-          <EssaysProvider>
-            <NotificationsProvider>
-              {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-              <Outlet />
-              <Toaster />
-            </NotificationsProvider>
-          </EssaysProvider>
-        </UserPreferencesProvider>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <UserPreferencesProvider>
+            <EssaysProvider>
+              <NotificationsProvider>
+                {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+                <Outlet />
+                <Toaster />
+              </NotificationsProvider>
+            </EssaysProvider>
+          </UserPreferencesProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

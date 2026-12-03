@@ -3,12 +3,14 @@ import { Messages } from "./Messages";
 import { Notifications } from "./Notifications";
 import { SocialFeed } from "./SocialFeed";
 import { BrandMark } from "./BrandMark";
+import { SettingsSection, ThemeQuickToggle } from "./SettingsSection";
 import { useMemo, useRef, useState, useEffect } from "react";
 import type { LucideIcon } from "lucide-react";
 import { useUserPreferences } from "@/context/UserPreferencesContext";
 import { useAuth } from "@/context/AuthContext";
 import { useEssays } from "@/context/EssaysContext";
 import { useNotifications } from "@/context/NotificationsContext";
+import { useTheme } from "@/context/ThemeContext";
 import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -67,6 +69,7 @@ import {
   ShieldAlert,
   ShieldBan,
   RotateCcw,
+  Settings,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -92,7 +95,7 @@ import geografiaImage from "@/assets/repertorio-geografia.jpg";
 import cinemaImage from "@/assets/repertorio-cinema.jpg";
 import { getThemeMedia, getRepertoryImage } from "@/data/theme-media";
 
-type Section = "dashboard" | "feed" | "mural" | "competencias" | "repertorio" | "laboratorio" | "curso" | "perfil" | "mensagens" | "notificacoes" | "treinamento";
+type Section = "dashboard" | "feed" | "mural" | "competencias" | "repertorio" | "laboratorio" | "curso" | "perfil" | "mensagens" | "notificacoes" | "treinamento" | "configuracoes";
 type Correction = Awaited<ReturnType<typeof correctEssay>>;
 
 const mainNavItems = [
@@ -101,6 +104,7 @@ const mainNavItems = [
   { id: "notificacoes" as const, label: "Notificações", icon: Bell },
   { id: "mensagens" as const, label: "Mensagens", icon: MessageCircle },
   { id: "curso" as const, label: "Seu Curso & Meta", icon: TrendingUp },
+  { id: "configuracoes" as const, label: "Configurações", icon: Settings },
 ];
 
 const sectionHeaderTitles: Record<Section, string> = {
@@ -115,6 +119,7 @@ const sectionHeaderTitles: Record<Section, string> = {
   competencias: "Competências do ENEM",
   laboratorio: "Laboratório de Redação",
   perfil: "Perfil do Estudante",
+  configuracoes: "Configurações",
 };
 
 const studyNavItems = [
@@ -701,7 +706,7 @@ export function EssayApp() {
                   </span>
                   {unreadMessagesCount > 0 && (
                     <span className={`tabular-nums flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold ${section === "mensagens"
-                        ? "bg-white text-primary"
+                        ? "bg-primary-foreground text-primary"
                         : "bg-primary text-primary-foreground"
                       }`}>
                       {unreadMessagesCount > 9 ? "9+" : unreadMessagesCount}
@@ -724,7 +729,7 @@ export function EssayApp() {
                   </span>
                   {unreadNotifsCount > 0 && (
                     <span className={`tabular-nums flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold ${section === "notificacoes"
-                        ? "bg-white text-primary"
+                        ? "bg-primary-foreground text-primary"
                         : "bg-primary text-primary-foreground"
                       }`}>
                       {unreadNotifsCount > 9 ? "9+" : unreadNotifsCount}
@@ -770,7 +775,7 @@ export function EssayApp() {
       </aside>
 
       <main className="lg:ml-68">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border/70 bg-white/85 dark:bg-background/85 px-4 backdrop-blur-xl md:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border/70 bg-background/85 px-4 backdrop-blur-xl md:px-8">
           <div className="flex items-center gap-3 min-w-0">
             <Button variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={() => setMobileOpen(true)} aria-label="Abrir menu">
               <Menu className="size-5" />
@@ -778,7 +783,7 @@ export function EssayApp() {
             <div className="lg:hidden">
               <BrandMark size="sm" subtitle={null} />
             </div>
-            <div className="hidden lg:flex items-center gap-2 text-sm min-w-0">
+            <div key={section} className="animate-tab-in hidden lg:flex items-center gap-2 text-sm min-w-0">
               <span className="font-heading font-bold text-foreground">{sectionHeaderTitles[section]}</span>
               {preferences?.course && (
                 <>
@@ -802,6 +807,20 @@ export function EssayApp() {
                 <span>Nova redação</span>
               </Button>
             )}
+
+            <ThemeQuickToggle />
+
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => goTo("configuracoes")}
+              className={`group relative size-9 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors ${section === "configuracoes" ? "bg-accent text-primary" : ""
+                }`}
+              title="Configurações"
+              aria-label="Abrir configurações"
+            >
+              <Settings className="size-4 transition-transform duration-300 group-hover:rotate-45" />
+            </Button>
 
             <Button
               variant="ghost"
@@ -911,6 +930,18 @@ export function EssayApp() {
             />
           )}
           {section === "treinamento" && <TrainingSection goTo={goTo} />}
+          {section === "configuracoes" && (
+            <SettingsSection
+              onGoToProfile={() => {
+                setProfileTarget(null);
+                goTo("perfil");
+              }}
+              onSignOut={async () => {
+                await signOut();
+                navigate({ to: "/login" });
+              }}
+            />
+          )}
           {section === "laboratorio" && (
             <Laboratory
               tab={labTab}
@@ -1113,7 +1144,8 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
       />
 
       {/* Proposta do Dia — Banner Preto Editorial Moderno */}
-      <section className="animate-card-rise relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#18181b] via-[#111113] to-[#09090b] text-white p-6 sm:p-8 md:p-9 shadow-lg shadow-black/20 transition-shadow duration-300 hover:shadow-xl hover:shadow-black/25">
+      <section className="animate-card-rise relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#18181b] via-[#111113] to-[#09090b] text-white p-6 sm:p-8 md:p-9 shadow-lg shadow-black/20 transition-shadow duration-300 hover:shadow-xl hover:shadow-black/30">
+        <div className="pointer-events-none absolute inset-0 editorial-dots opacity-45" />
         <div
           className="animate-hero-float pointer-events-none absolute -top-20 -right-20 size-72 rounded-full opacity-20 blur-3xl"
           style={{ background: "radial-gradient(circle, #e4e4e7 0%, transparent 70%)" }}
@@ -1121,7 +1153,8 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
         <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-white/15 backdrop-blur-md px-3 py-1 text-xs font-semibold text-white">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md px-3 py-1 text-xs font-semibold text-white border border-white/10">
+                <span className="size-1.5 rounded-full bg-amber-400" />
                 Tema do dia · #{String(featuredTheme.day).padStart(2, "0")}
               </span>
               <span className="text-xs text-white/75">
@@ -1139,7 +1172,7 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
           <div className="shrink-0">
             <Button
               onClick={() => goTo("laboratorio")}
-              className="group h-11 rounded-xl bg-white text-primary hover:bg-white/95 font-semibold px-5 gap-2 shadow-sm hover:shadow-md"
+              className="group h-11 rounded-xl bg-white text-zinc-950 hover:bg-zinc-100 font-semibold px-5 gap-2 shadow-sm hover:shadow-md"
             >
               <PenLine className="size-4 transition-transform duration-200 group-hover:-rotate-6" />
               Começar redação
@@ -1956,6 +1989,7 @@ function Laboratory(props: {
 }) {
   const { preferences } = useUserPreferences();
   const { getEssayForTheme, essays } = useEssays();
+  const { ruledPaper, editorFontSize } = useTheme();
   const currentTheme = dailyThemes[props.selectedDay] ?? dailyThemes[0]!;
 
   const handleSelectDay = (idx: number) => {
@@ -2186,7 +2220,13 @@ function Laboratory(props: {
               }
             }}
             placeholder={`Tema: "${currentTheme.topic}"\n\nComece pela sua tese. O que você defende sobre este tema?`}
-            className="min-h-[480px] w-full resize-none bg-card p-6 text-base leading-8 outline-none md:p-10 paper-ruled"
+            className={`min-h-[480px] w-full resize-none bg-card p-6 outline-none md:p-10 ${
+              editorFontSize === "sm"
+                ? "text-sm leading-7"
+                : editorFontSize === "lg"
+                ? "text-lg leading-9"
+                : "text-base leading-8"
+            } ${ruledPaper ? "paper-ruled" : ""}`}
           />
         </div>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-border bg-secondary/25 px-5 py-4">

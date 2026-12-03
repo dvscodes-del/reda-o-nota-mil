@@ -355,7 +355,8 @@ export function StudentProfile({
         )}
       </div>
 
-      <div className="animate-card-rise relative mb-8 overflow-hidden rounded-3xl bg-gradient-to-br from-[#18181b] via-[#111113] to-[#09090b] p-6 md:p-9 text-white shadow-lg shadow-black/20">
+      <div className="animate-card-rise relative mb-8 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#18181b] via-[#111113] to-[#09090b] p-6 md:p-9 text-white shadow-lg shadow-black/20">
+        <div className="pointer-events-none absolute inset-0 editorial-dots opacity-45" />
         <div
           className="animate-hero-float pointer-events-none absolute -top-20 -right-16 size-64 rounded-full opacity-20 blur-3xl"
           style={{ background: "radial-gradient(circle, #e4e4e7 0%, transparent 70%)" }}
@@ -401,7 +402,7 @@ export function StudentProfile({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="absolute bottom-1 right-1 size-9 rounded-full bg-white text-primary shadow-md hover:bg-accent border-2 border-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
+                  className="absolute bottom-1 right-1 size-9 rounded-full bg-white text-zinc-950 shadow-md hover:bg-zinc-100 border-2 border-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
                   title="Mudar foto de perfil"
                   aria-label="Mudar foto de perfil"
                   disabled={isUploading}
@@ -454,7 +455,7 @@ export function StudentProfile({
                   size="sm" 
                   variant={isFollowing ? "outline" : "secondary"}
                   onClick={toggleFollow}
-                  className={`rounded-xl font-semibold ${isFollowing ? 'border-white/30 bg-transparent text-white hover:bg-white/15' : 'bg-white text-primary hover:bg-white/95'}`}
+                  className={`rounded-xl font-semibold ${isFollowing ? 'border-white/30 bg-transparent text-white hover:bg-white/15' : 'bg-white text-zinc-950 hover:bg-zinc-100'}`}
                 >
                   {isFollowing ? <CheckCircle2 className="mr-2 size-4" /> : <UserPlus className="mr-2 size-4" />} 
                   {isFollowing ? "Seguindo" : "Seguir"}
@@ -463,7 +464,7 @@ export function StudentProfile({
               </div>
             )}
           </div>
-          <div className="mt-4 md:mt-0 px-5 py-3.5 rounded-2xl bg-white text-foreground text-center min-w-[120px] shadow-md">
+          <div className="mt-4 md:mt-0 px-5 py-3.5 rounded-2xl bg-card border border-white/15 text-foreground text-center min-w-[120px] shadow-md">
             <p className="text-[11px] font-semibold text-muted-foreground">Média Atual</p>
             <p className="font-heading text-3xl font-extrabold tabular-nums text-primary mt-0.5">
               {isOwnProfile ? (essayStats.totalCompleted > 0 ? essayStats.averageScore : "—") : "900+"}

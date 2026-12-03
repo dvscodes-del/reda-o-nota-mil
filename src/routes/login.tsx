@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BrandMark } from '@/components/BrandMark';
+import { ThemeQuickToggle } from '@/components/SettingsSection';
 import { toast } from 'sonner';
 import { Mail, ArrowRight, RotateCcw, Eye, EyeOff, CheckCircle2, TrendingUp, BookOpen, Users } from 'lucide-react';
 
@@ -212,35 +213,38 @@ function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-foreground grid lg:grid-cols-2">
-      {/* ── LADO ESQUERDO: FORMULÁRIO ULTRA-LIMPO EM BRANCO PURO ── */}
+    <div className="min-h-screen bg-background text-foreground grid lg:grid-cols-2">
+      {/* ── LADO ESQUERDO: FORMULÁRIO ULTRA-LIMPO ── */}
       <section className="flex flex-col justify-between px-6 py-8 sm:px-12 lg:px-16">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <BrandMark size="md" subtitle={null} />
-          <div className="text-xs text-muted-foreground hidden sm:block">
-            {activeTab === 'login' ? (
-              <>
-                Novo por aqui?{' '}
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('signup')}
-                  className="font-semibold text-primary hover:underline"
-                >
-                  Criar conta
-                </button>
-              </>
-            ) : (
-              <>
-                Já tem conta?{' '}
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('login')}
-                  className="font-semibold text-primary hover:underline"
-                >
-                  Entrar
-                </button>
-              </>
-            )}
+          <div className="flex items-center gap-3">
+            <ThemeQuickToggle showLabel />
+            <div className="text-xs text-muted-foreground hidden sm:block">
+              {activeTab === 'login' ? (
+                <>
+                  Novo por aqui?{' '}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('signup')}
+                    className="font-semibold text-primary hover:underline"
+                  >
+                    Criar conta
+                  </button>
+                </>
+              ) : (
+                <>
+                  Já tem conta?{' '}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('login')}
+                    className="font-semibold text-primary hover:underline"
+                  >
+                    Entrar
+                  </button>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
@@ -300,7 +304,7 @@ function LoginPage() {
               <Button
                 type="button"
                 variant="outline"
-                className="w-full h-11 rounded-xl border-border bg-white hover:bg-secondary/70 flex items-center justify-center gap-2.5 font-semibold text-foreground shadow-2xs"
+                className="w-full h-11 rounded-xl border-border bg-card hover:bg-secondary/70 flex items-center justify-center gap-2.5 font-semibold text-foreground shadow-2xs"
                 onClick={handleGoogleLogin}
                 disabled={isLoading}
               >
@@ -326,7 +330,7 @@ function LoginPage() {
                   onClick={() => setActiveTab('login')}
                   className={`h-9 rounded-lg text-sm font-semibold transition-all ${
                     activeTab === 'login'
-                      ? 'bg-white text-foreground shadow-xs'
+                      ? 'bg-card text-foreground shadow-xs'
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
@@ -337,7 +341,7 @@ function LoginPage() {
                   onClick={() => setActiveTab('signup')}
                   className={`h-9 rounded-lg text-sm font-semibold transition-all ${
                     activeTab === 'signup'
-                      ? 'bg-white text-foreground shadow-xs'
+                      ? 'bg-card text-foreground shadow-xs'
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
@@ -358,7 +362,7 @@ function LoginPage() {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="h-11 rounded-xl bg-secondary/40 focus:bg-white transition-colors"
+                      className="h-11 rounded-xl bg-secondary/40 focus:bg-card transition-colors"
                     />
                   </div>
 
@@ -374,7 +378,7 @@ function LoginPage() {
                         required
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="h-11 rounded-xl bg-secondary/40 focus:bg-white pr-10 transition-colors"
+                        className="h-11 rounded-xl bg-secondary/40 focus:bg-card pr-10 transition-colors"
                       />
                       <button
                         type="button"
@@ -409,7 +413,7 @@ function LoginPage() {
                         placeholder="Seu nome"
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
-                        className="h-10 rounded-xl bg-secondary/40 focus:bg-white"
+                        className="h-10 rounded-xl bg-secondary/40 focus:bg-card"
                       />
                     </div>
 
@@ -418,7 +422,7 @@ function LoginPage() {
                         Gênero
                       </label>
                       <Select value={gender} onValueChange={setGender}>
-                        <SelectTrigger id="signup-gender" className="h-10 rounded-xl bg-secondary/40 focus:bg-white">
+                        <SelectTrigger id="signup-gender" className="h-10 rounded-xl bg-secondary/40 focus:bg-card">
                           <SelectValue placeholder="Opcional" />
                         </SelectTrigger>
                         <SelectContent>
@@ -443,7 +447,7 @@ function LoginPage() {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="h-10 rounded-xl bg-secondary/40 focus:bg-white"
+                      className="h-10 rounded-xl bg-secondary/40 focus:bg-card"
                     />
                   </div>
 
@@ -461,7 +465,7 @@ function LoginPage() {
                           minLength={6}
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
-                          className="h-10 rounded-xl bg-secondary/40 focus:bg-white pr-9"
+                          className="h-10 rounded-xl bg-secondary/40 focus:bg-card pr-9"
                         />
                         <button
                           type="button"
@@ -487,7 +491,7 @@ function LoginPage() {
                           minLength={6}
                           value={confirmPassword}
                           onChange={(e) => setConfirmPassword(e.target.value)}
-                          className="h-10 rounded-xl bg-secondary/40 focus:bg-white pr-9"
+                          className="h-10 rounded-xl bg-secondary/40 focus:bg-card pr-9"
                         />
                         <button
                           type="button"
@@ -532,8 +536,9 @@ function LoginPage() {
       </section>
 
       {/* ── LADO DIREITO: VITRINE MODERNA EM VIOLETA + BRANCO (DESKTOP) ── */}
-      <section className="hidden lg:flex p-4 bg-white">
-        <div className="relative flex w-full flex-col justify-between overflow-hidden rounded-[28px] bg-gradient-to-br from-[#18181b] via-[#111113] to-[#09090b] p-10 xl:p-12 text-white">
+      <section className="hidden lg:flex p-4 bg-background">
+        <div className="relative flex w-full flex-col justify-between overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-br from-[#18181b] via-[#111113] to-[#09090b] p-10 xl:p-12 text-white">
+          <div className="pointer-events-none absolute inset-0 editorial-dots opacity-40" />
           {/* Luzes suaves orgânicas */}
           <div
             className="pointer-events-none absolute -top-24 -right-24 size-96 rounded-full opacity-20 blur-3xl"
@@ -564,7 +569,7 @@ function LoginPage() {
             </div>
 
             {/* Prévia real limpa da interface de evolução */}
-            <div className="rounded-2xl bg-white text-foreground p-6 shadow-2xl shadow-black/20 space-y-5">
+            <div className="rounded-2xl bg-card border border-white/15 text-foreground p-6 shadow-2xl shadow-black/25 space-y-5">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs font-medium text-muted-foreground">Última redação corrigida</p>
