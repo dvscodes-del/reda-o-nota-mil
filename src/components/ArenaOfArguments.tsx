@@ -33,6 +33,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useArena } from '@/context/ArenaContext';
+import { InteractiveFlame } from './InteractiveFlame';
 import { ArenaArgument, ArenaTopic, ArgumentSide } from '@/data/arena-data';
 
 interface ArenaOfArgumentsProps {
@@ -153,9 +154,7 @@ export function ArenaOfArguments({ goTo, onStartChat }: ArenaOfArgumentsProps) {
           {/* Card de Estatísticas do Usuário na Arena */}
           <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card/90 p-5 shadow-sm backdrop-blur sm:flex-row sm:items-center sm:gap-6">
             <div className="flex items-center gap-3">
-              <div className="grid size-12 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-                <Flame className="size-6 text-amber-300" />
-              </div>
+              <InteractiveFlame size="lg" active />
               <div>
                 <span className="text-xs font-bold uppercase text-muted-foreground">Seu Nível de Debate</span>
                 <strong className="block text-base font-extrabold text-foreground">{userArenaStats.rankTitle}</strong>

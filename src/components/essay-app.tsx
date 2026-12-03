@@ -4,6 +4,12 @@ import { Notifications } from "./Notifications";
 import { SocialFeed } from "./SocialFeed";
 import { BrandMark } from "./BrandMark";
 import { SettingsSection, ThemeQuickToggle } from "./SettingsSection";
+import { InteractiveFlame, playFireSound } from "./InteractiveFlame";
+import {
+  STATE_NAMES,
+  getCourseScoreInfo,
+  getStateComparisonRows,
+} from "../data/universities";
 import { useMemo, useRef, useState, useEffect } from "react";
 import type { LucideIcon } from "lucide-react";
 import { useUserPreferences } from "@/context/UserPreferencesContext";
@@ -340,6 +346,8 @@ export function EssayApp() {
   const timerIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const telemetryRef = useRef<WritingTelemetry>(createInitialTelemetry());
   const [pasteBlockedCount, setPasteBlockedCount] = useState(0);
+  const [flameTrigger, setFlameTrigger] = useState(0);
+  const [flameStoked, setFlameStoked] = useState(false);
 
   const resetTelemetry = () => {
     telemetryRef.current = createInitialTelemetry();
@@ -742,20 +750,46 @@ export function EssayApp() {
 
           {/* Rodapé: Sequência & Logout */}
           <div className="mt-4 pt-3 border-t border-border/70 space-y-2">
-            <div className="card-interactive group rounded-2xl border border-border/70 bg-secondary/40 p-3 hover:border-amber-500/30">
+            <div
+              onClick={() => setFlameTrigger((n) => n + 1)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setFlameTrigger((n) => n + 1);
+                }
+              }}
+              title="Clique para atiçar a chama!"
+              className="card-interactive group rounded-2xl border border-border/70 bg-secondary/40 p-3 hover:border-amber-500/40 cursor-pointer select-none"
+            >
               <div className="mb-2 flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                  <span className="grid size-6 place-items-center rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
-                    <Flame className="size-3.5" />
-                  </span>
+                  <InteractiveFlame
+                    size="sm"
+                    active={streakDays > 0 || flameStoked}
+                    triggerKey={flameTrigger}
+                    onIgnite={() => {
+                      setFlameStoked(true);
+                      window.setTimeout(() => setFlameStoked(false), 1200);
+                    }}
+                  />
                   <span className="tabular-nums">{streakDays} {streakDays === 1 ? 'dia' : 'dias'}</span>
                   <span className="text-muted-foreground font-normal">seguidos</span>
                 </div>
-                {streakDays > 0 && (
+                {flameStoked ? (
+                  <span className="animate-pop-in text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                    Chama acesa!
+                  </span>
+                ) : streakDays > 0 ? (
                   <span className="text-[10px] font-semibold text-success">Ativo</span>
+                ) : (
+                  <span className="text-[10px] font-medium text-amber-600/80 dark:text-amber-400/80">
+                    Toque 🔥
+                  </span>
                 )}
               </div>
-              <Progress value={streakDays > 0 ? Math.min(100, streakDays * 20) : 0} className="h-1.5 bg-background" />
+              <Progress value={streakDays > 0 ? Math.min(100, streakDays * 20) : flameStoked ? 16 : 0} className="h-1.5 bg-background" />
               <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
                 {streakDays > 0
                   ? "Ótimo ritmo. Mantenha sua constância semanal."
@@ -1023,35 +1057,44 @@ function CourseTarget({ goTo }: { goTo: (section: Section) => void }) {
   const { preferences } = useUserPreferences();
   const { stats: essayStats } = useEssays();
   const targetScoreNum = preferences?.targetScore ? parseInt(preferences.targetScore, 10) : 900;
-  const course = preferences?.course || "seu curso";
-  const college = preferences?.college || "sua universidade";
+  const course = preferences?.course || "Medicina";
+  const college = preferences?.college || "USP";
+  const stateUf = (preferences?.state || "SP").toUpperCase();
 
-  const avgRequired = Math.max(700, targetScoreNum - 40);
+  const scoreInfo = getCourseScoreInfo(stateUf, college, course);
+  const avgRequired = scoreInfo.avgScore;
   const hoursPerWeek = targetScoreNum > 800 ? 4 : targetScoreNum > 700 ? 3 : 2;
   const currentAvg = essayStats.averageScore;
   const distance = Math.max(0, targetScoreNum - currentAvg);
+  const stateRows = getStateComparisonRows(stateUf, course, college);
 
   return (
     <>
-      <PageTitle eyebrow="Seu objetivo" title={`Meta: ${course} na ${college}`} description="Entenda os números e o ritmo semanal necessários para chegar com segurança na sua vaga." />
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <PageTitle eyebrow="Seu objetivo" title={`Meta: ${course} na ${college}`} description="Entenda a nota média para passar no seu estado e o ritmo necessário na redação." />
+        <Button variant="outline" size="sm" onClick={() => goTo("configuracoes")} className="mb-7 rounded-xl text-xs font-semibold gap-1.5">
+          <Settings className="size-3.5" />
+          Trocar faculdade ou curso
+        </Button>
+      </div>
 
       <div className="grid gap-4 md:grid-cols-3 mb-6">
         <div style={{ "--stagger": 0 } as React.CSSProperties} className="animate-card-rise card-interactive group rounded-2xl border border-border bg-card p-6 hover:border-primary/35">
           <div className="mb-4 flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Nota alvo</span>
+            <span className="text-xs font-medium text-muted-foreground">Sua meta na redação</span>
             <span className="grid size-9 place-items-center rounded-xl bg-accent text-primary transition-all duration-250 group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-110 group-hover:-rotate-3"><Target className="size-4" /></span>
           </div>
           <p className="animate-number-pop font-heading text-3xl font-extrabold tabular-nums text-foreground">{targetScoreNum}</p>
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Pontuação de referência para manter margem segura na redação.</p>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Recomendado p/ {course}: <strong className="text-foreground">{scoreInfo.essayRecommended}+ pts</strong> na redação.</p>
         </div>
 
         <div style={{ "--stagger": 1 } as React.CSSProperties} className="animate-card-rise card-interactive group rounded-2xl border border-border bg-card p-6 hover:border-emerald-500/35">
           <div className="mb-4 flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Média dos aprovados</span>
+            <span className="text-xs font-medium text-muted-foreground">Nota média p/ passar</span>
             <span className="grid size-9 place-items-center rounded-xl bg-emerald-500/10 text-emerald-600 transition-all duration-250 group-hover:bg-emerald-600 group-hover:text-white group-hover:scale-110 group-hover:-rotate-3"><TrendingUp className="size-4" /></span>
           </div>
-          <p className="animate-number-pop font-heading text-3xl font-extrabold tabular-nums text-foreground" style={{ "--stagger": 1 } as React.CSSProperties}>{avgRequired}</p>
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Faixa habitual dos candidatos selecionados neste curso.</p>
+          <p className="animate-number-pop font-heading text-3xl font-extrabold tabular-nums text-foreground" style={{ "--stagger": 1 } as React.CSSProperties}>{avgRequired} <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">pts</span></p>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Média geral (SISU/ENEM) em {college} · Concorrência {scoreInfo.competition.toLowerCase()}.</p>
         </div>
 
         <div style={{ "--stagger": 2 } as React.CSSProperties} className="animate-card-rise card-interactive group rounded-2xl border border-border bg-card p-6 hover:border-amber-500/35">
@@ -1064,21 +1107,74 @@ function CourseTarget({ goTo }: { goTo: (section: Section) => void }) {
         </div>
       </div>
 
-      <div style={{ "--stagger": 3 } as React.CSSProperties} className="animate-card-rise rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-xs">
-        <h3 className="font-heading text-lg font-bold mb-2">Onde você está vs. onde precisa chegar</h3>
-        <p className="mb-6 text-sm text-muted-foreground">
-          Sua média atual nas últimas redações é de <strong className="tabular-nums text-foreground">{currentAvg}</strong> pontos. Faltam <strong className="tabular-nums text-foreground">{distance}</strong> pontos para alcançar sua meta.
-        </p>
-        <Progress value={targetScoreNum > 0 ? Math.min(100, Math.round((currentAvg / targetScoreNum) * 100)) : 0} className="mb-3 h-2.5" />
-        <div className="flex justify-between tabular-nums text-xs font-semibold">
-          <span className="text-muted-foreground">Atual: {currentAvg}</span>
-          <span className="text-primary">Meta: {targetScoreNum}</span>
+      <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+        <div style={{ "--stagger": 3 } as React.CSSProperties} className="animate-card-rise rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-xs">
+          <h3 className="font-heading text-lg font-bold mb-2">Onde você está vs. onde precisa chegar</h3>
+          <p className="mb-6 text-sm text-muted-foreground">
+            Sua média atual nas últimas redações é de <strong className="tabular-nums text-foreground">{currentAvg}</strong> pontos. Faltam <strong className="tabular-nums text-foreground">{distance}</strong> pontos para alcançar sua meta.
+          </p>
+          <Progress value={targetScoreNum > 0 ? Math.min(100, Math.round((currentAvg / targetScoreNum) * 100)) : 0} className="mb-3 h-2.5" />
+          <div className="flex justify-between tabular-nums text-xs font-semibold">
+            <span className="text-muted-foreground">Atual: {currentAvg}</span>
+            <span className="text-primary">Meta: {targetScoreNum}</span>
+          </div>
+
+          <div className="mt-7">
+            <Button onClick={() => goTo("laboratorio")} className="rounded-xl w-full md:w-auto h-11 px-5 font-semibold">
+              Abrir laboratório de redação <ArrowRight className="ml-2 size-4" />
+            </Button>
+          </div>
         </div>
 
-        <div className="mt-7">
-          <Button onClick={() => goTo("laboratorio")} className="rounded-xl w-full md:w-auto h-11 px-5 font-semibold">
-            Abrir laboratório de redação <ArrowRight className="ml-2 size-4" />
-          </Button>
+        {/* Tabela compacta de notas por universidade no estado */}
+        <div style={{ "--stagger": 4 } as React.CSSProperties} className="animate-card-rise overflow-hidden rounded-2xl border border-border bg-card shadow-xs flex flex-col">
+          <div className="flex items-center justify-between border-b border-border bg-secondary/40 px-5 py-3.5">
+            <div>
+              <h3 className="font-heading text-sm font-bold text-foreground">
+                Faculdades em {STATE_NAMES[stateUf] || stateUf} ({stateUf})
+              </h3>
+              <p className="text-[11px] text-muted-foreground">Nota média p/ passar em {course}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => goTo("configuracoes")}
+              className="text-xs font-semibold text-primary hover:underline cursor-pointer"
+            >
+              Alterar
+            </button>
+          </div>
+          <div className="flex-1 overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-border/60 text-[10px] uppercase tracking-wider text-muted-foreground">
+                  <th className="py-2 pl-5 pr-2 font-semibold">Universidade</th>
+                  <th className="py-2 px-2 text-right font-semibold">Média p/ passar</th>
+                  <th className="py-2 pl-2 pr-5 text-right font-semibold">Redação</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/50">
+                {stateRows.map((r) => {
+                  const isCurrent = r.college.toLowerCase() === college.toLowerCase();
+                  return (
+                    <tr key={r.college} className={isCurrent ? "bg-accent/70 font-semibold" : "hover:bg-secondary/40"}>
+                      <td className="py-2.5 pl-5 pr-2 font-semibold text-foreground">
+                        <span className="inline-flex items-center gap-1.5">
+                          {isCurrent && <span className="size-1.5 rounded-full bg-emerald-500" />}
+                          {r.college}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-2 text-right tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
+                        {r.avgScore} pts
+                      </td>
+                      <td className="py-2.5 pl-2 pr-5 text-right tabular-nums font-semibold text-foreground">
+                        {r.essayRecommended}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </>
@@ -1729,10 +1825,14 @@ function Repertory({
                 {themeMedia.themeTag}
               </span>
               {currentTheme.hot && (
-                <span className="rounded-full bg-amber-500/90 backdrop-blur-md px-3 py-1 text-xs font-bold text-white shadow-xs flex items-center gap-1">
-                  <Flame className="size-3.5 fill-white" />
+                <button
+                  type="button"
+                  onClick={() => playFireSound()}
+                  className="rounded-full bg-amber-500/90 hover:bg-amber-500 backdrop-blur-md px-3 py-1 text-xs font-bold text-white shadow-xs flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Flame className="size-3.5 fill-white animate-flame-outer" />
                   Tema quente ENEM 2025
-                </span>
+                </button>
               )}
             </div>
 

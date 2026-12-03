@@ -20,7 +20,21 @@ import { useNotifications } from "@/context/NotificationsContext";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import {
+  STATE_NAMES,
+  getCollegesForState,
+  getCoursesForCollege,
+  getCourseScoreInfo,
+  getStateComparisonRows,
+} from "@/data/universities";
 import { cn } from "@/lib/utils";
 
 export function ThemeQuickToggle({
@@ -98,9 +112,11 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
 
   const [fullName, setFullName] = useState(preferences?.full_name || "");
   const [targetScore, setTargetScore] = useState(preferences?.targetScore || "900");
-  const [course, setCourse] = useState(preferences?.course || "");
-  const [college, setCollege] = useState(preferences?.college || "");
-  const [stateUf, setStateUf] = useState(preferences?.state || "");
+  const [course, setCourse] = useState(preferences?.course || "Medicina");
+  const [college, setCollege] = useState(preferences?.college || "USP");
+  const [stateUf, setStateUf] = useState(preferences?.state || "SP");
+  const [customCollegeMode, setCustomCollegeMode] = useState(false);
+  const [customCourseMode, setCustomCourseMode] = useState(false);
   const [saving, setSaving] = useState(false);
   const [testingPush, setTestingPush] = useState(false);
 
@@ -108,11 +124,30 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
     if (preferences) {
       setFullName(preferences.full_name || "");
       setTargetScore(preferences.targetScore || "900");
-      setCourse(preferences.course || "");
-      setCollege(preferences.college || "");
-      setStateUf(preferences.state || "");
+      setCourse(preferences.course || "Medicina");
+      setCollege(preferences.college || "USP");
+      setStateUf((preferences.state || "SP").toUpperCase());
     }
   }, [preferences]);
+
+  const effectiveState = (stateUf || "SP").trim().toUpperCase();
+  const stateColleges = getCollegesForState(effectiveState);
+  const collegeOptions =
+    college && !stateColleges.includes(college)
+      ? [college, ...stateColleges]
+      : stateColleges;
+  const courseOptions = getCoursesForCollege(effectiveState, college || collegeOptions[0] || "USP");
+  const allCourseOptions =
+    course && !courseOptions.includes(course)
+      ? [course, ...courseOptions]
+      : courseOptions;
+
+  const activeScoreInfo = getCourseScoreInfo(
+    effectiveState,
+    college || collegeOptions[0] || "USP",
+    course || "Medicina"
+  );
+  const comparisonRows = getStateComparisonRows(effectiveState, course, college);
 
   const handleSaveStudyPrefs = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -489,34 +524,231 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
               ))}
             </div>
 
+            {/* Seleção encadeada: Estado -> Universidade -> Curso com nota média */}
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="space-y-1.5 sm:col-span-1">
-                <label className="block text-xs font-semibold text-foreground">Curso</label>
-                <Input
-                  value={course}
-                  onChange={(e) => setCourse(e.target.value)}
-                  placeholder="Ex: Medicina"
-                  className="h-10 rounded-xl bg-background"
-                />
-              </div>
-              <div className="space-y-1.5 sm:col-span-1">
-                <label className="block text-xs font-semibold text-foreground">Universidade</label>
-                <Input
-                  value={college}
-                  onChange={(e) => setCollege(e.target.value)}
-                  placeholder="Ex: USP, UFMG"
-                  className="h-10 rounded-xl bg-background"
-                />
-              </div>
-              <div className="space-y-1.5 sm:col-span-1">
+              <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-foreground">Estado (UF)</label>
-                <Input
-                  value={stateUf}
-                  maxLength={2}
-                  onChange={(e) => setStateUf(e.target.value)}
-                  placeholder="SP"
-                  className="h-10 rounded-xl bg-background uppercase"
-                />
+                <Select
+                  value={STATE_NAMES[effectiveState] ? effectiveState : "SP"}
+                  onValueChange={(nextUf) => {
+                    setStateUf(nextUf);
+                    setCustomCollegeMode(false);
+                    const nextCols = getCollegesForState(nextUf);
+                    if (nextCols.length > 0 && !nextCols.includes(college)) {
+                      setCollege(nextCols[0] ?? "");
+                    }
+                  }}
+                >
+                  <SelectTrigger className="h-10 rounded-xl bg-background text-xs font-medium">
+                    <SelectValue placeholder="UF" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-64">
+                    {Object.entries(STATE_NAMES).map(([uf, name]) => (
+                      <SelectItem key={uf} value={uf}>
+                        {uf} — {name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-foreground">Universidade / Faculdade</label>
+                {!customCollegeMode ? (
+                  <Select
+                    value={college || (collegeOptions[0] ?? "")}
+                    onValueChange={(val) => {
+                      if (val === "__custom__") {
+                        setCustomCollegeMode(true);
+                        setCollege("");
+                      } else {
+                        setCollege(val);
+                      }
+                    }}
+                  >
+                    <SelectTrigger className="h-10 rounded-xl bg-background text-xs font-medium">
+                      <SelectValue placeholder="Escolha a faculdade" />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-64">
+                      {collegeOptions.map((col) => (
+                        <SelectItem key={col} value={col}>
+                          {col}
+                        </SelectItem>
+                      ))}
+                      <SelectItem value="__custom__">Outra instituição...</SelectItem>
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <div className="flex gap-1.5">
+                    <Input
+                      value={college}
+                      onChange={(e) => setCollege(e.target.value)}
+                      placeholder="Digite a faculdade"
+                      className="h-10 rounded-xl bg-background text-xs"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setCustomCollegeMode(false);
+                        setCollege(collegeOptions[0] ?? "USP");
+                      }}
+                      className="h-10 px-2 text-xs"
+                    >
+                      Lista
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-foreground">Curso desejado</label>
+                {!customCourseMode ? (
+                  <Select
+                    value={course || (allCourseOptions[0] ?? "Medicina")}
+                    onValueChange={(val) => {
+                      if (val === "__custom__") {
+                        setCustomCourseMode(true);
+                        setCourse("");
+                      } else {
+                        setCourse(val);
+                        const info = getCourseScoreInfo(effectiveState, college || "USP", val);
+                        setTargetScore(String(info.essayRecommended));
+                      }
+                    }}
+                  >
+                    <SelectTrigger className="h-10 rounded-xl bg-background text-xs font-medium">
+                      <SelectValue placeholder="Escolha o curso" />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-64">
+                      {allCourseOptions.map((c) => {
+                        const info = getCourseScoreInfo(effectiveState, college || "USP", c);
+                        return (
+                          <SelectItem key={c} value={c}>
+                            {c} · {info.avgScore} pts
+                          </SelectItem>
+                        );
+                      })}
+                      <SelectItem value="__custom__">Outro curso...</SelectItem>
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <div className="flex gap-1.5">
+                    <Input
+                      value={course}
+                      onChange={(e) => setCourse(e.target.value)}
+                      placeholder="Digite o curso"
+                      className="h-10 rounded-xl bg-background text-xs"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setCustomCourseMode(false);
+                        setCourse("Medicina");
+                      }}
+                      className="h-10 px-2 text-xs"
+                    >
+                      Lista
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Resumo da nota média necessária do curso escolhido */}
+            {course.trim() && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/8 px-3.5 py-2.5">
+                <div className="text-xs">
+                  <span className="text-muted-foreground">Nota média p/ passar em </span>
+                  <strong className="text-foreground">
+                    {activeScoreInfo.course} ({activeScoreInfo.college})
+                  </strong>
+                  <span className="text-muted-foreground">: </span>
+                  <strong className="tabular-nums text-emerald-600 dark:text-emerald-400">
+                    {activeScoreInfo.avgScore} pts
+                  </strong>
+                  <span className="text-muted-foreground"> · Redação ideal: </span>
+                  <strong className="tabular-nums text-foreground">
+                    {activeScoreInfo.essayRecommended}+
+                  </strong>
+                </div>
+                {targetScore !== String(activeScoreInfo.essayRecommended) && (
+                  <button
+                    type="button"
+                    onClick={() => setTargetScore(String(activeScoreInfo.essayRecommended))}
+                    className="btn-tactile rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+                  >
+                    Aplicar meta {activeScoreInfo.essayRecommended}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Tabela pequena interativa de faculdades e notas no estado selecionado */}
+            <div className="overflow-hidden rounded-2xl border border-border/80 bg-background/60">
+              <div className="flex items-center justify-between border-b border-border/70 bg-secondary/45 px-3.5 py-2">
+                <span className="text-[11px] font-bold text-foreground">
+                  Faculdades em {STATE_NAMES[effectiveState] || effectiveState} ({effectiveState})
+                </span>
+                <span className="text-[10px] font-medium text-muted-foreground">
+                  Clique para selecionar
+                </span>
+              </div>
+              <div className="max-h-48 overflow-y-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-border/60 text-[10px] uppercase tracking-wider text-muted-foreground">
+                      <th className="py-1.5 pl-3.5 pr-2 font-semibold">Universidade</th>
+                      <th className="py-1.5 px-2 font-semibold">Curso</th>
+                      <th className="py-1.5 px-2 text-right font-semibold">Média p/ passar</th>
+                      <th className="py-1.5 pl-2 pr-3.5 text-right font-semibold">Redação</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/50">
+                    {comparisonRows.map((row) => {
+                      const isRowSelected =
+                        row.college.toLowerCase() === college.trim().toLowerCase() &&
+                        row.course.toLowerCase() === course.trim().toLowerCase();
+                      return (
+                        <tr
+                          key={`${row.college}-${row.course}`}
+                          onClick={() => {
+                            setCustomCollegeMode(false);
+                            setCustomCourseMode(false);
+                            setCollege(row.college);
+                            setCourse(row.course);
+                            setTargetScore(String(row.essayRecommended));
+                          }}
+                          className={cn(
+                            "cursor-pointer transition-colors",
+                            isRowSelected
+                              ? "bg-accent font-semibold text-foreground"
+                              : "hover:bg-secondary/60 text-muted-foreground hover:text-foreground"
+                          )}
+                        >
+                          <td className="py-2 pl-3.5 pr-2 font-semibold text-foreground whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1.5">
+                              {isRowSelected && (
+                                <span className="size-1.5 rounded-full bg-emerald-500" />
+                              )}
+                              {row.college}
+                            </span>
+                          </td>
+                          <td className="py-2 px-2 truncate max-w-[130px]">{row.course}</td>
+                          <td className="py-2 px-2 text-right tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
+                            {row.avgScore} pts
+                          </td>
+                          <td className="py-2 pl-2 pr-3.5 text-right tabular-nums font-semibold text-foreground">
+                            {row.essayRecommended}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             </div>
 

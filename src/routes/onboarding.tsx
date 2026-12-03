@@ -6,7 +6,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { universityData } from '@/data/universities';
+import {
+  STATE_NAMES,
+  getCourseScoreInfo,
+  getStateComparisonRows,
+  universityData,
+} from '@/data/universities';
 import { BrandMark } from '@/components/BrandMark';
 import { ThemeQuickToggle } from '@/components/SettingsSection';
 import { ArrowRight } from 'lucide-react';
@@ -195,9 +200,11 @@ function OnboardingPage() {
                     <SelectTrigger className="h-11 rounded-xl bg-secondary/40 focus:bg-card">
                       <SelectValue placeholder="Selecione o estado" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="max-h-64">
                       {availableStates.map((s) => (
-                        <SelectItem key={s} value={s}>{s}</SelectItem>
+                        <SelectItem key={s} value={s}>
+                          {s} — {STATE_NAMES[s] || s}
+                        </SelectItem>
                       ))}
                       <SelectItem value="Outro">Outro</SelectItem>
                     </SelectContent>
@@ -251,14 +258,37 @@ function OnboardingPage() {
                 <Label htmlFor="course" className="text-sm font-medium">
                   Curso pretendido
                 </Label>
-                <Select value={course} onValueChange={setCourse} disabled={!college}>
+                <Select
+                  value={course}
+                  onValueChange={(val) => {
+                    setCourse(val);
+                    if (val !== 'Outro') {
+                      const info = getCourseScoreInfo(
+                        state === 'Outro' ? customState || 'SP' : state || 'SP',
+                        college === 'Outro' ? customCollege || 'USP' : college || 'USP',
+                        val
+                      );
+                      setTargetScore(String(info.essayRecommended));
+                    }
+                  }}
+                  disabled={!college}
+                >
                   <SelectTrigger className="h-11 rounded-xl bg-secondary/40 focus:bg-card">
                     <SelectValue placeholder="Selecione o curso" />
                   </SelectTrigger>
-                  <SelectContent>
-                    {availableCourses.map((c) => (
-                      <SelectItem key={c} value={c}>{c}</SelectItem>
-                    ))}
+                  <SelectContent className="max-h-64">
+                    {availableCourses.map((c) => {
+                      const info = getCourseScoreInfo(
+                        state === 'Outro' ? customState || 'SP' : state || 'SP',
+                        college === 'Outro' ? customCollege || 'USP' : college || 'USP',
+                        c
+                      );
+                      return (
+                        <SelectItem key={c} value={c}>
+                          {c} · média {info.avgScore} pts
+                        </SelectItem>
+                      );
+                    })}
                     <SelectItem value="Outro">Outro / Digitar manualmente</SelectItem>
                   </SelectContent>
                 </Select>
@@ -272,6 +302,78 @@ function OnboardingPage() {
                   />
                 )}
               </div>
+
+              {state && state !== 'Outro' && (
+                <div className="space-y-2.5 pt-1">
+                  {course && course !== 'Outro' && (() => {
+                    const info = getCourseScoreInfo(
+                      state,
+                      college === 'Outro' ? customCollege || 'Universidade' : college || 'Universidade',
+                      course
+                    );
+                    return (
+                      <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/8 px-3.5 py-2.5 text-xs">
+                        <span className="text-muted-foreground">Nota média p/ passar em </span>
+                        <strong className="text-foreground">{info.course} ({info.college})</strong>
+                        <span className="text-muted-foreground">: </span>
+                        <strong className="tabular-nums text-emerald-600 dark:text-emerald-400">{info.avgScore} pts</strong>
+                        <span className="text-muted-foreground"> · Redação recomendada: </span>
+                        <strong className="tabular-nums text-foreground">{info.essayRecommended}+</strong>
+                      </div>
+                    );
+                  })()}
+
+                  <div className="overflow-hidden rounded-2xl border border-border/80 bg-background/60">
+                    <div className="flex items-center justify-between border-b border-border/70 bg-secondary/45 px-3.5 py-2">
+                      <span className="text-[11px] font-bold text-foreground">
+                        Faculdades em {STATE_NAMES[state] || state} ({state})
+                      </span>
+                      <span className="text-[10px] text-muted-foreground">Toque para preencher</span>
+                    </div>
+                    <div className="max-h-44 overflow-y-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead>
+                          <tr className="border-b border-border/60 text-[10px] uppercase tracking-wider text-muted-foreground">
+                            <th className="py-1.5 pl-3.5 pr-2 font-semibold">Universidade</th>
+                            <th className="py-1.5 px-2 font-semibold">Curso</th>
+                            <th className="py-1.5 px-2 text-right font-semibold">Média p/ passar</th>
+                            <th className="py-1.5 pl-2 pr-3.5 text-right font-semibold">Redação</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border/50">
+                          {getStateComparisonRows(state, course, college).map((row) => {
+                            const selectedRow = row.college === college && row.course === course;
+                            return (
+                              <tr
+                                key={`${row.college}-${row.course}`}
+                                onClick={() => {
+                                  setCollege(row.college);
+                                  setCourse(row.course);
+                                  setTargetScore(String(row.essayRecommended));
+                                }}
+                                className={`cursor-pointer transition-colors ${
+                                  selectedRow
+                                    ? 'bg-accent font-semibold text-foreground'
+                                    : 'hover:bg-secondary/60 text-muted-foreground hover:text-foreground'
+                                }`}
+                              >
+                                <td className="py-2 pl-3.5 pr-2 font-semibold text-foreground">{row.college}</td>
+                                <td className="py-2 px-2 truncate max-w-[130px]">{row.course}</td>
+                                <td className="py-2 px-2 text-right tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
+                                  {row.avgScore} pts
+                                </td>
+                                <td className="py-2 pl-2 pr-3.5 text-right tabular-nums font-semibold text-foreground">
+                                  {row.essayRecommended}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             <Button type="submit" className="w-full h-12 rounded-xl text-sm font-semibold gap-2 shadow-sm shadow-primary/20">
