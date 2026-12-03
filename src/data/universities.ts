@@ -13,95 +13,96 @@ export interface CourseScoreInfo {
 export const STATE_NAMES: Record<string, string> = {
   AC: "Acre",
   AL: "Alagoas",
-  AP: "Amapá",
   AM: "Amazonas",
+  AP: "Amapá",
   BA: "Bahia",
   CE: "Ceará",
   DF: "Distrito Federal",
   ES: "Espírito Santo",
   GO: "Goiás",
   MA: "Maranhão",
-  MT: "Mato Grosso",
-  MS: "Mato Grosso do Sul",
   MG: "Minas Gerais",
+  MS: "Mato Grosso do Sul",
+  MT: "Mato Grosso",
   PA: "Pará",
   PB: "Paraíba",
-  PR: "Paraná",
   PE: "Pernambuco",
   PI: "Piauí",
+  PR: "Paraná",
   RJ: "Rio de Janeiro",
   RN: "Rio Grande do Norte",
-  RS: "Rio Grande do Sul",
   RO: "Rondônia",
   RR: "Roraima",
+  RS: "Rio Grande do Sul",
   SC: "Santa Catarina",
-  SP: "São Paulo",
   SE: "Sergipe",
+  SP: "São Paulo",
   TO: "Tocantins",
 };
 
-export const defaultCourses = [
-  "Medicina",
-  "Direito",
-  "Ciência da Computação",
-  "Psicologia",
-  "Engenharia de Software",
-  "Engenharia Civil",
-  "Engenharia de Produção",
-  "Arquitetura e Urbanismo",
-  "Relações Internacionais",
-  "Economia",
-  "Odontologia",
-  "Biomedicina",
-  "Enfermagem",
-  "Administração",
-  "Sistemas de Informação",
-  "Farmácia",
-  "Fisioterapia",
-  "Nutrição",
-  "Medicina Veterinária",
-  "Ciências Contábeis",
-  "Jornalismo",
-  "Publicidade e Propaganda",
-  "Ciências Biológicas",
-  "Educação Física",
-  "Letras",
-  "História",
-  "Matemática",
-  "Pedagogia",
-];
-
 // Nota de corte média base por curso (padrão SISU / ampla concorrência)
 const COURSE_BASE_SCORES: Record<string, number> = {
-  Medicina: 804,
-  "Ciência da Computação": 758,
-  "Engenharia de Software": 754,
-  Direito: 746,
-  "Relações Internacionais": 742,
-  Economia: 738,
-  Psicologia: 736,
-  Odontologia: 738,
+  "Administração": 704,
+  "Agronomia": 690,
+  "Análise e Desenvolvimento de Sistemas": 732,
   "Arquitetura e Urbanismo": 732,
-  Biomedicina: 724,
-  "Sistemas de Informação": 728,
-  "Medicina Veterinária": 722,
-  "Engenharia de Produção": 725,
-  "Engenharia Civil": 718,
-  Farmácia: 712,
-  Fisioterapia: 710,
-  Enfermagem: 706,
-  Nutrição: 705,
-  Jornalismo: 708,
-  "Publicidade e Propaganda": 710,
-  Administração: 704,
-  "Ciências Contábeis": 694,
+  "Artes Visuais": 686,
+  "Biomedicina": 724,
+  "Biotecnologia": 718,
+  "Ciência da Computação": 758,
   "Ciências Biológicas": 692,
+  "Ciências Contábeis": 694,
+  "Ciências Econômicas": 738,
+  "Ciências Sociais": 684,
+  "Cinema e Audiovisual": 722,
+  "Design": 718,
+  "Direito": 746,
   "Educação Física": 686,
-  Matemática: 682,
-  História: 684,
-  Letras: 678,
-  Pedagogia: 668,
+  "Enfermagem": 706,
+  "Engenharia Aeroespacial": 768,
+  "Engenharia Ambiental": 696,
+  "Engenharia Civil": 718,
+  "Engenharia da Computação": 756,
+  "Engenharia de Produção": 725,
+  "Engenharia de Software": 754,
+  "Engenharia Elétrica": 730,
+  "Engenharia Mecânica": 728,
+  "Engenharia Química": 734,
+  "Estatística": 702,
+  "Farmácia": 712,
+  "Filosofia": 674,
+  "Física": 688,
+  "Fisioterapia": 710,
+  "Fonoaudiologia": 702,
+  "Geografia": 678,
+  "História": 684,
+  "Jornalismo": 708,
+  "Letras": 678,
+  "Marketing": 706,
+  "Matemática": 682,
+  "Medicina": 804,
+  "Medicina Veterinária": 722,
+  "Nutrição": 705,
+  "Odontologia": 738,
+  "Pedagogia": 668,
+  "Psicologia": 736,
+  "Publicidade e Propaganda": 710,
+  "Química": 686,
+  "Relações Internacionais": 742,
+  "Serviço Social": 676,
+  "Sistemas de Informação": 728,
+  "Turismo": 672,
+  "Zootecnia": 684,
 };
+
+export function sortCoursesAZ(courses: string[]): string[] {
+  return [...courses].sort((a, b) =>
+    a.localeCompare(b, "pt-BR", { sensitivity: "base" })
+  );
+}
+
+// Lista oficial de cursos estritamente ordenada de A a Z
+export const defaultCourses: string[] = sortCoursesAZ(Object.keys(COURSE_BASE_SCORES));
 
 // Ajuste de concorrência por universidade/faculdade
 const COLLEGE_MODIFIERS: Record<string, number> = {
@@ -137,7 +138,7 @@ const COLLEGE_MODIFIERS: Record<string, number> = {
   "PUC-Rio": -6,
   "PUC Minas": -10,
   PUCRS: -8,
-  "PUCPR": -9,
+  PUCPR: -9,
   Mackenzie: -8,
   UCB: -12,
   UNIFOR: -10,
@@ -152,37 +153,34 @@ function buildCoursesMap(colleges: string[]): CoursesMap {
 }
 
 export const universityData: StateMap = {
-  SP: buildCoursesMap(["USP", "Unicamp", "Unesp", "UNIFESP", "UFSCar", "PUC-SP", "Mackenzie", "FGV"]),
-  RJ: buildCoursesMap(["UFRJ", "UFF", "UERJ", "UNIRIO", "UFRRJ", "PUC-Rio"]),
-  MG: buildCoursesMap(["UFMG", "UFU", "UFJF", "UFOP", "UFLA", "UFV", "PUC Minas"]),
-  RS: buildCoursesMap(["UFRGS", "UFSM", "UFPEL", "FURG", "PUCRS", "Unisinos"]),
-  PR: buildCoursesMap(["UFPR", "UTFPR", "UEL", "UEM", "UEPG", "PUCPR"]),
-  SC: buildCoursesMap(["UFSC", "UDESC", "FURB", "Univali"]),
+  AC: buildCoursesMap(["UFAC", "Uninorte"]),
+  AL: buildCoursesMap(["UFAL", "UNCISAL", "CESMAC"]),
+  AM: buildCoursesMap(["UFAM", "UEA", "Nilton Lins"]),
+  AP: buildCoursesMap(["UNIFAP", "Fama"]),
   BA: buildCoursesMap(["UFBA", "UEFS", "UESC", "UNEB", "Bahiana"]),
-  PE: buildCoursesMap(["UFPE", "UPE", "UFRPE", "UNICAP"]),
   CE: buildCoursesMap(["UFC", "UECE", "UFCA", "UNIFOR"]),
   DF: buildCoursesMap(["UnB", "ESCS", "IESB", "UCB", "UniCEUB"]),
-  GO: buildCoursesMap(["UFG", "UEG", "PUC Goiás", "UniEVANGÉLICA"]),
   ES: buildCoursesMap(["UFES", "UVV", "EMESCAM", "FAESA"]),
-  PA: buildCoursesMap(["UFPA", "UEPA", "UFRA", "CESUPA"]),
-  AM: buildCoursesMap(["UFAM", "UEA", "Nilton Lins"]),
-  RN: buildCoursesMap(["UFRN", "UERN", "UFERSA", "UnP"]),
-  PB: buildCoursesMap(["UFPB", "UFCG", "UEPB", "Unipê"]),
+  GO: buildCoursesMap(["UFG", "UEG", "PUC Goiás", "UniEVANGÉLICA"]),
   MA: buildCoursesMap(["UFMA", "UEMA", "Ceuma"]),
-  AL: buildCoursesMap(["UFAL", "UNCISAL", "CESMAC"]),
-  SE: buildCoursesMap(["UFS", "Unit"]),
-  PI: buildCoursesMap(["UFPI", "UESPI", "Uninovafapi"]),
-  MT: buildCoursesMap(["UFMT", "UNEMAT", "UNIC"]),
+  MG: buildCoursesMap(["UFMG", "UFU", "UFJF", "UFOP", "UFLA", "UFV", "PUC Minas"]),
   MS: buildCoursesMap(["UFMS", "UFGD", "UEMS", "UCDB"]),
-  TO: buildCoursesMap(["UFT", "Unitins", "ITPAC"]),
-  RO: buildCoursesMap(["UNIR", " São Lucas"]),
-  AC: buildCoursesMap(["UFAC", "Uninorte"]),
-  AP: buildCoursesMap(["UNIFAP", "Fama"]),
+  MT: buildCoursesMap(["UFMT", "UNEMAT", "UNIC"]),
+  PA: buildCoursesMap(["UFPA", "UEPA", "UFRA", "CESUPA"]),
+  PB: buildCoursesMap(["UFPB", "UFCG", "UEPB", "Unipê"]),
+  PE: buildCoursesMap(["UFPE", "UPE", "UFRPE", "UNICAP"]),
+  PI: buildCoursesMap(["UFPI", "UESPI", "Uninovafapi"]),
+  PR: buildCoursesMap(["UFPR", "UTFPR", "UEL", "UEM", "UEPG", "PUCPR"]),
+  RJ: buildCoursesMap(["UFRJ", "UFF", "UERJ", "UNIRIO", "UFRRJ", "PUC-Rio"]),
+  RN: buildCoursesMap(["UFRN", "UERN", "UFERSA", "UnP"]),
+  RO: buildCoursesMap(["UNIR", "São Lucas", "FIMCA"]),
   RR: buildCoursesMap(["UFRR", "UERR"]),
+  RS: buildCoursesMap(["UFRGS", "UFSM", "UFPEL", "FURG", "PUCRS", "Unisinos"]),
+  SC: buildCoursesMap(["UFSC", "UDESC", "FURB", "Univali"]),
+  SE: buildCoursesMap(["UFS", "Unit"]),
+  SP: buildCoursesMap(["USP", "Unicamp", "Unesp", "UNIFESP", "UFSCar", "PUC-SP", "Mackenzie", "FGV"]),
+  TO: buildCoursesMap(["UFT", "Unitins", "ITPAC"]),
 };
-
-// Corrige eventual espaço em nome
-universityData["RO"] = buildCoursesMap(["UNIR", "São Lucas", "FIMCA"]);
 
 export function getCollegesForState(uf: string): string[] {
   const normalized = uf.trim().toUpperCase();
@@ -193,8 +191,8 @@ export function getCollegesForState(uf: string): string[] {
 export function getCoursesForCollege(uf: string, college: string): string[] {
   const normalized = uf.trim().toUpperCase();
   const stateColleges = universityData[normalized];
-  if (!stateColleges) return defaultCourses;
-  return stateColleges[college] || defaultCourses;
+  const raw = stateColleges ? (stateColleges[college] || defaultCourses) : defaultCourses;
+  return sortCoursesAZ(raw);
 }
 
 export function getCourseScoreInfo(
@@ -206,14 +204,17 @@ export function getCourseScoreInfo(
   const cleanCollege = college.trim() || "Universidade";
   const cleanState = state.trim().toUpperCase() || "SP";
 
-  // Procura correspondência exata ou parcial do curso
   let base = COURSE_BASE_SCORES[cleanCourse];
   if (base === undefined) {
-    const lower = cleanCourse.toLowerCase();
-    const matchKey = Object.keys(COURSE_BASE_SCORES).find(
-      (k) => k.toLowerCase().includes(lower) || lower.includes(k.toLowerCase())
-    );
-    base = matchKey ? (COURSE_BASE_SCORES[matchKey] ?? 715) : 715;
+    if (cleanCourse.toLowerCase() === "economia") {
+      base = COURSE_BASE_SCORES["Ciências Econômicas"] ?? 738;
+    } else {
+      const lower = cleanCourse.toLowerCase();
+      const matchKey = Object.keys(COURSE_BASE_SCORES).find(
+        (k) => k.toLowerCase().includes(lower) || lower.includes(k.toLowerCase())
+      );
+      base = matchKey ? (COURSE_BASE_SCORES[matchKey] ?? 715) : 715;
+    }
   }
 
   let mod = COLLEGE_MODIFIERS[cleanCollege];
@@ -227,7 +228,6 @@ export function getCourseScoreInfo(
 
   const avgScore = Math.min(845, Math.max(630, Math.round(base + mod)));
 
-  // Meta recomendada na redação (sempre múltipla de 20 como na matriz ENEM)
   let essayRecommended = 840;
   if (avgScore >= 805) essayRecommended = 960;
   else if (avgScore >= 770) essayRecommended = 940;
@@ -261,24 +261,22 @@ export function getStateComparisonRows(
   const hasCourse = Boolean(selectedCourse && selectedCourse.trim() && selectedCourse !== "Outro");
 
   if (hasCourse && selectedCourse) {
-    // Compara o mesmo curso nas universidades do estado selecionado
     return effectiveColleges.slice(0, 6).map((col) => getCourseScoreInfo(uf, col, selectedCourse));
   }
 
-  // Caso ainda não tenha escolhido o curso, mostra os cursos mais buscados na faculdade selecionada (ou principal do estado)
   const targetCollege =
     selectedCollege && selectedCollege.trim() && selectedCollege !== "Outro"
       ? selectedCollege
       : (effectiveColleges[0] ?? "Universidade");
 
-  const featuredCourses = [
-    "Medicina",
-    "Direito",
-    "Ciência da Computação",
-    "Psicologia",
-    "Arquitetura e Urbanismo",
+  const featuredCourses = sortCoursesAZ([
     "Administração",
-  ];
+    "Arquitetura e Urbanismo",
+    "Ciência da Computação",
+    "Direito",
+    "Medicina",
+    "Psicologia",
+  ]);
 
   return featuredCourses.map((c) => getCourseScoreInfo(uf, targetCollege, c));
 }

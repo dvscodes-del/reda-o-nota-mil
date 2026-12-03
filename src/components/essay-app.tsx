@@ -4,7 +4,7 @@ import { Notifications } from "./Notifications";
 import { SocialFeed } from "./SocialFeed";
 import { BrandMark } from "./BrandMark";
 import { SettingsSection, ThemeQuickToggle } from "./SettingsSection";
-import { InteractiveFlame, playFireSound } from "./InteractiveFlame";
+import { InteractiveFlame } from "./InteractiveFlame";
 import {
   STATE_NAMES,
   getCourseScoreInfo,
@@ -346,8 +346,6 @@ export function EssayApp() {
   const timerIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const telemetryRef = useRef<WritingTelemetry>(createInitialTelemetry());
   const [pasteBlockedCount, setPasteBlockedCount] = useState(0);
-  const [flameTrigger, setFlameTrigger] = useState(0);
-  const [flameStoked, setFlameStoked] = useState(false);
 
   const resetTelemetry = () => {
     telemetryRef.current = createInitialTelemetry();
@@ -641,7 +639,7 @@ export function EssayApp() {
           <div className="flex-1 space-y-5 overflow-y-auto pr-1 -mr-1">
             {/* Seção Principal */}
             <div>
-              <p className="px-3 pb-1.5 text-[11px] font-semibold text-muted-foreground/75">
+              <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.09em] text-muted-foreground/65">
                 Menu
               </p>
               <nav className="space-y-0.5" aria-label="Navegação principal">
@@ -652,12 +650,12 @@ export function EssayApp() {
                       key={item.id}
                       type="button"
                       onClick={() => goTo(item.id)}
-                      className={`btn-tactile group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150 ${isActive
-                          ? "bg-accent text-accent-foreground font-semibold shadow-xs"
-                          : "text-muted-foreground font-medium hover:bg-secondary/80 hover:text-foreground hover:translate-x-0.5"
+                      className={`btn-tactile group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition-all duration-150 ${isActive
+                          ? "bg-accent/90 text-accent-foreground font-semibold ring-1 ring-border/75"
+                          : "text-muted-foreground font-medium hover:bg-secondary/75 hover:text-foreground"
                         }`}
                     >
-                      <item.icon className={`size-4 shrink-0 transition-transform duration-200 ${isActive ? "text-primary scale-105" : "text-muted-foreground group-hover:text-foreground group-hover:scale-105"}`} />
+                      <item.icon className={`size-4 shrink-0 transition-colors duration-200 ${isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"}`} />
                       <span>{item.label}</span>
                     </button>
                   );
@@ -667,7 +665,7 @@ export function EssayApp() {
 
             {/* Seção de Estudo & Prática */}
             <div>
-              <p className="px-3 pb-1.5 text-[11px] font-semibold text-muted-foreground/75">
+              <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.09em] text-muted-foreground/65">
                 Estudos
               </p>
               <nav className="space-y-0.5" aria-label="Navegação de estudos">
@@ -678,12 +676,12 @@ export function EssayApp() {
                       key={item.id}
                       type="button"
                       onClick={() => goTo(item.id)}
-                      className={`btn-tactile group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150 ${isActive
-                          ? "bg-accent text-accent-foreground font-semibold shadow-xs"
-                          : "text-muted-foreground font-medium hover:bg-secondary/80 hover:text-foreground hover:translate-x-0.5"
+                      className={`btn-tactile group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition-all duration-150 ${isActive
+                          ? "bg-accent/90 text-accent-foreground font-semibold ring-1 ring-border/75"
+                          : "text-muted-foreground font-medium hover:bg-secondary/75 hover:text-foreground"
                         }`}
                     >
-                      <item.icon className={`size-4 shrink-0 transition-transform duration-200 ${isActive ? "text-primary scale-105" : "text-muted-foreground group-hover:text-foreground group-hover:scale-105"}`} />
+                      <item.icon className={`size-4 shrink-0 transition-colors duration-200 ${isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"}`} />
                       <span>{item.label}</span>
                     </button>
                   );
@@ -750,46 +748,20 @@ export function EssayApp() {
 
           {/* Rodapé: Sequência & Logout */}
           <div className="mt-4 pt-3 border-t border-border/70 space-y-2">
-            <div
-              onClick={() => setFlameTrigger((n) => n + 1)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setFlameTrigger((n) => n + 1);
-                }
-              }}
-              title="Clique para atiçar a chama!"
-              className="card-interactive group rounded-2xl border border-border/70 bg-secondary/40 p-3 hover:border-amber-500/40 cursor-pointer select-none"
-            >
-              <div className="mb-2 flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                  <InteractiveFlame
-                    size="sm"
-                    active={streakDays > 0 || flameStoked}
-                    triggerKey={flameTrigger}
-                    onIgnite={() => {
-                      setFlameStoked(true);
-                      window.setTimeout(() => setFlameStoked(false), 1200);
-                    }}
-                  />
-                  <span className="tabular-nums">{streakDays} {streakDays === 1 ? 'dia' : 'dias'}</span>
+            <div className="rounded-2xl border border-border/75 bg-secondary/35 p-3.5 transition-colors hover:border-border">
+              <div className="mb-2.5 flex items-center justify-between">
+                <div className="flex items-center gap-2.5 text-xs font-semibold text-foreground">
+                  <InteractiveFlame size="sm" active={streakDays > 0} />
+                  <span className="tabular-nums">{streakDays} {streakDays === 1 ? "dia" : "dias"}</span>
                   <span className="text-muted-foreground font-normal">seguidos</span>
                 </div>
-                {flameStoked ? (
-                  <span className="animate-pop-in text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                    Chama acesa!
-                  </span>
-                ) : streakDays > 0 ? (
-                  <span className="text-[10px] font-semibold text-success">Ativo</span>
-                ) : (
-                  <span className="text-[10px] font-medium text-amber-600/80 dark:text-amber-400/80">
-                    Toque 🔥
+                {streakDays > 0 && (
+                  <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                    Ativo
                   </span>
                 )}
               </div>
-              <Progress value={streakDays > 0 ? Math.min(100, streakDays * 20) : flameStoked ? 16 : 0} className="h-1.5 bg-background" />
+              <Progress value={streakDays > 0 ? Math.min(100, streakDays * 20) : 0} className="h-1 bg-background" />
               <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
                 {streakDays > 0
                   ? "Ótimo ritmo. Mantenha sua constância semanal."
@@ -1040,10 +1012,10 @@ export function EssayApp() {
 function PageTitle({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
   return (
     <div className="mb-7">
-      <p className="animate-pop-in mb-1 inline-block text-xs font-semibold text-primary">
+      <p className="mb-1.5 inline-block text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
         {eyebrow}
       </p>
-      <h1 className="font-heading text-2xl font-extrabold tracking-[-0.03em] text-foreground md:text-[2rem] md:leading-tight">
+      <h1 className="font-heading text-2xl font-extrabold tracking-[-0.032em] text-foreground md:text-[2rem] md:leading-tight">
         {title}
       </h1>
       <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
@@ -1825,14 +1797,10 @@ function Repertory({
                 {themeMedia.themeTag}
               </span>
               {currentTheme.hot && (
-                <button
-                  type="button"
-                  onClick={() => playFireSound()}
-                  className="rounded-full bg-amber-500/90 hover:bg-amber-500 backdrop-blur-md px-3 py-1 text-xs font-bold text-white shadow-xs flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Flame className="size-3.5 fill-white animate-flame-outer" />
-                  Tema quente ENEM 2025
-                </button>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 backdrop-blur-md px-3 py-1 text-xs font-semibold text-white">
+                  <Flame className="size-3.5 text-amber-300 animate-flame-outer" />
+                  Alta relevância ENEM
+                </span>
               )}
             </div>
 
@@ -2147,17 +2115,19 @@ function Laboratory(props: {
               key={theme.day}
               type="button"
               onClick={() => handleSelectDay(idx)}
-              className={`btn-tactile relative flex min-w-[76px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 p-3 text-center transition-all duration-200 ${isSelected
-                  ? 'border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/20 scale-105'
+              className={`btn-tactile relative flex min-w-[74px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-center transition-all duration-200 ${isSelected
+                  ? 'border-primary bg-primary text-primary-foreground shadow-sm'
                   : isDone
-                    ? 'border-success/40 bg-success/5 text-foreground hover:bg-success/10 hover:-translate-y-0.5'
+                    ? 'border-success/35 bg-success/5 text-foreground hover:bg-success/10'
                     : isHot
-                      ? 'border-orange-400/40 bg-orange-500/5 text-foreground hover:bg-orange-500/10 hover:-translate-y-0.5'
-                      : 'border-border bg-background text-muted-foreground hover:border-primary/40 hover:bg-accent hover:-translate-y-0.5'
+                      ? 'border-amber-500/30 bg-amber-500/[0.04] text-foreground hover:border-amber-500/50'
+                      : 'border-border bg-background text-muted-foreground hover:border-primary/30 hover:bg-accent/60'
                 }`}
             >
               {isHot && !isDone && (
-                <span className="absolute -right-2 -top-2 flex size-6 items-center justify-center rounded-full bg-orange-100 text-sm shadow-sm ring-2 ring-background">🔥</span>
+                <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full border border-amber-500/25 bg-card text-amber-500 shadow-2xs">
+                  <Flame className="size-3" />
+                </span>
               )}
 
               <span className={`text-[11px] font-extrabold uppercase tracking-widest ${isSelected ? 'text-primary-foreground/80' : isDone ? 'text-success' : 'opacity-70'}`}>

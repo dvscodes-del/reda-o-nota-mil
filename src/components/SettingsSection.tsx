@@ -34,6 +34,7 @@ import {
   getCoursesForCollege,
   getCourseScoreInfo,
   getStateComparisonRows,
+  sortCoursesAZ,
 } from "@/data/universities";
 import { cn } from "@/lib/utils";
 
@@ -137,10 +138,11 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
       ? [college, ...stateColleges]
       : stateColleges;
   const courseOptions = getCoursesForCollege(effectiveState, college || collegeOptions[0] || "USP");
-  const allCourseOptions =
+  const allCourseOptions = sortCoursesAZ(
     course && !courseOptions.includes(course)
       ? [course, ...courseOptions]
-      : courseOptions;
+      : courseOptions
+  );
 
   const activeScoreInfo = getCourseScoreInfo(
     effectiveState,
@@ -279,10 +281,10 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
                 type="button"
                 onClick={(e) => setTheme(opt.id, e)}
                 className={cn(
-                  "card-interactive group relative flex flex-col rounded-2xl border-2 p-4 text-left cursor-pointer",
+                  "card-interactive group relative flex flex-col rounded-2xl border p-4 text-left cursor-pointer",
                   isSelected
-                    ? "border-primary bg-accent/45 shadow-sm"
-                    : "border-border bg-background/60 hover:border-primary/35"
+                    ? "border-primary ring-1 ring-primary/20 bg-accent/35 shadow-xs"
+                    : "border-border/85 bg-background/50 hover:border-primary/30"
                 )}
               >
                 {/* Miniatura visual do tema */}
@@ -603,7 +605,9 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-foreground">Curso desejado</label>
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-semibold text-foreground">Curso (A–Z)</label>
+                </div>
                 {!customCourseMode ? (
                   <Select
                     value={course || (allCourseOptions[0] ?? "Medicina")}
@@ -621,12 +625,12 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
                     <SelectTrigger className="h-10 rounded-xl bg-background text-xs font-medium">
                       <SelectValue placeholder="Escolha o curso" />
                     </SelectTrigger>
-                    <SelectContent className="max-h-64">
+                    <SelectContent className="max-h-72">
                       {allCourseOptions.map((c) => {
                         const info = getCourseScoreInfo(effectiveState, college || "USP", c);
                         return (
                           <SelectItem key={c} value={c}>
-                            {c} · {info.avgScore} pts
+                            {c} — {info.avgScore} pts
                           </SelectItem>
                         );
                       })}

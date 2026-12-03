@@ -10,6 +10,7 @@ import {
   STATE_NAMES,
   getCourseScoreInfo,
   getStateComparisonRows,
+  sortCoursesAZ,
   universityData,
 } from '@/data/universities';
 import { BrandMark } from '@/components/BrandMark';
@@ -70,11 +71,11 @@ function OnboardingPage() {
     navigate({ to: '/' });
   };
 
-  const availableStates = Object.keys(universityData);
+  const availableStates = Object.keys(STATE_NAMES);
   const availableColleges = state && state !== 'Outro' ? Object.keys(universityData[state] || {}) : [];
   const availableCourses =
     state && state !== 'Outro' && college && college !== 'Outro'
-      ? universityData[state]?.[college] || []
+      ? sortCoursesAZ(universityData[state]?.[college] || [])
       : [];
 
   return (
