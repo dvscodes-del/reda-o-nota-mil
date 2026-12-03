@@ -1112,11 +1112,11 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
         }
       />
 
-      {/* Proposta do Dia — Banner Violeta Moderno e Limpo */}
-      <section className="animate-card-rise relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#6d28d9] via-[#7c3aed] to-[#5b21b6] text-white p-6 sm:p-8 md:p-9 shadow-lg shadow-primary/20 transition-shadow duration-300 hover:shadow-xl hover:shadow-primary/25">
+      {/* Proposta do Dia — Banner Preto Editorial Moderno */}
+      <section className="animate-card-rise relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#18181b] via-[#111113] to-[#09090b] text-white p-6 sm:p-8 md:p-9 shadow-lg shadow-black/20 transition-shadow duration-300 hover:shadow-xl hover:shadow-black/25">
         <div
-          className="animate-hero-float pointer-events-none absolute -top-20 -right-20 size-72 rounded-full opacity-35 blur-3xl"
-          style={{ background: "radial-gradient(circle, #ddd6fe 0%, transparent 70%)" }}
+          className="animate-hero-float pointer-events-none absolute -top-20 -right-20 size-72 rounded-full opacity-20 blur-3xl"
+          style={{ background: "radial-gradient(circle, #e4e4e7 0%, transparent 70%)" }}
         />
         <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl space-y-3">

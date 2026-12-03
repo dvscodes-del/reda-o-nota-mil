@@ -32,7 +32,7 @@ function ProfilePage() {
   return (
     <div className="container mx-auto p-4 sm:p-6 max-w-4xl space-y-6">
       <Card className="overflow-hidden border border-border shadow-xs rounded-3xl">
-        <div className="h-32 bg-gradient-to-br from-[#6d28d9] via-[#7c3aed] to-[#5b21b6] w-full" />
+        <div className="h-32 bg-gradient-to-br from-[#18181b] via-[#111113] to-[#09090b] w-full" />
         <CardContent className="relative pt-0 pb-6 px-6">
           <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 -mt-12 sm:-mt-16">
             <Avatar className="w-24 h-24 sm:w-32 sm:h-32 border-4 border-card shadow-md">

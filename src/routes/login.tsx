@@ -533,11 +533,11 @@ function LoginPage() {
 
       {/* ── LADO DIREITO: VITRINE MODERNA EM VIOLETA + BRANCO (DESKTOP) ── */}
       <section className="hidden lg:flex p-4 bg-white">
-        <div className="relative flex w-full flex-col justify-between overflow-hidden rounded-[28px] bg-gradient-to-br from-[#6d28d9] via-[#7c3aed] to-[#5b21b6] p-10 xl:p-12 text-white">
+        <div className="relative flex w-full flex-col justify-between overflow-hidden rounded-[28px] bg-gradient-to-br from-[#18181b] via-[#111113] to-[#09090b] p-10 xl:p-12 text-white">
           {/* Luzes suaves orgânicas */}
           <div
-            className="pointer-events-none absolute -top-24 -right-24 size-96 rounded-full opacity-35 blur-3xl"
-            style={{ background: 'radial-gradient(circle, #c4b5fd 0%, transparent 70%)' }}
+            className="pointer-events-none absolute -top-24 -right-24 size-96 rounded-full opacity-20 blur-3xl"
+            style={{ background: 'radial-gradient(circle, #e4e4e7 0%, transparent 70%)' }}
           />
           <div
             className="pointer-events-none absolute -bottom-28 -left-20 size-80 rounded-full opacity-30 blur-3xl"
