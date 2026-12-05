@@ -2056,18 +2056,28 @@ function Laboratory(props: {
   const clockStarted = props.timer || elapsed > 0;
   const clockLevel: "ok" | "warn" | "over" = elapsed >= 5400 ? "over" : elapsed >= 3600 ? "warn" : "ok";
   const clockText = `${String(Math.floor(elapsed / 3600)).padStart(2, "0")}:${String(Math.floor((elapsed % 3600) / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}`;
-  const sheetTone =
-    clockLevel === "over"
-      ? "border-red-500/60 bg-red-500/[0.06]"
-      : clockLevel === "warn"
-      ? "border-amber-500/60 bg-amber-400/[0.09]"
-      : "border-border bg-card";
-  const headerTone =
-    clockLevel === "over"
-      ? "border-red-500/30 bg-red-500/10"
-      : clockLevel === "warn"
-      ? "border-amber-500/30 bg-amber-400/15"
-      : "border-border bg-secondary/40";
+  const sheetTone = "border-border bg-card";
+  const headerTone = "border-border bg-secondary/40";
+  const [showLines, setShowLines] = useState(false);
+  const paragraphReport = (() => {
+    const paras = props.text.split(/\n+/).map((p) => p.trim()).filter(Boolean);
+    const n = paras.length;
+    return paras.map((p, i) => {
+      let label = "Introdução";
+      let max = 7;
+      if (n >= 2 && i === n - 1) {
+        label = "Conclusão";
+        max = 8;
+      } else if (i > 0) {
+        label = `Desenvolvimento ${i}`;
+        max = 11;
+      }
+      const lines = Math.max(1, Math.ceil(p.length / 78));
+      return { label, lines, max, tooLong: lines > max };
+    });
+  })();
+  const totalReportLines = paragraphReport.reduce((s, p) => s + p.lines, 0);
+  const hasLongParagraph = paragraphReport.some((p) => p.tooLong);
   const currentTheme = dailyThemes[props.selectedDay] ?? dailyThemes[0]!;
 
   const handleSelectDay = (idx: number) => {
@@ -2246,6 +2256,14 @@ function Laboratory(props: {
             <span>{props.stats.words} palavras</span>
             <span>{props.stats.chars} caracteres</span>
             <span className={props.stats.lines >= 28 ? "text-primary font-bold" : ""}>{props.stats.lines}/30 linhas</span>
+            <button
+              type="button"
+              onClick={() => setShowLines((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold cursor-pointer transition-colors ${showLines ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-accent"}`}
+            >
+              <Eye className="size-3.5" />
+              Ver linhas
+            </button>
             {props.pasteBlockedCount > 0 ? (
               <span
                 className="inline-flex items-center gap-1 rounded-full bg-amber-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400"
@@ -2278,22 +2296,34 @@ function Laboratory(props: {
             </Button>
           </div>
         </div>
-        {clockStarted && (
-          <div className="px-5 pb-3 pt-2.5">
-            <div className="relative h-1.5 w-full rounded-full bg-secondary">
-              <div
-                className={`h-full rounded-full transition-all duration-1000 ease-linear ${clockLevel === "over" ? "bg-red-500" : clockLevel === "warn" ? "bg-amber-500" : "bg-primary"}`}
-                style={{ width: `${Math.min(100, (elapsed / 7200) * 100)}%` }}
-              />
-              <span className="absolute -top-0.5 h-2.5 w-px bg-amber-500" style={{ left: "50%" }} />
-              <span className="absolute -top-0.5 h-2.5 w-px bg-red-500" style={{ left: "75%" }} />
-            </div>
-            <div className="relative mt-1 h-3.5 text-[10px] font-semibold text-muted-foreground">
-              <span className="absolute left-0">0h</span>
-              <span className="absolute -translate-x-1/2 text-amber-600 dark:text-amber-400" style={{ left: "50%" }}>1h</span>
-              <span className="absolute -translate-x-1/2 text-red-600 dark:text-red-400" style={{ left: "75%" }}>1h30</span>
-              <span className="absolute right-0">2h</span>
-            </div>
+        {showLines && (
+          <div className="animate-tab-in border-b border-border bg-secondary/25 px-5 py-4">
+            {paragraphReport.length === 0 ? (
+              <p className="text-xs text-muted-foreground">Escreva sua redação separando os parágrafos com Enter para ver as linhas de cada um.</p>
+            ) : (
+              <>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-foreground">Linhas por parágrafo</p>
+                  <span className={`tabular-nums text-xs font-semibold ${totalReportLines > 30 ? "text-red-600 dark:text-red-400" : "text-muted-foreground"}`}>
+                    Total: {totalReportLines}/30 linhas
+                  </span>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  {paragraphReport.map((p, i) => (
+                    <div key={i} className={`rounded-xl border p-3 ${p.tooLong ? "border-amber-500/50 bg-amber-400/10" : "border-border bg-card"}`}>
+                      <p className="text-[11px] font-semibold text-muted-foreground">{p.label}</p>
+                      <p className="mt-0.5 tabular-nums text-lg font-extrabold text-foreground">{p.lines} <span className="text-xs font-medium text-muted-foreground">linhas</span></p>
+                      <p className={`mt-1 text-[11px] font-medium ${p.tooLong ? "text-amber-700 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+                        {p.tooLong ? `Muito longo (ideal até ${p.max})` : `Tamanho bom (até ${p.max})`}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                {hasLongParagraph && (
+                  <p className="mt-3 text-xs text-amber-700 dark:text-amber-400">Resuma os parágrafos marcados para manter a redação equilibrada dentro das 30 linhas.</p>
+                )}
+              </>
+            )}
           </div>
         )}
         <div className="relative">
