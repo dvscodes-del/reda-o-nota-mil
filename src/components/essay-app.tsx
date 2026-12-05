@@ -342,7 +342,7 @@ export function EssayApp() {
   const [correcting, setCorrecting] = useState(false);
   const [error, setError] = useState("");
   const [timer, setTimer] = useState(false);
-  const [timerSeconds, setTimerSeconds] = useState(5400); // 1h30min
+  const [timerSeconds, setTimerSeconds] = useState(0); // cronômetro: segundos decorridos
   const timerIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const telemetryRef = useRef<WritingTelemetry>(createInitialTelemetry());
   const [pasteBlockedCount, setPasteBlockedCount] = useState(0);
@@ -396,13 +396,7 @@ export function EssayApp() {
   useEffect(() => {
     if (timer) {
       timerIntervalRef.current = setInterval(() => {
-        setTimerSeconds((prev) => {
-          if (prev <= 1) {
-            setTimer(false);
-            return 0;
-          }
-          return prev - 1;
-        });
+        setTimerSeconds((prev) => prev + 1);
       }, 1000);
     } else {
       if (timerIntervalRef.current) {
@@ -2058,6 +2052,22 @@ function Laboratory(props: {
   const { preferences } = useUserPreferences();
   const { getEssayForTheme, essays } = useEssays();
   const { ruledPaper, editorFontSize } = useTheme();
+  const elapsed = props.timerSeconds;
+  const clockStarted = props.timer || elapsed > 0;
+  const clockLevel: "ok" | "warn" | "over" = elapsed >= 5400 ? "over" : elapsed >= 3600 ? "warn" : "ok";
+  const clockText = `${String(Math.floor(elapsed / 3600)).padStart(2, "0")}:${String(Math.floor((elapsed % 3600) / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}`;
+  const sheetTone =
+    clockLevel === "over"
+      ? "border-red-500/60 bg-red-500/[0.06]"
+      : clockLevel === "warn"
+      ? "border-amber-500/60 bg-amber-400/[0.09]"
+      : "border-border bg-card";
+  const headerTone =
+    clockLevel === "over"
+      ? "border-red-500/30 bg-red-500/10"
+      : clockLevel === "warn"
+      ? "border-amber-500/30 bg-amber-400/15"
+      : "border-border bg-secondary/40";
   const currentTheme = dailyThemes[props.selectedDay] ?? dailyThemes[0]!;
 
   const handleSelectDay = (idx: number) => {
@@ -2230,8 +2240,8 @@ function Laboratory(props: {
       <Button variant={props.tab === "photo" ? "default" : "ghost"} onClick={() => props.setTab("photo")} className="rounded-lg"><Camera /> Redação manuscrita</Button>
     </div>
     {props.tab === "digital" ? (
-      <div key="tab-digital" className="animate-tab-in overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 focus-within:border-primary/40 focus-within:shadow-lg focus-within:shadow-primary/5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-secondary/40 px-5 py-3.5">
+      <div key="tab-digital" className={`animate-tab-in overflow-hidden rounded-2xl border shadow-sm transition-colors duration-700 ${sheetTone}`}>
+        <div className={`flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5 transition-colors duration-700 ${headerTone}`}>
           <div className="flex flex-wrap items-center gap-3 sm:gap-4 tabular-nums text-xs font-semibold text-muted-foreground">
             <span>{props.stats.words} palavras</span>
             <span>{props.stats.chars} caracteres</span>
@@ -2255,19 +2265,37 @@ function Laboratory(props: {
             )}
           </div>
           <div className="flex items-center gap-2">
-            {(props.timer || props.timerSeconds < 5400) && (
-              <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); props.setTimer(false); props.setTimerSeconds(5400); }} className="rounded-lg text-xs px-2 text-destructive hover:text-destructive hover:bg-destructive/10">Resetar</Button>
+            {(props.timer || props.timerSeconds > 0) && (
+              <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); props.setTimer(false); props.setTimerSeconds(0); }} className="rounded-lg text-xs px-2 text-destructive hover:text-destructive hover:bg-destructive/10">Zerar</Button>
             )}
-            {(props.timer || props.timerSeconds < 5400) && (
+            {(props.timer || props.timerSeconds > 0) && (
               <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); props.setTimer(!props.timer); }} className="rounded-lg text-xs px-2 text-primary hover:text-primary hover:bg-primary/10">
                 {props.timer ? <><Pause className="size-3.5 mr-1" />Pausar</> : <><Play className="size-3.5 mr-1" />Retomar</>}
               </Button>
             )}
-            <Button variant="outline" size="sm" onClick={() => { if (!props.timer && props.timerSeconds === 0) props.setTimerSeconds(5400); props.setTimer(!props.timer); }} className={`rounded-lg tabular-nums ${props.timer ? "border-primary text-primary" : props.timerSeconds < 5400 ? (props.timerSeconds === 0 ? "border-destructive text-destructive" : "border-amber-600 text-amber-700") : ""}`}>
-              <Clock3 /> {props.timer || props.timerSeconds < 5400 ? (() => { const h = Math.floor(props.timerSeconds / 3600); const m = Math.floor((props.timerSeconds % 3600) / 60); const s = props.timerSeconds % 60; return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`; })() : "Cronômetro 1h30"}
+            <Button variant="outline" size="sm" onClick={() => props.setTimer(!props.timer)} className={`rounded-lg tabular-nums font-semibold transition-colors duration-500 ${clockLevel === "over" ? "border-red-500 bg-red-500/10 text-red-600 dark:text-red-400" : clockLevel === "warn" ? "border-amber-500 bg-amber-400/20 text-amber-700 dark:text-amber-400" : props.timer ? "border-primary text-primary" : ""}`}>
+              <Clock3 /> {clockStarted ? clockText : "Iniciar cronômetro"}
             </Button>
           </div>
         </div>
+        {clockStarted && (
+          <div className="px-5 pb-3 pt-2.5">
+            <div className="relative h-1.5 w-full rounded-full bg-secondary">
+              <div
+                className={`h-full rounded-full transition-all duration-1000 ease-linear ${clockLevel === "over" ? "bg-red-500" : clockLevel === "warn" ? "bg-amber-500" : "bg-primary"}`}
+                style={{ width: `${Math.min(100, (elapsed / 7200) * 100)}%` }}
+              />
+              <span className="absolute -top-0.5 h-2.5 w-px bg-amber-500" style={{ left: "50%" }} />
+              <span className="absolute -top-0.5 h-2.5 w-px bg-red-500" style={{ left: "75%" }} />
+            </div>
+            <div className="relative mt-1 h-3.5 text-[10px] font-semibold text-muted-foreground">
+              <span className="absolute left-0">0h</span>
+              <span className="absolute -translate-x-1/2 text-amber-600 dark:text-amber-400" style={{ left: "50%" }}>1h</span>
+              <span className="absolute -translate-x-1/2 text-red-600 dark:text-red-400" style={{ left: "75%" }}>1h30</span>
+              <span className="absolute right-0">2h</span>
+            </div>
+          </div>
+        )}
         <div className="relative">
           <textarea
             value={props.text}
@@ -2290,7 +2318,7 @@ function Laboratory(props: {
               }
             }}
             placeholder={`Tema: "${currentTheme.topic}"\n\nComece pela sua tese. O que você defende sobre este tema?`}
-            className={`min-h-[480px] w-full resize-none bg-card p-6 outline-none md:p-10 ${
+            className={`min-h-[480px] w-full resize-none bg-transparent p-6 outline-none md:p-10 ${
               editorFontSize === "sm"
                 ? "text-sm leading-7"
                 : editorFontSize === "lg"
