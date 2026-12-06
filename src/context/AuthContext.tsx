@@ -40,6 +40,11 @@ export const LOCAL_DEV_USER: User = {
   updated_at: '2025-01-01T00:00:00.000Z',
 } as User;
 
+export const isDeveloperAccount = (user: User | null): boolean => {
+  if (!user || !isLocalEnvironment()) return false;
+  return user.id === LOCAL_DEV_USER.id || user.email === LOCAL_DEV_USER.email;
+};
+
 export const LOCAL_DEV_SESSION: Session = {
   access_token: 'local-dev-mock-token',
   token_type: 'bearer',

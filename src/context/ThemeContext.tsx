@@ -21,12 +21,21 @@ interface ThemeContextValue {
   setRuledPaper: (val: boolean) => void;
   editorFontSize: EditorFontSize;
   setEditorFontSize: (val: EditorFontSize) => void;
+  devMode: boolean;
+  setDevMode: (val: boolean) => void;
+  devBypassPaste: boolean;
+  setDevBypassPaste: (val: boolean) => void;
+  devBypassAiBlock: boolean;
+  setDevBypassAiBlock: (val: boolean) => void;
 }
 
 const THEME_STORAGE_KEY = "aprova_red_theme";
 const REDUCED_MOTION_KEY = "aprova_red_reduced_motion";
 const RULED_PAPER_KEY = "aprova_red_ruled_paper";
 const EDITOR_FONT_KEY = "aprova_red_editor_font";
+const DEV_MODE_KEY = "aprova_red_dev_mode";
+const DEV_BYPASS_PASTE_KEY = "aprova_red_dev_bypass_paste";
+const DEV_BYPASS_AI_BLOCK_KEY = "aprova_red_dev_bypass_ai_block";
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
@@ -73,6 +82,23 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const saved = localStorage.getItem(EDITOR_FONT_KEY);
     if (saved === "sm" || saved === "md" || saved === "lg") return saved;
     return "md";
+  });
+
+  const [devMode, setDevModeState] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return localStorage.getItem(DEV_MODE_KEY) === "true";
+  });
+
+  const [devBypassPaste, setDevBypassPasteState] = useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    const saved = localStorage.getItem(DEV_BYPASS_PASTE_KEY);
+    return saved === null ? true : saved === "true";
+  });
+
+  const [devBypassAiBlock, setDevBypassAiBlockState] = useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    const saved = localStorage.getItem(DEV_BYPASS_AI_BLOCK_KEY);
+    return saved === null ? true : saved === "true";
   });
 
   const resolvedTheme: ResolvedTheme = theme === "system" ? systemTheme : theme;
@@ -282,6 +308,27 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } catch {}
   }, []);
 
+  const setDevMode = useCallback((val: boolean) => {
+    setDevModeState(val);
+    try {
+      localStorage.setItem(DEV_MODE_KEY, String(val));
+    } catch {}
+  }, []);
+
+  const setDevBypassPaste = useCallback((val: boolean) => {
+    setDevBypassPasteState(val);
+    try {
+      localStorage.setItem(DEV_BYPASS_PASTE_KEY, String(val));
+    } catch {}
+  }, []);
+
+  const setDevBypassAiBlock = useCallback((val: boolean) => {
+    setDevBypassAiBlockState(val);
+    try {
+      localStorage.setItem(DEV_BYPASS_AI_BLOCK_KEY, String(val));
+    } catch {}
+  }, []);
+
   const value = useMemo<ThemeContextValue>(
     () => ({
       theme,
@@ -294,6 +341,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setRuledPaper,
       editorFontSize,
       setEditorFontSize,
+      devMode,
+      setDevMode,
+      devBypassPaste,
+      setDevBypassPaste,
+      devBypassAiBlock,
+      setDevBypassAiBlock,
     }),
     [
       theme,
@@ -306,6 +359,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setRuledPaper,
       editorFontSize,
       setEditorFontSize,
+      devMode,
+      setDevMode,
+      devBypassPaste,
+      setDevBypassPaste,
+      devBypassAiBlock,
+      setDevBypassAiBlock,
     ]
   );
 

@@ -13,7 +13,7 @@ import {
 import { useMemo, useRef, useState, useEffect } from "react";
 import type { LucideIcon } from "lucide-react";
 import { useUserPreferences } from "@/context/UserPreferencesContext";
-import { useAuth } from "@/context/AuthContext";
+import { isDeveloperAccount, useAuth } from "@/context/AuthContext";
 import { useEssays } from "@/context/EssaysContext";
 import { useNotifications } from "@/context/NotificationsContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -76,6 +76,7 @@ import {
   ShieldBan,
   RotateCcw,
   Settings,
+  Code2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -371,7 +372,7 @@ export function EssayApp() {
     const delta = nextText.length - text.length;
     if (delta < 0) {
       t.backspaces += 1;
-    } else if (delta > 28) {
+    } else if (delta > 28 && !allowPasteInLab) {
       // Salto grande sem digitação progressiva (possível bypass de cola ou ferramenta externa)
       t.largeInsertChars += delta;
     } else if (delta > 0) {
@@ -424,6 +425,10 @@ export function EssayApp() {
   const fileRef = useRef<HTMLInputElement>(null);
   const runCorrection = useServerFn(correctEssay);
   const { user, signOut, isLoading } = useAuth();
+  const { devMode, devBypassPaste, devBypassAiBlock } = useTheme();
+  const devToolsActive = isDeveloperAccount(user) && devMode;
+  const allowPasteInLab = devToolsActive && devBypassPaste;
+  const bypassAiBlockInLab = devToolsActive && devBypassAiBlock;
   const navigate = useNavigate();
   const { preferences, isLoading: isPrefsLoading } = useUserPreferences();
   const { saveEssay, essays } = useEssays();
@@ -533,12 +538,23 @@ export function EssayApp() {
         });
       }
 
+      if (bypassAiBlockInLab && correction.aiDetection?.blocked) {
+        correction = {
+          ...correction,
+          aiDetection: {
+            ...correction.aiDetection,
+            blocked: false,
+            verdict: "humano",
+          },
+        };
+      }
+
       setResult(correction);
       // Rola a tela para o topo para que o resultado apareça de imediato no celular
       window.scrollTo({ top: 0, behavior: "smooth" });
 
       // Bloqueio anti-burla: redações com forte indício de IA/cópia não são salvas nem contam na média
-      if (correction.aiDetection?.blocked) {
+      if (correction.aiDetection?.blocked && !bypassAiBlockInLab) {
         toast.error("Redação não validada pelo detector de IA", {
           description: "Foram detectados fortes indícios de texto gerado por IA ou cópia. A nota não foi contabilizada.",
         });
@@ -2051,7 +2067,10 @@ function Laboratory(props: {
 }) {
   const { preferences } = useUserPreferences();
   const { getEssayForTheme, essays } = useEssays();
-  const { ruledPaper, editorFontSize } = useTheme();
+  const { user } = useAuth();
+  const { ruledPaper, editorFontSize, devMode, devBypassPaste } = useTheme();
+  const devToolsActive = isDeveloperAccount(user) && devMode;
+  const allowPasteInLab = devToolsActive && devBypassPaste;
   const elapsed = props.timerSeconds;
   const clockStarted = props.timer || elapsed > 0;
   const clockLevel: "ok" | "warn" | "over" = elapsed >= 5400 ? "over" : elapsed >= 3600 ? "warn" : "ok";
@@ -2264,7 +2283,15 @@ function Laboratory(props: {
               <Eye className="size-3.5" />
               Ver linhas
             </button>
-            {props.pasteBlockedCount > 0 ? (
+            {allowPasteInLab ? (
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300"
+                title="Modo Desenvolvedor ativo: copiar e colar liberados nesta redação"
+              >
+                <Code2 className="size-3.5" />
+                DEV · Colar liberado
+              </span>
+            ) : props.pasteBlockedCount > 0 ? (
               <span
                 className="inline-flex items-center gap-1 rounded-full bg-amber-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400"
                 title="Tentativas de colar texto pronto foram bloqueadas e registradas na análise de autoria"
@@ -2296,6 +2323,70 @@ function Laboratory(props: {
             </Button>
           </div>
         </div>
+        {devToolsActive && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 bg-amber-500/[0.06] px-5 py-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-bold text-amber-700 dark:text-amber-300">
+              <Code2 className="size-3.5" />
+              Modo Desenvolvedor
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const sample = [
+                    `Na contemporaneidade, o debate acerca de "${currentTheme.topic}" evidencia desafios estruturais que demandam atenção urgente do Estado e da sociedade civil. Nesse sentido, torna-se fundamental analisar como a omissão institucional e a desinformação contribuem para a persistência desse cenário.`,
+                    `Em primeira análise, cabe destacar que a ausência de políticas públicas contínuas agrava a vulnerabilidade dos grupos mais afetados. Conforme aponta o filósofo John Rawls em "Uma Teoria da Justiça", uma sociedade justa deve assegurar equidade de oportunidades a todos os cidadãos, princípio frequentemente negligenciado na prática brasileira.`,
+                    `Ademais, a naturalização do problema no cotidiano social dificulta avanços concretos e reduz o engajamento coletivo. Quando o debate público carece de dados confiáveis e de educação crítica, soluções superficiais prevalecem sobre medidas estruturantes de longo prazo.`,
+                    `Portanto, medidas urgentes são necessárias para reverter esse quadro. Cabe ao Ministério da Educação, em parceria com os estados e municípios, promover campanhas educativas e ampliar projetos de conscientização nas escolas e mídias públicas, por meio de investimentos direcionados e acompanhamento anual, a fim de garantir cidadania plena e transformação social efetiva.`,
+                  ].join("\n\n");
+                  props.setText(sample);
+                  toast.success("Redação de teste preenchida!");
+                }}
+                className="rounded-lg border border-amber-500/30 bg-card px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-amber-500/10 cursor-pointer"
+              >
+                Preencher redação teste
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!props.text.trim()) {
+                    toast.info("Nada para copiar ainda.");
+                    return;
+                  }
+                  navigator.clipboard.writeText(props.text);
+                  toast.success("Texto copiado!");
+                }}
+                className="rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-secondary cursor-pointer"
+              >
+                Copiar texto
+              </button>
+              <button
+                type="button"
+                onClick={() => props.setTimerSeconds(props.timerSeconds + 900)}
+                className="rounded-lg border border-border bg-card px-2 py-1 text-[11px] font-semibold tabular-nums text-foreground hover:bg-secondary cursor-pointer"
+                title="Avançar cronômetro em 15 minutos"
+              >
+                +15m
+              </button>
+              <button
+                type="button"
+                onClick={() => props.setTimerSeconds(3600)}
+                className="rounded-lg border border-amber-500/40 bg-amber-400/15 px-2 py-1 text-[11px] font-semibold tabular-nums text-amber-700 dark:text-amber-300 hover:bg-amber-400/25 cursor-pointer"
+                title="Simular 1 hora no cronômetro"
+              >
+                1h
+              </button>
+              <button
+                type="button"
+                onClick={() => props.setTimerSeconds(5400)}
+                className="rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1 text-[11px] font-semibold tabular-nums text-red-600 dark:text-red-400 hover:bg-red-500/20 cursor-pointer"
+                title="Simular 1h30 no cronômetro"
+              >
+                1h30
+              </button>
+            </div>
+          </div>
+        )}
         {showLines && (
           <div className="animate-tab-in border-b border-border bg-secondary/25 px-5 py-4">
             {paragraphReport.length === 0 ? (
@@ -2331,6 +2422,7 @@ function Laboratory(props: {
             value={props.text}
             onChange={(e) => props.onTextChange(e.target.value)}
             onPaste={(e) => {
+              if (allowPasteInLab) return;
               const pasted = e.clipboardData.getData("text") || "";
               const cleanLen = pasted.trim().length;
               if (cleanLen > 30) {
@@ -2341,6 +2433,7 @@ function Laboratory(props: {
               }
             }}
             onDrop={(e) => {
+              if (allowPasteInLab) return;
               const dropped = e.dataTransfer.getData("text") || "";
               if (dropped.trim().length > 30) {
                 e.preventDefault();

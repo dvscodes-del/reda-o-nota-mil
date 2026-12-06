@@ -2,22 +2,25 @@ import React, { useEffect, useState } from "react";
 import {
   Bell,
   Check,
+  Code2,
   FileText,
   GraduationCap,
   LogOut,
   Monitor,
   Moon,
   Palette,
+  RotateCcw,
   Save,
   Sparkles,
   Sun,
   Type,
   User,
 } from "lucide-react";
+import { toast } from "sonner";
 import { useTheme, type EditorFontSize, type ThemeMode } from "@/context/ThemeContext";
 import { useUserPreferences } from "@/context/UserPreferencesContext";
 import { useNotifications } from "@/context/NotificationsContext";
-import { useAuth } from "@/context/AuthContext";
+import { isDeveloperAccount, useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -100,10 +103,17 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
     setRuledPaper,
     editorFontSize,
     setEditorFontSize,
+    devMode,
+    setDevMode,
+    devBypassPaste,
+    setDevBypassPaste,
+    devBypassAiBlock,
+    setDevBypassAiBlock,
   } = useTheme();
 
   const { preferences, savePreferences } = useUserPreferences();
   const { user } = useAuth();
+  const canUseDevMode = isDeveloperAccount(user);
   const {
     devicePermission,
     isDeviceSupported,
@@ -856,6 +866,105 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
           </div>
         </section>
       </div>
+
+      {/* 5. MODO DESENVOLVEDOR (RESTRITO À CONTA DEV LOCAL) */}
+      {canUseDevMode && (
+        <section
+          style={{ "--stagger": 5 } as React.CSSProperties}
+          className="animate-card-rise rounded-3xl border border-amber-500/35 bg-card p-6 sm:p-7 shadow-xs space-y-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                <Code2 className="size-5" />
+              </span>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="font-heading text-base font-bold text-foreground">
+                    Modo Desenvolvedor
+                  </h2>
+                  <span className="rounded-full border border-amber-500/30 bg-amber-500/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                    Dev Local
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Ferramentas de teste exclusivas para sua conta local ({user?.email})
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <span className="text-xs font-semibold text-muted-foreground">
+                {devMode ? "Ativado" : "Desativado"}
+              </span>
+              <Switch
+                checked={devMode}
+                onCheckedChange={(checked) => {
+                  setDevMode(checked);
+                  toast.success(
+                    checked
+                      ? "Modo Desenvolvedor ativado!"
+                      : "Modo Desenvolvedor desativado."
+                  );
+                }}
+              />
+            </div>
+          </div>
+
+          {devMode && (
+            <div className="animate-tab-in space-y-3 pt-1">
+              <div className="grid gap-3 md:grid-cols-2">
+                <div className="flex items-center justify-between gap-4 rounded-2xl border border-border/75 bg-background/60 p-4">
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">
+                      Liberar copiar e colar na redação
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Permite colar e arrastar qualquer texto no Laboratório sem bloqueio anti-cola
+                    </p>
+                  </div>
+                  <Switch checked={devBypassPaste} onCheckedChange={setDevBypassPaste} />
+                </div>
+
+                <div className="flex items-center justify-between gap-4 rounded-2xl border border-border/75 bg-background/60 p-4">
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">
+                      Ignorar bloqueio anti-IA na correção
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Permite avaliar e salvar textos colados para testes mesmo se o detector marcar suspeita
+                    </p>
+                  </div>
+                  <Switch checked={devBypassAiBlock} onCheckedChange={setDevBypassAiBlock} />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-secondary/35 px-4 py-3 text-xs">
+                <div className="text-muted-foreground">
+                  <strong className="text-foreground">Barra DEV ativa no Laboratório:</strong> preenchimento rápido de redação modelo, avanço do cronômetro (+15m / 1h / 1h30) e cópia rápida.
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    try {
+                      localStorage.removeItem("local_dev_preferences");
+                      toast.success("Cache local de preferências limpo. Recarregue se desejar restaurar o padrão.");
+                    } catch {
+                      toast.error("Não foi possível limpar o cache local.");
+                    }
+                  }}
+                  className="rounded-xl h-8 text-xs font-semibold gap-1.5"
+                >
+                  <RotateCcw className="size-3.5" />
+                  Limpar cache de teste
+                </Button>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }
