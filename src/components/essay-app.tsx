@@ -522,6 +522,7 @@ export function EssayApp() {
           data: {
             essay: trimmed,
             telemetry: telemetrySnapshot,
+            ...(bypassAiBlockInLab ? { bypassAiBlock: true } : {}),
             ...(currentThemeItem?.topic ? { topic: currentThemeItem.topic } : {}),
             ...(currentThemeItem?.hint ? { themeHint: currentThemeItem.hint } : {}),
             ...(preferences?.targetScore ? { targetScore: preferences.targetScore } : {}),
@@ -534,6 +535,7 @@ export function EssayApp() {
         // Fallback imediato: roda a avaliação oficial + detector de IA diretamente no navegador!
         correction = evaluateEssayHeuristically(trimmed, {
           telemetry: telemetrySnapshot,
+          ...(bypassAiBlockInLab ? { bypassAiBlock: true } : {}),
           ...(currentThemeItem?.topic ? { topic: currentThemeItem.topic } : {}),
           ...(currentThemeItem?.hint ? { themeHint: currentThemeItem.hint } : {}),
           ...(preferences?.targetScore ? { targetScore: preferences.targetScore } : {}),
@@ -557,10 +559,10 @@ export function EssayApp() {
       // Rola a tela para o topo para que o resultado apareça de imediato no celular
       window.scrollTo({ top: 0, behavior: "smooth" });
 
-      // Bloqueio anti-burla: redações com forte indício de IA/cópia não são salvas nem contam na média
+      // Bloqueio anti-burla: redações com > 50% de indício de IA/cópia são zeradas e não contam na média
       if (correction.aiDetection?.blocked && !bypassAiBlockInLab) {
-        toast.error("Redação não validada pelo detector de IA", {
-          description: "Foram detectados fortes indícios de texto gerado por IA ou cópia. A nota não foi contabilizada.",
+        toast.error("Redação zerada (Nota 0) pelo detector de IA", {
+          description: "Foram detectados mais de 50% de indícios de texto gerado por IA ou cópia. A nota foi zerada.",
         });
         return;
       }
@@ -2908,21 +2910,31 @@ function Feedback({
                   </span>
                   <div>
                     <span className="inline-flex items-center rounded-full bg-destructive/15 px-2.5 py-0.5 text-[11px] font-bold text-destructive">
-                      Bloqueio anti-burla ativado
+                      Nota 0 · Bloqueio anti-IA (&gt; 50%)
                     </span>
                     <h2 className="font-heading mt-1.5 text-xl font-extrabold text-foreground">
-                      Forte indício de texto gerado por IA ou copiado
+                      Redação zerada por indício de IA ou cópia
                     </h2>
                   </div>
                 </div>
 
-                <div className="rounded-2xl bg-card border border-destructive/20 px-4 py-3 text-center shrink-0 min-w-[110px]">
-                  <span className="block font-heading text-3xl font-extrabold text-destructive tabular-nums leading-none">
-                    {ai.aiProbability}%
-                  </span>
-                  <span className="mt-1 block text-[11px] font-semibold text-muted-foreground">
-                    índice de IA
-                  </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="rounded-2xl bg-destructive text-destructive-foreground px-4 py-3 text-center min-w-[90px]">
+                    <span className="block font-heading text-3xl font-extrabold tabular-nums leading-none">
+                      0
+                    </span>
+                    <span className="mt-1 block text-[11px] font-semibold opacity-90">
+                      nota final
+                    </span>
+                  </div>
+                  <div className="rounded-2xl bg-card border border-destructive/20 px-4 py-3 text-center min-w-[100px]">
+                    <span className="block font-heading text-3xl font-extrabold text-destructive tabular-nums leading-none">
+                      {ai.aiProbability}%
+                    </span>
+                    <span className="mt-1 block text-[11px] font-semibold text-muted-foreground">
+                      índice de IA
+                    </span>
+                  </div>
                 </div>
               </div>
 

@@ -28,6 +28,7 @@ const EssayInput = z.object({
   college: z.string().optional(),
   course: z.string().optional(),
   telemetry: WritingTelemetrySchema.optional(),
+  bypassAiBlock: z.boolean().optional(),
 });
 
 const CompetencyDetailSchema = z.object({
@@ -1607,6 +1608,7 @@ export function evaluateEssayHeuristically(
     college?: string | undefined;
     course?: string | undefined;
     telemetry?: WritingTelemetry | null | undefined;
+    bypassAiBlock?: boolean | undefined;
   },
 ): CorrectionResult {
   const text = essayText.trim();
@@ -1825,20 +1827,32 @@ export function evaluateEssayHeuristically(
     });
   }
 
+  const zeroedByAi = Boolean(aiDetection.blocked && !context?.bypassAiBlock);
+  const rawComps = [
+    buildCompetency("C1", r1.score, r1.feedback, r1.nextStep),
+    buildCompetency("C2", r2.score, r2.feedback, r2.nextStep),
+    buildCompetency("C3", r3.score, r3.feedback, r3.nextStep),
+    buildCompetency("C4", r4.score, r4.feedback, r4.nextStep),
+    buildCompetency("C5", r5.score, r5.feedback, r5.nextStep),
+  ];
+
   return CorrectionSchema.parse({
-    score: totalScore,
-    overallSummary,
+    score: zeroedByAi ? 0 : totalScore,
+    ...(zeroedByAi
+      ? {
+          zeroReason: `Redação zerada automaticamente pelo detector de IA (${aiDetection.aiProbability}% de indícios, acima do limite de 50%).`,
+        }
+      : {}),
+    overallSummary: zeroedByAi
+      ? `Nota 0 atribuída: o detector forense identificou ${aiDetection.aiProbability}% de probabilidade de geração por IA ou inserção sem escrita autoral (limite máximo permitido: 50%).`
+      : overallSummary,
     evaluationMode: "oficial_calibrado",
     topicAdherence,
     textMetrics,
     paragraphFeedback,
-    competencies: [
-      buildCompetency("C1", r1.score, r1.feedback, r1.nextStep),
-      buildCompetency("C2", r2.score, r2.feedback, r2.nextStep),
-      buildCompetency("C3", r3.score, r3.feedback, r3.nextStep),
-      buildCompetency("C4", r4.score, r4.feedback, r4.nextStep),
-      buildCompetency("C5", r5.score, r5.feedback, r5.nextStep),
-    ],
+    competencies: zeroedByAi
+      ? rawComps.map((c) => ({ ...c, score: 0, level: 0 }))
+      : rawComps,
     c5Elements: r5.elements,
     strengths: strengths.slice(0, 5),
     improvements: improvements.slice(0, 5),
@@ -1945,9 +1959,11 @@ ${trimmed}`,
             };
           });
 
-          const computedTotal = correctionBase.zeroReason
-            ? 0
-            : normalizedCompetencies.reduce((acc, c) => acc + c.score, 0);
+          const zeroedByAi = Boolean(mergedAiDetection.blocked && !data.bypassAiBlock);
+          const computedTotal =
+            correctionBase.zeroReason || zeroedByAi
+              ? 0
+              : normalizedCompetencies.reduce((acc, c) => acc + c.score, 0);
 
           // Filtra anotações garantindo que o excerpt exista no texto (remove reticências se o modelo colocou)
           const cleanAnnotations = (correctionBase.annotations || [])
@@ -1960,9 +1976,16 @@ ${trimmed}`,
           return CorrectionSchema.parse({
             ...correctionBase,
             score: computedTotal,
+            ...(zeroedByAi
+              ? {
+                  zeroReason: `Redação zerada automaticamente pelo detector de IA (${mergedAiDetection.aiProbability}% de indícios, acima do limite de 50%).`,
+                }
+              : {}),
             evaluationMode: "gemini",
             textMetrics,
-            competencies: normalizedCompetencies,
+            competencies: zeroedByAi
+              ? normalizedCompetencies.map((c) => ({ ...c, score: 0, level: 0 }))
+              : normalizedCompetencies,
             annotations: cleanAnnotations,
             aiDetection: mergedAiDetection,
           });
@@ -1982,6 +2005,7 @@ ${trimmed}`,
       ...(data.college ? { college: data.college } : {}),
       ...(data.targetScore ? { targetScore: data.targetScore } : {}),
       ...(data.telemetry ? { telemetry: data.telemetry } : {}),
+      ...(data.bypassAiBlock ? { bypassAiBlock: data.bypassAiBlock } : {}),
     });
   });
 

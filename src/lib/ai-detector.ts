@@ -641,7 +641,7 @@ export function analyzeAiAuthorship(
   let classification: ForensicClassification;
   if (aiProbability >= 70) {
     classification = "Forte Indício de IA";
-  } else if (aiProbability >= 45) {
+  } else if (aiProbability > 50) {
     classification = "Híbrido (IA + Edição Humana)";
   } else if (templateProbability >= 45) {
     classification = "Humano com Modelo Pronto";
@@ -650,13 +650,13 @@ export function analyzeAiAuthorship(
   }
 
   const verdict: AiDetectionReport["verdict"] =
-    aiProbability >= 70 ? "provavel_ia" : aiProbability >= 45 ? "suspeito" : "humano";
-  const blocked = aiProbability >= 70;
+    aiProbability > 50 ? "provavel_ia" : aiProbability >= 35 ? "suspeito" : "humano";
+  const blocked = aiProbability > 50;
 
   const summary = blocked
-    ? "Detectamos fortes indícios de texto gerado por inteligência artificial ou inserido sem escrita autoral. Para manter seu treino real e justo, esta redação não foi contabilizada na sua média."
+    ? "Redação zerada (nota 0): foram detectados mais de 50% de indícios de texto gerado por inteligência artificial ou inserido sem escrita autoral."
     : verdict === "suspeito"
-    ? "Alguns trechos apresentam padrões semelhantes aos de textos gerados ou editados por IA. A correção foi exibida, mas recomendamos reforçar sua voz autoral."
+    ? "Alguns trechos apresentam padrões semelhantes aos de textos gerados ou editados por IA (abaixo de 50%). A correção foi exibida, mas recomendamos reforçar sua voz autoral."
     : classification === "Humano com Modelo Pronto"
     ? "A escrita é humana, mas apoia-se em estruturas e repertórios prontos populares. Tente personalizar ainda mais a argumentação para o tema."
     : "A escrita apresenta características naturais e compatíveis com produção autoral no padrão ENEM.";
@@ -763,15 +763,16 @@ export function mergeServerAiAssessment(
     .filter((ev, idx, arr) => ev?.excerpt && arr.findIndex((x) => x.excerpt === ev.excerpt) === idx)
     .slice(0, 5);
 
+  const finalProb = Math.max(0, Math.min(99, combinedProb));
   const verdict: AiDetectionReport["verdict"] =
-    combinedProb >= 70 ? "provavel_ia" : combinedProb >= 45 ? "suspeito" : "humano";
-  const blocked = combinedProb >= 70;
+    finalProb > 50 ? "provavel_ia" : finalProb >= 35 ? "suspeito" : "humano";
+  const blocked = finalProb > 50;
 
   let classification: ForensicClassification =
     serverAssessment.classification || localReport.classification;
-  if (combinedProb >= 70) {
+  if (finalProb >= 70) {
     classification = "Forte Indício de IA";
-  } else if (combinedProb >= 45) {
+  } else if (finalProb > 50) {
     classification = "Híbrido (IA + Edição Humana)";
   } else if (combinedTemplateProb >= 45) {
     classification = "Humano com Modelo Pronto";
@@ -780,16 +781,16 @@ export function mergeServerAiAssessment(
   }
 
   const summary = blocked
-    ? "Detectamos fortes indícios de texto gerado por inteligência artificial ou inserido sem escrita autoral. Para manter seu treino real e justo, esta redação não foi contabilizada na sua média."
+    ? "Redação zerada (nota 0): foram detectados mais de 50% de indícios de texto gerado por inteligência artificial ou inserido sem escrita autoral."
     : verdict === "suspeito"
-    ? "Alguns trechos apresentam padrões semelhantes aos de textos gerados ou editados por IA. A correção foi exibida, mas recomendamos reforçar sua voz autoral."
+    ? "Alguns trechos apresentam padrões semelhantes aos de textos gerados ou editados por IA (abaixo de 50%). A correção foi exibida, mas recomendamos reforçar sua voz autoral."
     : classification === "Humano com Modelo Pronto"
     ? "A escrita é humana, mas apoia-se em estruturas e repertórios prontos populares. Tente personalizar ainda mais a argumentação para o tema."
     : "A escrita apresenta características naturais e compatíveis com produção autoral no padrão ENEM.";
 
   return {
     ...localReport,
-    aiProbability: Math.max(0, Math.min(99, combinedProb)),
+    aiProbability: finalProb,
     templateProbability: combinedTemplateProb,
     classification,
     verdict,
