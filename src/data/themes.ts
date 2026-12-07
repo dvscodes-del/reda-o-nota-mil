@@ -43,7 +43,25 @@ export const dailyThemes = [
         "category": "Conceitos",
         "title": "Positividade Tóxica",
         "author": "Psicologia Moderna",
-        "body": "Refere-se à imposição cultural de manter um estado mental positivo o tempo todo, invalidando e reprimindo emoções humanas naturais como tristeza, frustração e luto. Nas redes sociais, isso se manifesta na obrigação de exibir uma 'vida perfeita', o que agrava a ansiedade dos jovens que comparam suas realidades imperfeitas com as vitrines irreais da internet."
+        "body": "Refere-se à imposição cultural de manter um estado mental positivo o tempo todo, invalidando e reprimindo emoções humanas naturais como tristeza, frustração e luto. Nas redes sociais, isso se manifesta na obrigação de exibir uma 'vida perfeita', o que agrava a ansiedade dos jovens que comparam suas realidades imperais com as vitrines irreais da internet."
+      },
+      {
+        "category": "Filmes",
+        "title": "Coringa (Joker)",
+        "author": "Todd Phillips",
+        "body": "O filme acompanha Arthur Fleck após o corte de verbas públicas para o atendimento psiquiátrico gratuito, evidenciando o impacto da negligência estatal e do estigma contra transtornos mentais. Use para criticar o desmonte ou insuficiência de redes como os CAPS."
+      },
+      {
+        "category": "Leis",
+        "title": "Lei da Reforma Psiquiátrica (Lei 10.216/2001)",
+        "author": "Brasil (2001)",
+        "body": "Garante proteção e tratamento humanizado e comunitário em saúde mental por meio dos Centros de Atenção Psicossocial (CAPS). Excelente para argumentar que já existe base legal para acolher jovens, faltando ampliação de profissionais nas escolas e municípios."
+      },
+      {
+        "category": "Músicas",
+        "title": "Pais e Filhos",
+        "author": "Legião Urbana",
+        "body": "A canção de Renato Russo aborda o abismo de comunicação familiar e o isolamento emocional dos jovens ('é preciso amar as pessoas como se não houvesse amanhã'). Pode contextualizar a falta de diálogo dentro de casa e a pressão silenciosa sobre a juventude."
       }
     ],
     "essays": [
@@ -123,6 +141,24 @@ export const dailyThemes = [
         "title": "1984",
         "author": "George Orwell",
         "body": "A clássica distopia de Orwell descreve uma sociedade totalitária controlada pelo 'Grande Irmão', onde todos são vigiados 24 horas por dia através de 'teletelas'. O livro pode ser usado para alertar sobre os perigos do uso irrestrito do reconhecimento facial e do cruzamento massivo de dados por IAs governamentais ou corporativas, que podem destruir o direito fundamental à privacidade."
+      },
+      {
+        "category": "Leis",
+        "title": "LGPD (Lei Geral de Proteção de Dados)",
+        "author": "Lei nº 13.709/2018",
+        "body": "Regulamenta a coleta, o armazenamento e o tratamento de dados pessoais no Brasil. Na redação, defenda que modelos de IA treinados sem consentimento violam os princípios da LGPD e exigem fiscalização rigorosa da Autoridade Nacional de Proteção de Dados (ANPD)."
+      },
+      {
+        "category": "Séries",
+        "title": "Black Mirror (Episódio 'Queda Livre')",
+        "author": "Charlie Brooker",
+        "body": "Retrata uma sociedade onde algoritmos e notas sociais definem acesso a emprego, moradia e crédito. Excelente analogia para criticar sistemas automatizados opacos que julgam pessoas sem transparência ou direito de defesa."
+      },
+      {
+        "category": "Conceitos",
+        "title": "Viés Algorítmico e Caixa-Preta",
+        "author": "Ética em Inteligência Artificial",
+        "body": "Refere-se à reprodução de preconceitos sociais por algoritmos treinados com dados históricos enviesados, somada à falta de transparência sobre como a IA toma decisões. Ideal para sustentar a necessidade de auditoria independente."
       }
     ],
     "essays": [
@@ -202,6 +238,24 @@ export const dailyThemes = [
         "title": "Ensaio sobre a Cegueira",
         "author": "José Saramago",
         "body": "No livro, a sociedade é acometida por uma cegueira branca inexplicável, revelando a rápida degradação moral e civilizatória quando as pessoas perdem a capacidade de enxergar o 'outro'. Saramago usa a cegueira como metáfora para a falta de empatia e solidariedade. É um excelente repertório para criticar a 'cegueira social' do Estado e das empresas frente às necessidades das pessoas com deficiência."
+      },
+      {
+        "category": "Filmes",
+        "title": "CODA — No Ritmo do Coração",
+        "author": "Sian Heder",
+        "body": "Vencedor do Oscar, o filme mostra os desafios cotidianos de uma família surda em uma sociedade estruturada apenas para ouvintes. Ajuda a ilustrar como a falta de acessibilidade comunicacional (como Libras) exclui cidadãos capazes do trabalho e da vida social."
+      },
+      {
+        "category": "Citações",
+        "title": "Teoria da Justiça e Equidade",
+        "author": "John Rawls",
+        "body": "Rawls defende que uma sociedade justa deve compensar desvantagens estruturais e garantir igualdade real de oportunidades. Serve para legitimar políticas de acessibilidade e adaptações laborais não como favores, mas como justiça social."
+      },
+      {
+        "category": "Leis",
+        "title": "Convenção da ONU sobre os Direitos das PCDs",
+        "author": "Decreto nº 6.949/2009",
+        "body": "Incorporada com status de emenda constitucional no Brasil, obriga o país a promover o trabalho em ambiente aberto, inclusivo e acessível. Excelente para cobrar fiscalização efetiva do poder público."
       }
     ],
     "essays": [
@@ -280,6 +334,24 @@ export const dailyThemes = [
         "title": "Ilha das Flores",
         "author": "Jorge Furtado",
         "body": "Curta-metragem icônico que narra a trajetória de um tomate desde a plantação até o lixão da Ilha das Flores, onde seres humanos se alimentam do que sobrou dos porcos. Embora foque na fome, a obra é uma crítica brutal à lógica do consumo e do descarte do sistema capitalista. Use para mostrar que uma economia de baixo carbono exige romper com a economia linear de 'extrair, produzir, descartar'."
+      },
+      {
+        "category": "Leis",
+        "title": "Constituição Federal (Art. 225)",
+        "author": "Brasil (1988)",
+        "body": "Assegura a todos o direito ao meio ambiente ecologicamente equilibrado, impondo ao Poder Público e à coletividade o dever de preservá-lo para as presentes e futuras gerações. Base jurídica sólida para cobrar metas reais de descarbonização."
+      },
+      {
+        "category": "Conceitos",
+        "title": "Economia Circular e Créditos de Carbono",
+        "author": "Desenvolvimento Sustentável",
+        "body": "Modelo econômico que substitui o descarte pelo reaproveitamento de insumos, energia limpa e compensação de emissões. Útil na argumentação e na proposta de intervenção (incentivos fiscais a indústrias limpas)."
+      },
+      {
+        "category": "Livros",
+        "title": "Primavera Silenciosa",
+        "author": "Rachel Carson",
+        "body": "Marco fundador do ambientalismo moderno, a obra denunciou como o avanço industrial desregulado degrada ecossistemas e compromete a saúde humana. Ideal para mostrar que o crescimento econômico sem critério ecológico cobra um preço alto."
       }
     ],
     "essays": [
@@ -358,6 +430,24 @@ export const dailyThemes = [
         "title": "Reforma Urbana de Pereira Passos (Bota-Abaixo)",
         "author": "Rio de Janeiro (1904)",
         "body": "No início do século XX, o prefeito do Rio de Janeiro promoveu a demolição de centenas de cortiços no centro da cidade para criar largas avenidas 'europeias'. A população pobre, desalojada pelo Estado sem nenhuma assistência habitacional, foi obrigada a ocupar os morros, impulsionando a formação das favelas. Use esse fato para mostrar que o problema da habitação no Brasil é histórico e provocado pelo próprio Estado."
+      },
+      {
+        "category": "Livros",
+        "title": "O Espaço do Cidadão",
+        "author": "Milton Santos",
+        "body": "O geógrafo brasileiro analisa como a negação da moradia e da infraestrutura urbana cria 'cidadanias mutiladas' nas metrópoles. Perfeito para relacionar a exclusão habitacional à negação de outros direitos básicos."
+      },
+      {
+        "category": "Conceitos",
+        "title": "Aporofobia",
+        "author": "Adela Cortina",
+        "body": "Termo cunhado pela filósofa espanhola Adela Cortina para definir a rejeição, o medo e o desprezo direcionados às pessoas pobres e em situação de rua. Explica a raiz cultural da indiferença e da arquitetura hostil nas cidades."
+      },
+      {
+        "category": "Leis",
+        "title": "Estatuto da Cidade (Lei 10.257/2001)",
+        "author": "Brasil (2001)",
+        "body": "Determina que a propriedade urbana deve cumprir sua função social, coibindo a especulação imobiliária enquanto milhares de famílias não têm teto. Muito forte para argumentar contra prédios vazios no centro das metrópoles."
       }
     ],
     "essays": [
@@ -436,6 +526,24 @@ export const dailyThemes = [
         "title": "A 13ª Emenda",
         "author": "Ava DuVernay",
         "body": "O documentário expõe como o sistema carcerário americano foi projetado para perpetuar a escravidão de forma legalizada, lucrando com o aprisionamento em massa da população negra. Na redação, você pode traçar um paralelo direto com o Brasil, onde o sistema penal é seletivo e também atua como uma ferramenta de controle racial e de classe, mantendo a desigualdade histórica intocada."
+      },
+      {
+        "category": "Músicas",
+        "title": "Diário de um Detento",
+        "author": "Racionais MC's",
+        "body": "Narrativa poética inspirada em fatos reais do Carandiru que expõe a rotina desumana dos presídios brasileiros e o abandono estatal. Repertório cultural brasileiro potente para problematizar a falta de dignidade e de ressocialização."
+      },
+      {
+        "category": "Conceitos",
+        "title": "Estigma Social",
+        "author": "Erving Goffman",
+        "body": "O sociólogo Erving Goffman explica que o estigma reduz o indivíduo a uma marca social depreciativa. No caso dos egressos do sistema prisional, o preconceito fecha portas no mercado de trabalho e alimenta a reincidência criminal."
+      },
+      {
+        "category": "Citações",
+        "title": "Dos Delitos e das Penas",
+        "author": "Cesare Beccaria",
+        "body": "Clássico do Iluminismo penal que defende penas proporcionais, humanas e orientadas à prevenção — não à vingança cruel. Ideal para fundamentar a necessidade de políticas educativas e laborais para detentos."
       }
     ],
     "essays": [
@@ -514,6 +622,24 @@ export const dailyThemes = [
         "title": "Semana de Arte Moderna (1922)",
         "author": "Literatura Brasileira",
         "body": "Movimento cultural que rompeu com as réguas acadêmicas europeias para buscar uma linguagem e identidade genuinamente brasileiras. Autores como Mário e Oswald de Andrade usaram a literatura para chocar a elite e forçar a nação a olhar para suas raízes populares. Você pode usar o modernismo para defender que a leitura é vital para que os jovens construam e compreendam a própria identidade cultural do país."
+      },
+      {
+        "category": "Citações",
+        "title": "Capital Cultural",
+        "author": "Pierre Bourdieu",
+        "body": "Para Bourdieu, o acesso desigual a livros e bens culturais na infância perpetua privilégios de classe. Excelente para argumentar que democratizar bibliotecas e acervos escolares combate a desigualdade educacional."
+      },
+      {
+        "category": "Leis",
+        "title": "Política Nacional de Leitura e Escrita (Lei 13.696/2018)",
+        "author": "Brasil (2018)",
+        "body": "Institui diretrizes permanentes para universalizar bibliotecas, formar mediadores de leitura e democratizar o livro no país. Dá base concreta para propor ações do Ministério da Educação e da Cultura."
+      },
+      {
+        "category": "Filmes",
+        "title": "Sociedade dos Poetas Mortos",
+        "author": "Peter Weir",
+        "body": "Mostra como um professor inspira jovens a ler poesia e literatura não para decorar provas, mas para desenvolver voz própria e senso crítico. Ótima analogia para criticar o ensino mecânico que afasta adolescentes dos livros."
       }
     ],
     "essays": [
@@ -592,6 +718,24 @@ export const dailyThemes = [
         "title": "FOMO (Fear Of Missing Out)",
         "author": "Psicologia Comportamental",
         "body": "É a síndrome do 'medo de ficar de fora'. No contexto dos influenciadores, o gatilho mental de urgência e exclusividade ('esgotando!', 'todo mundo está usando') explora o FOMO dos jovens. Para a redação, é o conceito ideal para mostrar que as estratégias de marketing digital atuam diretamente na saúde emocional, gerando compras motivadas por ansiedade de pertencimento social."
+      },
+      {
+        "category": "Livros",
+        "title": "Indústria Cultural",
+        "author": "Theodor Adorno e Max Horkheimer",
+        "body": "Os pensadores da Escola de Frankfurt mostram como a cultura transformada em mercadoria padroniza desejos e anestesia o senso crítico do público. Nos feeds atuais, influenciadores atuam como engrenagens dessa indústria cultural."
+      },
+      {
+        "category": "Séries",
+        "title": "Black Mirror (Episódio 'Quinze Milhões de Méritos')",
+        "author": "Charlie Brooker",
+        "body": "Retrata jovens aprisionados em uma rotina de telas que buscam fama rápida e consomem itens virtuais vazios para sentir status. Ilustra com clareza a alienação gerada pela economia da influência."
+      },
+      {
+        "category": "Músicas",
+        "title": "Admirável Chip Novo",
+        "author": "Pitty",
+        "body": "Critica a padronização de comportamentos e o consumo programado ('pense, fale, compre, beba, leia, vote, não se esqueça'). Ótima referência cultural brasileira para introduzir o debate sobre autonomia juvenil."
       }
     ],
     "essays": [
@@ -670,6 +814,24 @@ export const dailyThemes = [
         "title": "Guia Alimentar para a População Brasileira",
         "author": "Ministério da Saúde (2014)",
         "body": "Reconhecido internacionalmente, o guia brasileiro foi pioneiro ao classificar os alimentos não apenas pelos nutrientes, mas pelo seu nível de processamento (in natura, processados e ultraprocessados). Ele defende que a alimentação deve basear-se em comida de verdade, feita em casa. Mencione o guia como um farol teórico que deve orientar políticas públicas de incentivo à agricultura familiar e tributação pesada de ultraprocessados."
+      },
+      {
+        "category": "Leis",
+        "title": "Constituição Federal (Art. 6º — Direito à Alimentação)",
+        "author": "Emenda Constitucional nº 64/2010",
+        "body": "Incluiu expressamente a alimentação como direito social fundamental no Brasil. Permite denunciar o paradoxo entre o direito constitucional e a coexistência da insegurança alimentar com o avanço da obesidade."
+      },
+      {
+        "category": "Livros",
+        "title": "Quarto de Despejo",
+        "author": "Carolina Maria de Jesus",
+        "body": "A autora registra a luta diária contra a fome na favela do Canindé ('a fome é amarela'). Ajuda a humanizar o debate sobre segurança alimentar e pobreza urbana no Brasil."
+      },
+      {
+        "category": "Conceitos",
+        "title": "PNAE (Programa Nacional de Alimentação Escolar)",
+        "author": "Lei nº 11.947/2009",
+        "body": "Determina que ao menos 30% dos recursos da merenda escolar pública sejam comprados diretamente da agricultura familiar. Excelente modelo prático para citar na argumentação ou na Proposta de Intervenção."
       }
     ],
     "essays": [
@@ -748,6 +910,24 @@ export const dailyThemes = [
         "title": "O Príncipe",
         "author": "Nicolau Maquiavel",
         "body": "O tratado renascentista dissocia a moralidade pessoal da política, cunhando a premissa de que (para os líderes) 'os fins justificam os meios' na manutenção do poder. Você pode invocar o pensamento maquiavélico na redação para caracterizar a elite política que negocia verbas públicas, loteia ministérios e realiza esquemas escusos unicamente com a finalidade pragmática de perpetuar sua própria governabilidade e privilégios."
+      },
+      {
+        "category": "Livros",
+        "title": "Raízes do Brasil (O Homem Cordial)",
+        "author": "Sérgio Buarque de Holanda",
+        "body": "Explica como a cultura patrimonialista brasileira confunde o espaço público com os interesses privados e afetivos ('homem cordial'). Repertório clássico e altamente valorizado pelo INEP para analisar a raiz histórica da corrupção."
+      },
+      {
+        "category": "Leis",
+        "title": "Lei de Acesso à Informação (Lei 12.527/2011)",
+        "author": "Brasil (2011)",
+        "body": "Estabelece a transparência ativa dos gastos e contratos públicos como regra e o sigilo como exceção. Permite defender o fortalecimento do controle social e da transparência digital."
+      },
+      {
+        "category": "Citações",
+        "title": "A Finalidade da Política",
+        "author": "Aristóteles",
+        "body": "Na obra 'Política', Aristóteles afirma que o fim último do Estado é o bem comum da cidade. Quando recursos são desviados por interesse particular, corrompe-se a própria razão de existir da política."
       }
     ],
     "essays": [
@@ -826,6 +1006,24 @@ export const dailyThemes = [
         "title": "Proibição dos Cassinos no Brasil",
         "author": "Governo Dutra (1946)",
         "body": "Através de um decreto assinado por Eurico Gaspar Dutra (sob forte influência de sua esposa conservadora e da Igreja), os jogos de azar em espaços físicos foram proibidos no Brasil sob o argumento de que corrompiam a moral, os costumes e destruíam as economias das famílias. Você pode citar esse marco histórico para contrastar com a atual leniência do Estado na era digital, onde um 'cassino 24 horas' agora habita o bolso (celular) de todo brasileiro."
+      },
+      {
+        "category": "Livros",
+        "title": "Admirável Mundo Novo",
+        "author": "Aldous Huxley",
+        "body": "Retrata indivíduos anestesiados por prazeres imediatos que os impedem de enxergar o próprio prejuízo social. Analogia precisa para o ciclo de recompensa dopaminérgica dos jogos e apostas online."
+      },
+      {
+        "category": "Citações",
+        "title": "Ética a Nicômaco (Justa Medida)",
+        "author": "Aristóteles",
+        "body": "Defende que a virtude está no equilíbrio e que a falta de controle diante de impulsos destrói a autonomia humana. Serve para analisar como algoritmos de apostas exploram a vulnerabilidade financeira."
+      },
+      {
+        "category": "Leis",
+        "title": "Estatuto da Criança e do Adolescente (ECA)",
+        "author": "Lei nº 8.069/1990",
+        "body": "Proíbe a exposição de menores a jogos de aposta e publicidade abusiva. Fundamental para cobrar verificação rígida de idade e restrição de propaganda por influenciadores."
       }
     ],
     "essays": [
@@ -904,6 +1102,24 @@ export const dailyThemes = [
         "title": "Cidades para Pessoas",
         "author": "Jan Gehl",
         "body": "O urbanista dinamarquês revolucionou o planejamento urbano ao insistir que o desenho da cidade deve priorizar a 'escala humana'. Ele propõe ruas seguras para caminhar, calçadas largas, praças atraentes e ciclovias bem desenhadas. O livro é a base perfeita para a sua Proposta de Intervenção: sugira que o Ministério das Cidades promova projetos de mobilidade ativa (bicicletas e caminhabilidade) seguindo o modelo de Gehl."
+      },
+      {
+        "category": "Músicas",
+        "title": "Construção",
+        "author": "Chico Buarque",
+        "body": "Na última estrofe, a morte do operário é reduzida ao fato de que ele 'atrapalhou o tráfego'. Denuncia a desumanização das cidades centradas em carros e na pressa urbana em detrimento da vida humana."
+      },
+      {
+        "category": "Leis",
+        "title": "Constituição Federal (Art. 6º — Direito ao Transporte)",
+        "author": "Emenda Constitucional nº 90/2015",
+        "body": "Elevou o transporte ao patamar de direito social constitucional. Ótimo fundamento para cobrar tarifas acessíveis e expansão de corredores exclusivos de ônibus e metrô."
+      },
+      {
+        "category": "Fatos Históricos",
+        "title": "Jornadas de Junho (2013)",
+        "author": "Brasil Contemporâneo",
+        "body": "Onda de protestos desencadeada pelo aumento das passagens de ônibus nas capitais, revelando que a precariedade e o custo do transporte público são gargalos históricos da cidadania urbana."
       }
     ],
     "essays": [
@@ -983,6 +1199,24 @@ export const dailyThemes = [
         "title": "Etarismo ou Idadismo (Ageísmo)",
         "author": "Sociologia",
         "body": "Trata-se do preconceito, da discriminação institucional e da estereotipação baseada na idade. Ocorre muito quando empresas se recusam a contratar profissionais com mais de 50 anos ou quando a sociedade infantiliza o idoso, tratando-o como incapaz de tomar decisões ou de aprender novas tecnologias. É um excelente repertório para combater a barreira cultural de reintegração dos idosos ao mercado e à sociedade."
+      },
+      {
+        "category": "Leis",
+        "title": "Constituição Federal (Art. 230)",
+        "author": "Brasil (1988)",
+        "body": "Determina que a família, a sociedade e o Estado têm o dever de amparar as pessoas idosas, assegurando sua participação na comunidade e defendendo sua dignidade e bem-estar."
+      },
+      {
+        "category": "Filmes",
+        "title": "Um Senhor Estagiário",
+        "author": "Nancy Meyers",
+        "body": "Retrata um viúvo de 70 anos que retorna ao mercado de trabalho em uma empresa jovem de tecnologia, quebrando estereótipos etaristas e mostrando o valor da experiência intergeracional."
+      },
+      {
+        "category": "Livros",
+        "title": "Ensaio sobre a Lucidez / Envelhecimento Ativo",
+        "author": "OMS — Década do Envelhecimento Saudável",
+        "body": "Diretriz da Organização Mundial da Saúde que orienta os países a adaptarem cidades, transporte e atenção básica de saúde para garantir autonomia na terceira idade."
       }
     ],
     "essays": [
@@ -1061,6 +1295,24 @@ export const dailyThemes = [
         "title": "O Dia Depois de Amanhã",
         "author": "Roland Emmerich",
         "body": "No clássico filme-catástrofe de Hollywood, o climatologista principal tenta alertar repetidamente os governantes de que o aquecimento global causará drásticas e rápidas mudanças nas correntes oceânicas e tempestades letais. Ele é solenemente ignorado pelos políticos em nome da economia. Use na introdução para comparar a ficção científica com o persistente negacionismo climático de políticos e gestores atuais."
+      },
+      {
+        "category": "Filmes",
+        "title": "Parasita",
+        "author": "Bong Joon-ho",
+        "body": "Na cena da tempestade, a água que limpa a paisagem da mansão rica inunda e destrói o porão da família pobre. Analogia precisa de como enchentes urbanas atingem de maneira desigual as periferias."
+      },
+      {
+        "category": "Conceitos",
+        "title": "Sociedade de Risco",
+        "author": "Ulrich Beck",
+        "body": "O sociólogo alemão Ulrich Beck aponta que o modelo industrial contemporâneo gera riscos climáticos globais que exigem planejamento preventivo constante do Estado, e não apenas reação pós-tragédia."
+      },
+      {
+        "category": "Leis",
+        "title": "Acordo de Sendai para Redução de Desastres",
+        "author": "ONU (2015–2030)",
+        "body": "Marco internacional adotado pelo Brasil para investir em mapeamento de áreas de risco, sistemas de alerta antecipado e drenagem urbana resiliente."
       }
     ],
     "essays": [

@@ -80,13 +80,40 @@ const AiDetectionSignalSchema = z.object({
   detail: z.string(),
 });
 
+const ForensicEvidenceSchema = z.object({
+  excerpt: z.string(),
+  explanation: z.string(),
+  type: z.enum(["ia", "modelo_pronto", "humano"]),
+});
+
 const AiDetectionSchema = z.object({
   aiProbability: z.number(),
+  templateProbability: z.number(),
+  classification: z.enum([
+    "Humano Autoral",
+    "Humano com Modelo Pronto",
+    "Híbrido (IA + Edição Humana)",
+    "Forte Indício de IA",
+  ]),
   verdict: z.enum(["humano", "suspeito", "provavel_ia"]),
   blocked: z.boolean(),
   summary: z.string(),
   signals: z.array(AiDetectionSignalSchema),
   flaggedExcerpts: z.array(z.string()),
+  axisScores: z.object({
+    lexicalPredictability: z.number(),
+    repertoireAuthenticity: z.number(),
+    argumentativeDepth: z.number(),
+    interventionSpecificity: z.number(),
+    humanizerTrace: z.number(),
+  }),
+  evidences: z.array(ForensicEvidenceSchema),
+  technicalAnalysis: z.object({
+    burstiness: z.string(),
+    lexicalPatterns: z.string(),
+    repertoireAuthenticity: z.string(),
+  }),
+  verificationQuestions: z.array(z.string()),
   telemetrySummary: z
     .object({
       pasteAttempts: z.number(),
@@ -130,14 +157,43 @@ const GeminiCorrectionSchema = CorrectionSchema.omit({
     aiProbability: z
       .number()
       .describe(
-        "Probabilidade estimada (0 a 100) de o texto ter sido gerado por IA como ChatGPT, Gemini ou Claude",
+        "Probabilidade estimada (0 a 100) de o texto ter sido gerado por IA (ChatGPT, Gemini, Claude)",
       ),
+    templateProbability: z
+      .number()
+      .describe(
+        "Probabilidade estimada (0 a 100) de uso de esqueleto coringa / modelo pronto da internet ou plágio",
+      ),
+    classification: z.enum([
+      "Humano Autoral",
+      "Humano com Modelo Pronto",
+      "Híbrido (IA + Edição Humana)",
+      "Forte Indício de IA",
+    ]),
     reasons: z
       .array(z.string())
-      .describe("Até 3 justificativas objetivas em português sobre indícios de IA ou autenticidade humana"),
+      .describe("Até 3 justificativas objetivas em português sobre indícios de IA, modelo pronto ou autenticidade humana"),
     flaggedExcerpts: z
       .array(z.string())
-      .describe("Até 3 trechos literais curtos que parecem fortemente gerados por IA, se houver"),
+      .describe("Até 4 trechos literais curtos que indicam IA ou modelo pronto, se houver"),
+    axisScores: z.object({
+      lexicalPredictability: z.number().describe("0 a 10: clichês de LLM, listas triplas, baixa variação"),
+      repertoireAuthenticity: z.number().describe("0 a 10: repertório enlatado ou alucinado"),
+      argumentativeDepth: z.number().describe("0 a 10: superficialidade polida vs. exemplos concretos"),
+      interventionSpecificity: z.number().describe("0 a 10: C5 simétrica e vaga"),
+      humanizerTrace: z.number().describe("0 a 10: trocas artificiais de sinônimos/humanizadores"),
+    }),
+    evidences: z
+      .array(ForensicEvidenceSchema)
+      .describe("De 3 a 5 trechos exatos entre aspas/literais com explicação técnica de por que indicam ou descartam IA/plágio"),
+    technicalAnalysis: z.object({
+      burstiness: z.string().describe("Análise curta do ritmo e variabilidade de frases"),
+      lexicalPatterns: z.string().describe("Análise curta de padrões lexicais de LLM"),
+      repertoireAuthenticity: z.string().describe("Análise curta da autenticidade do repertório"),
+    }),
+    verificationQuestions: z
+      .array(z.string())
+      .describe("Exatamente 2 perguntas curtas e específicas sobre argumentos/repertórios do texto para prova oral"),
   }),
 });
 
@@ -1855,7 +1911,14 @@ INSTRUÇÕES OBRIGATÓRIAS DE QUALIDADE DO FEEDBACK:
 3. 'competencies': retorne EXATAMENTE 5 itens na ordem C1, C2, C3, C4, C5. Em cada item, preencha 'name' ("C1 · Domínio da norma culta", etc.), 'score' (múltiplo de 40), 'level' (score/40), 'descriptor', 'feedback' (específico citando fatos do texto do aluno!) e 'nextStep' (passo prático para subir +40 pts).
 4. 'paragraphFeedback': analise CADA parágrafo do texto (index 0, 1, 2...) com 'role' ("Introdução", "Desenvolvimento 1", "Desenvolvimento 2", "Conclusão"), 'status' ("forte", "atencao" ou "incompleto"), 'wordCount' e 'comment' objetivo.
 5. 'annotations': forneça de 4 a 8 anotações (misturando 'erro' e 'acerto') com 'competency' ("C1"–"C5"). CRÍTICO: 'excerpt' DEVE ser uma cópia LITERAL EXATA de um trecho curto (15 a 75 caracteres) do texto do participante, SEM reticências ("...") nem alterações, para funcionar o destaque no editor. Nos erros, preencha 'rewrite' com uma sugestão concreta de reescrita.
-6. 'aiAssessment': avalie com justiça se o texto parece gerado por IA (ChatGPT/Gemini/Claude). NÃO penalize alunos reais apenas por usarem conectivos padrão de cursinho ("Ademais", "Portanto", "Constituição de 1988"). Dê >= 70 só com padrão sintético forte; 45–69 se duvidoso; < 45 se parecer humano.
+6. 'aiAssessment' (AUDITOR FORENSE LINGUÍSTICO — REGRA ANTI-FALSO POSITIVO CRÍTICA):
+   O padrão ENEM exige formalidade, conectivos ("Portanto", "Ademais", "Sob essa ótica") e 4 parágrafos. NUNCA classifique um texto como IA apenas por ser bem escrito, formal ou estruturado. Avalie nos 5 eixos (0 a 10):
+   - lexicalPredictability: clichês de LLM ("Nesse contexto", "É imperativo destacar", "No cenário contemporâneo", "Fomenta", "Crucial", "Pilar fundamental", "Catalisador", "Urge que", "Mitigar os impactos"), baixa burstiness e listas triplas constantes.
+   - repertoireAuthenticity: autores com obras inventadas/genéricas ou modelos prontos mecânicos (Constituição + Bauman + Thomas More desconectados do recorte).
+   - argumentativeDepth: texto neutro/abstrato demais sem exemplos concretos do Brasil vs. assimetrias naturais humanas.
+   - interventionSpecificity: C5 simétrica porém vaga ("implementar políticas públicas eficazes", "conscientizar por meio de campanhas").
+   - humanizerTrace: sinônimos raros/fora de contexto usados para burlar detectores ("substancialmente", "outrossim" deslocado, "consubstancia").
+   Preencha 'aiProbability' (0-100), 'templateProbability' (0-100), 'classification', 'evidences' (3 a 5 trechos exatos com explicação técnica), 'technicalAnalysis' (burstiness, lexicalPatterns, repertoireAuthenticity) e 'verificationQuestions' (2 perguntas curtas e específicas para prova oral). Dê >= 70 em aiProbability só com padrão sintético forte.
 
 TEXTO DO PARTICIPANTE:
 ${trimmed}`,
@@ -1920,4 +1983,402 @@ ${trimmed}`,
       ...(data.targetScore ? { targetScore: data.targetScore } : {}),
       ...(data.telemetry ? { telemetry: data.telemetry } : {}),
     });
+  });
+
+// ──────────────────────────────────────────────────────────────────────────────
+// ANALISADOR E PESQUISADOR DE REPERTÓRIO SOCIOCULTURAL PERSONALIZADO
+// ──────────────────────────────────────────────────────────────────────────────
+
+const CustomRepertoireAnalysisSchema = z.object({
+  recognizedName: z.string(),
+  category: z.string(),
+  contextSummary: z.string(),
+  fitVerdict: z.enum(["Excelente encaixe", "Encaixe estratégico", "Cuidado com tangenciamento"]),
+  fitScore: z.number(), // 0 a 100
+  fitExplanation: z.string(),
+  whereToUse: z.string(),
+  howToConnect: z.array(z.string()),
+  exampleParagraph: z.string(),
+  avoidPitfalls: z.string(),
+});
+
+export type CustomRepertoireAnalysis = z.infer<typeof CustomRepertoireAnalysisSchema>;
+
+interface KnownRepertoireEntry {
+  keywords: string[];
+  recognizedName: string;
+  category: string;
+  contextSummary: string;
+  affinityTags: string[];
+  coreThesis: string;
+  pitfall: string;
+}
+
+const KNOWN_REPERTOIRE_KB: KnownRepertoireEntry[] = [
+  {
+    keywords: ["bauman", "zygmunt", "modernidade liquida", "modernidade líquida", "amor liquido", "instituicoes zumbis"],
+    recognizedName: "Zygmunt Bauman — Modernidade Líquida",
+    category: "Sociologia / Filosofia",
+    contextSummary:
+      "O sociólogo polonês Zygmunt Bauman analisa como as relações humanas, os vínculos comunitários e as instituições perderam solidez na era contemporânea, tornando-se fluidos, descartáveis e marcados pelo individualismo.",
+    affinityTags: ["ansiedade", "depressão", "redes", "influenciadores", "consumo", "tecnologia", "apostas", "violência", "solidão", "juventude", "moradia", "exclusão"],
+    coreThesis: "a fragilização dos laços sociais e a lógica do imediatismo individualista que invisibilizam o sofrimento coletivo",
+    pitfall: "Evite jogar a expressão 'modernidade líquida' solta; explique qual vínculo ou instituição falhou especificamente no tema.",
+  },
+  {
+    keywords: ["byung", "han", "sociedade do cansaco", "sociedade do cansaço", "desempenho", "burnout"],
+    recognizedName: "Byung-Chul Han — A Sociedade do Cansaço",
+    category: "Filosofia Contemporânea",
+    contextSummary:
+      "O filósofo sul-coreano Byung-Chul Han explica que o sujeito contemporâneo deixou de ser apenas explorado por chefes externos para se autoexplorar pela pressão por produtividade infinita, gerando esgotamento psíquico.",
+    affinityTags: ["ansiedade", "depressão", "saúde", "mental", "trabalho", "jovem", "tecnologia", "redes", "influenciadores", "apostas"],
+    coreThesis: "a cultura da hiperprodutividade e da comparação constante que adoece o indivíduo e normaliza o esgotamento",
+    pitfall: "Conecte o conceito de 'sociedade do desempenho' diretamente à causa do problema (ex.: pressão digital ou produtiva), não apenas cite o título do livro.",
+  },
+  {
+    keywords: ["foucault", "vigiar e punir", "biopoder", "microfisica", "panoptico", "panóptico"],
+    recognizedName: "Michel Foucault — Poder Disciplinar e Biopolítica",
+    category: "Filosofia / Sociologia",
+    contextSummary:
+      "O filósofo francês Michel Foucault investigou como instituições (prisões, escolas, Estado) moldam corpos e comportamentos por meio da vigilância e da normalização, além de analisar como o poder decide quem recebe proteção ou abandono.",
+    affinityTags: ["carcerário", "prisão", "ressocialização", "inteligência artificial", "vigilância", "dados", "tecnologia", "saúde", "pcd", "moradia", "política"],
+    coreThesis: "os mecanismos institucionais de controle e exclusão que disciplinam ou marginalizam determinados grupos sociais",
+    pitfall: "Especifique qual obra ou conceito foucaultiano está usando ('Vigiar e Punir', 'panóptico' ou 'biopolítica') para evitar citação genérica.",
+  },
+  {
+    keywords: ["durkheim", "fato social", "anomia", "emile durkheim", "émile durkheim"],
+    recognizedName: "Émile Durkheim — Fato Social e Anomia",
+    category: "Sociologia Clássica",
+    contextSummary:
+      "Para o sociólogo francês Émile Durkheim, 'fatos sociais' são maneiras de agir e pensar externas ao indivíduo que exercem coerção coletiva; já a 'anomia' ocorre quando as normas sociais falham em regular e integrar a sociedade.",
+    affinityTags: ["corrupção", "impunidade", "apostas", "consumo", "influenciadores", "leitura", "ansiedade", "clima", "mobilidade", "carcerário", "inclusão"],
+    coreThesis: "a força coercitiva de hábitos coletivos naturalizados ou o estado de anomia causado pela ausência de regulação efetiva",
+    pitfall: "Diferencie claramente se você usa 'fato social' (comportamento coletivo naturalizado) ou 'anomia' (falha de regras/leis).",
+  },
+  {
+    keywords: ["bourdieu", "violencia simbolica", "violência simbólica", "capital cultural", "habitus"],
+    recognizedName: "Pierre Bourdieu — Capital Cultural e Violência Simbólica",
+    category: "Sociologia",
+    contextSummary:
+      "O sociólogo Pierre Bourdieu mostrou que desigualdades se reproduzem silenciosamente por meio do 'capital cultural' desigual (acesso à leitura, bens simbólicos) e da 'violência simbólica', quando preconceitos são naturalizados.",
+    affinityTags: ["leitura", "educação", "inclusão", "pcd", "moradia", "mobilidade", "obesidade", "alimentar", "envelhecimento", "influenciadores"],
+    coreThesis: "a reprodução silenciosa das desigualdades pelo acesso desigual ao capital cultural e pela naturalização de estigmas",
+    pitfall: "Mostre exatamente qual grupo sofre a violência simbólica ou a falta de capital cultural no tema proposto.",
+  },
+  {
+    keywords: ["arendt", "hannah arendt", "banalidade do mal", "esfera publica"],
+    recognizedName: "Hannah Arendt — Banalidade do Mal / Esfera Pública",
+    category: "Filosofia Política",
+    contextSummary:
+      "A filósofa Hannah Arendt cunhou 'banalidade do mal' para descrever como indivíduos comuns passam a aceitar injustiças e violências como rotineiras quando deixam de exercer o pensamento crítico.",
+    affinityTags: ["corrupção", "impunidade", "moradia", "rua", "carcerário", "clima", "pcd", "inclusão", "idoso"],
+    coreThesis: "a naturalização cotidiana de violações de direitos e a perda do senso crítico coletivo diante do sofrimento alheio",
+    pitfall: "Não reduza a 'banalidade do mal' apenas a crimes extremos; mostre que se trata da ausência de reflexão crítica diante da injustiça cotidiana.",
+  },
+  {
+    keywords: ["paulo freire", "pedagogia do oprimido", "educacao libertadora", "educação libertadora"],
+    recognizedName: "Paulo Freire — Educação Crítica e Emancipadora",
+    category: "Educação / Filosofia",
+    contextSummary:
+      "O educador brasileiro Paulo Freire defendia uma educação problematizadora capaz de despertar consciência crítica e transformar a realidade social, opondo-se à mera memorização passiva ('educação bancária').",
+    affinityTags: ["leitura", "juventude", "educação", "inclusão", "influenciadores", "ia", "inteligência artificial", "clima", "alimentar", "idoso"],
+    coreThesis: "o papel da educação crítica como instrumento de emancipação cidadã para romper ciclos de alienação",
+    pitfall: "Vá além da frase 'a educação transforma o mundo'; cite o conceito de educação crítica/libertadora e ligue-o ao seu argumento.",
+  },
+  {
+    keywords: ["dimenstein", "cidadao de papel", "cidadão de papel"],
+    recognizedName: "Gilberto Dimenstein — Cidadão de Papel",
+    category: "Livro / Jornalismo",
+    contextSummary:
+      "Em 'O Cidadão de Papel', o jornalista brasileiro Gilberto Dimenstein denuncia a distância histórica no Brasil entre leis avançadas garantidas no texto e sua não efetivação para a população vulnerável.",
+    affinityTags: ["moradia", "pcd", "saúde", "mental", "mobilidade", "idoso", "previdência", "alimentar", "clima", "carcerário"],
+    coreThesis: "a lacuna entre direitos assegurados na legislação brasileira e sua real efetivação na vida cotidiana",
+    pitfall: "Como esse repertório é bastante conhecido, combine-o com uma lei específica ou dado concreto do tema para ganhar força na C2/C3.",
+  },
+  {
+    keywords: ["aristoteles", "aristóteles", "justa medida", "etica a nicomaco", "ética a nicômaco", "politica"],
+    recognizedName: "Aristóteles — Ética, Política e Justa Medida",
+    category: "Filosofia Clássica",
+    contextSummary:
+      "Para Aristóteles, a finalidade da política (polis) é promover o bem comum e a felicidade coletiva (eudaimonia), enquanto a virtude ética reside no equilíbrio ('justa medida') entre o excesso e a falta.",
+    affinityTags: ["apostas", "consumo", "obesidade", "alimentar", "corrupção", "política", "mobilidade", "clima", "ia", "inteligência artificial"],
+    coreThesis: "o desvio da função pública de promover o bem comum ou a perda do equilíbrio ético frente a excessos modernos",
+    pitfall: "Diga claramente se você está aplicando o conceito de 'bem comum' na Política ou o de 'justa medida' na Ética.",
+  },
+  {
+    keywords: ["kant", "immanuel kant", "imperativo categorico", "menoridade", "esclarecimento"],
+    recognizedName: "Immanuel Kant — Imperativo Categórico e Menoridade",
+    category: "Filosofia Moderna",
+    contextSummary:
+      "Kant definiu que o ser humano deve ser tratado sempre como um fim em si mesmo, nunca como mero meio/objeto, e associou a 'menoridade' à falta de autonomia crítica para pensar por si próprio.",
+    affinityTags: ["influenciadores", "apostas", "inteligência artificial", "dados", "consumo", "corrupção", "leitura", "pcd", "trabalho"],
+    coreThesis: "a instrumentalização do ser humano como mero consumidor/dado ou a permanência na menoridade crítica sem autonomia",
+    pitfall: "Explique em uma linha o que significa tratar o indivíduo como 'meio' ou permanecer na 'menoridade' dentro do seu tema.",
+  },
+  {
+    keywords: ["rawls", "john rawls", "veu da ignorancia", "véu da ignorância", "teoria da justica"],
+    recognizedName: "John Rawls — Uma Teoria da Justiça (Véu da Ignorância)",
+    category: "Filosofia Política",
+    contextSummary:
+      "O filósofo John Rawls propõe que uma sociedade justa deve garantir liberdades básicas iguais e assegurar que desigualdades sociais beneficiem prioritariamente os mais vulneráveis.",
+    affinityTags: ["moradia", "pcd", "mobilidade", "previdência", "idoso", "clima", "alimentar", "carcerário", "saúde"],
+    coreThesis: "a necessidade de justiça distributiva e equidade institucional para proteger os grupos mais vulneráveis",
+    pitfall: "Vincule o princípio da diferença/equidade à política pública específica que falta no tema.",
+  },
+  {
+    keywords: ["parasita", "bong joon-ho", "bong joon ho"],
+    recognizedName: "Filme 'Parasita' (Bong Joon-ho, 2019)",
+    category: "Cinema",
+    contextSummary:
+      "O longa sul-coreano retrata o abismo socioeconômico entre duas famílias — uma vivendo em um porão alagável na periferia e outra em uma mansão isolada — expondo como a arquitetura urbana e a desigualdade segregam os cidadãos.",
+    affinityTags: ["moradia", "clima", "eventos climáticos", "chuvas", "mobilidade", "trabalho", "consumo", "desigualdade"],
+    coreThesis: "a segregação socioespacial e a vulnerabilidade desigual diante de crises urbanas e climáticas",
+    pitfall: "Relacione uma cena concreta (como a enchente que destrói a casa do subsolo) ao argumento da redação.",
+  },
+  {
+    keywords: ["black mirror", "charlie brooker", "nosedive", "queda livre"],
+    recognizedName: "Série 'Black Mirror' (Charlie Brooker)",
+    category: "Séries / Cultura Pop",
+    contextSummary:
+      "A série antológica britânica projeta futuros próximos em que algoritmos, redes sociais e sistemas de pontuação digital moldam a autoestima, o consumo e até os direitos básicos dos indivíduos.",
+    affinityTags: ["inteligência artificial", "ia", "redes", "influenciadores", "ansiedade", "depressão", "consumo", "apostas"],
+    coreThesis: "os riscos da dependência algorítmica e da validação digital sem freios éticos ou regulatórios",
+    pitfall: "Cite um episódio específico (como 'Queda Livre' / 'Nosedive') para demonstrar domínio do repertório perante o corretor.",
+  },
+  {
+    keywords: ["1984", "george orwell", "grande irmao", "big brother", "duplipensar"],
+    recognizedName: "Livro '1984' (George Orwell)",
+    category: "Literatura",
+    contextSummary:
+      "O romance distópico retrata um regime que controla o pensamento, a linguagem e a informação da sociedade por meio de vigilância onipresente e manipulação midiática da verdade.",
+    affinityTags: ["inteligência artificial", "ia", "dados", "leitura", "corrupção", "influenciadores", "redes"],
+    coreThesis: "o controle informacional e a redução do senso crítico quando falta transparência e educação leitora",
+    pitfall: "Evite comparar o Brasil diretamente a uma ditadura totalitária; use o paralelo de vigilância de dados ou manipulação informacional.",
+  },
+  {
+    keywords: ["admiravel mundo novo", "admirável mundo novo", "huxley", "aldous huxley"],
+    recognizedName: "Livro 'Admirável Mundo Novo' (Aldous Huxley)",
+    category: "Literatura",
+    contextSummary:
+      "Na distopia de Huxley, a população é dominada não pela dor, mas pelo excesso de prazeres instantâneos, consumo e entretenimento anestesiante ('soma'), perdendo a capacidade de questionamento.",
+    affinityTags: ["apostas", "influenciadores", "consumo", "redes", "ansiedade", "leitura", "obesidade"],
+    coreThesis: "a anestesia crítica causada por estímulos imediatistas, consumo compulsivo e entretenimento viciante",
+    pitfall: "Conecte o conceito da droga 'soma' ou da hiperestimulação ao vício/compulsão contemporânea do tema.",
+  },
+  {
+    keywords: ["coringa", "joker", "todd phillips"],
+    recognizedName: "Filme 'Coringa' (Todd Phillips, 2019)",
+    category: "Cinema",
+    contextSummary:
+      "O filme acompanha Arthur Fleck, um homem em sofrimento psíquico que tem seu acompanhamento público de saúde mental cortado pelo Estado, retratando o colapso provocado pela negligência institucional.",
+    affinityTags: ["ansiedade", "depressão", "saúde", "mental", "moradia", "carcerário", "exclusão"],
+    coreThesis: "as consequências do desmonte de redes públicas de acolhimento psicossocial e do estigma contra o adoecimento mental",
+    pitfall: "Enfatize a crítica à falta de assistência estatal e ao estigma social, nunca romantizando violência.",
+  },
+  {
+    keywords: ["constituicao", "constituição", "1988", "carta magna", "art. 6", "artigo 6", "art. 196", "art. 225", "art. 205"],
+    recognizedName: "Constituição Federal de 1988",
+    category: "Legislação Brasileira",
+    contextSummary:
+      "A Carta Magna de 1988 assegura direitos fundamentais sociais como saúde (art. 196), educação (art. 205), moradia, alimentação, transporte e previdência (art. 6º) e meio ambiente equilibrado (art. 225).",
+    affinityTags: ["saúde", "moradia", "alimentar", "mobilidade", "idoso", "previdência", "clima", "carbono", "pcd", "carcerário", "leitura"],
+    coreThesis: "o descumprimento prático de garantias constitucionais fundamentais que deveriam ser asseguradas pelo Estado",
+    pitfall: "Cite o artigo exato correspondente ao tema (ex.: art. 6º para moradia/alimentação/transporte, art. 196 para saúde, art. 225 para meio ambiente) para fugir do uso clichê.",
+  },
+  {
+    keywords: ["chico buarque", "construcao", "construção"],
+    recognizedName: "Música 'Construção' (Chico Buarque, 1971)",
+    category: "Música Brasileira",
+    contextSummary:
+      "A canção retrata a rotina mecânica e desumanizada de um operário que morre no trabalho e tem sua morte tratada como mero transtorno no trânsito ('atrapalhou o tráfego'), criticando a invisibilidade do trabalhador.",
+    affinityTags: ["trabalho", "mobilidade", "moradia", "ansiedade", "pcd", "previdência", "idoso"],
+    coreThesis: "a desumanização do trabalhador e a indiferença social diante da precariedade urbana e laboral",
+    pitfall: "Cite um verso ou a narrativa da canção e explique a crítica à invisibilidade social.",
+  },
+  {
+    keywords: ["milton santos", "espaco do cidadao", "espaço do cidadão", "cidadanias mutiladas", "por uma outra globalizacao"],
+    recognizedName: "Milton Santos — Cidadanias Mutiladas e Espaço Urbano",
+    category: "Geografia / Sociologia Brasileira",
+    contextSummary:
+      "O geógrafo baiano Milton Santos mostrou como a cidade brasileira nega o direito pleno ao território aos mais pobres, criando 'cidadanias mutiladas' pela falta de transporte, moradia e infraestrutura.",
+    affinityTags: ["mobilidade", "moradia", "rua", "clima", "eventos climáticos", "desigualdade", "consumo", "alimentar"],
+    coreThesis: "a produção desigual do espaço urbano que restringe direitos básicos e produz 'cidadanias mutiladas'",
+    pitfall: "Relacione o conceito de 'cidadanias mutiladas' à barreira física/territorial concreta presente no tema.",
+  },
+  {
+    keywords: ["ailton krenak", "ideias para adiar o fim do mundo"],
+    recognizedName: "Ailton Krenak — Ideias para Adiar o Fim do Mundo",
+    category: "Pensamento Contemporâneo Brasileiro",
+    contextSummary:
+      "O líder indígena e ambientalista Ailton Krenak critica a desconexão da humanidade com a natureza e a lógica predatória de desenvolvimento que ameaça a própria sobrevivência coletiva.",
+    affinityTags: ["clima", "carbono", "eventos climáticos", "sustentabilidade", "consumo", "alimentar"],
+    coreThesis: "a ruptura ética entre sociedade e natureza promovida pelo modelo econômico predatório",
+    pitfall: "Conecte o pensamento de Krenak à urgência de transição ecológica e planejamento socioambiental.",
+  },
+  {
+    keywords: ["dilema das redes", "jeff orlowski"],
+    recognizedName: "Documentário 'O Dilema das Redes' (2020)",
+    category: "Documentário",
+    contextSummary:
+      "O documentário reúne ex-executivos de grandes plataformas digitais para explicar como algoritmos de recomendação maximizam tempo de tela e engajamento explorando vulnerabilidades psicológicas e polarização.",
+    affinityTags: ["inteligência artificial", "ia", "influenciadores", "consumo", "ansiedade", "depressão", "apostas", "leitura"],
+    coreThesis: "a arquitetura persuasiva dos algoritmos digitais que captura a atenção, estimula compulsões e demanda regulação",
+    pitfall: "Ligue o funcionamento algorítmico (captura de atenção/dados) à causa específica do problema debatido.",
+  },
+];
+
+function normalizeForMatch(str: string): string {
+  return str
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+export function analyzeCustomRepertoireLocally(
+  repertoireInput: string,
+  topic: string,
+  themeHint?: string,
+): CustomRepertoireAnalysis {
+  const cleanRep = repertoireInput.trim();
+  const cleanTopic = topic.trim() || "Desafios contemporâneos no Brasil";
+  const normRep = normalizeForMatch(cleanRep);
+  const normTopic = normalizeForMatch(`${cleanTopic} ${themeHint || ""}`);
+
+  const matched = KNOWN_REPERTOIRE_KB.find((entry) =>
+    entry.keywords.some((kw) => normRep.includes(normalizeForMatch(kw))),
+  );
+
+  if (matched) {
+    const tagHits = matched.affinityTags.filter((tag) =>
+      normTopic.includes(normalizeForMatch(tag)),
+    );
+    const hasDirectAffinity = tagHits.length >= 2;
+    const hasModerateAffinity = tagHits.length === 1;
+
+    const fitScore = hasDirectAffinity ? 92 : hasModerateAffinity ? 81 : 68;
+    const fitVerdict: CustomRepertoireAnalysis["fitVerdict"] = hasDirectAffinity
+      ? "Excelente encaixe"
+      : "Encaixe estratégico";
+
+    const fitExplanation = hasDirectAffinity
+      ? `Encaixe direto com "${cleanTopic}". O repertório dialoga naturalmente com eixos centrais do tema (${tagHits.slice(0, 3).join(", ")}), fortalecendo tanto a Competência 2 quanto o projeto de texto (C3).`
+      : hasModerateAffinity
+      ? `Bom encaixe estratégico em "${cleanTopic}" (conexão com "${tagHits[0]}"). Exige uma frase de mediação explicando claramente como ${matched.coreThesis} ajuda a explicar esse problema.`
+      : `Encaixe indireto/transversal com "${cleanTopic}". Ele pode funcionar muito bem para contextualizar ${matched.coreThesis}, desde que você faça uma ponte explícita com a realidade brasileira do recorte temático para evitar tangenciamento.`;
+
+    return {
+      recognizedName: matched.recognizedName,
+      category: matched.category,
+      contextSummary: matched.contextSummary,
+      fitVerdict,
+      fitScore,
+      fitExplanation,
+      whereToUse: hasDirectAffinity
+        ? "Ideal para o Desenvolvimento 1 (como fundamento da causa principal) ou na abertura da Introdução para problematizar o tema."
+        : "Mais seguro no Desenvolvimento 1 ou Desenvolvimento 2, logo após apresentar seu argumento principal.",
+      howToConnect: [
+        `1. Apresente a referência com precisão: contextualize ${matched.recognizedName} em 1 frase curta e objetiva.`,
+        `2. Faça a ponte com o tema ("Sob essa ótica..." / "De modo análogo..."): relacione ${matched.coreThesis} ao recorte "${cleanTopic}".`,
+        "3. Comprove o argumento: mostre uma consequência prática desse problema no cotidiano brasileiro atual (C3).",
+      ],
+      exampleParagraph: `Sob essa ótica, cabe retomar a reflexão de ${matched.recognizedName.split("—")[0]?.trim() || matched.recognizedName}, que evidencia ${matched.coreThesis}. Ao observar a realidade referente a "${cleanTopic}", percebe-se cenário semelhante, visto que a combinação entre falhas institucionais e naturalização social perpetua o impasse. Desse modo, a ausência de ações efetivas agrava a vulnerabilidade dos cidadãos diretamente afetados.`,
+      avoidPitfalls: matched.pitfall,
+    };
+  }
+
+  // Fallback inteligente para qualquer repertório digitado livremente pelo usuário
+  const guessedCategory = /\b(filme|cinema|anima[çc][ãa]o|longa|document[áa]rio)\b/i.test(cleanRep)
+    ? "Cinema / Audiovisual"
+    : /\b(s[ée]rie|netflix|temporada|epis[óo]dio)\b/i.test(cleanRep)
+    ? "Série"
+    : /\b(lei|decreto|constitui[çc][ãa]o|estatuto|artigo|art\.)\b/i.test(cleanRep)
+    ? "Legislação"
+    : /\b(m[úu]sica|can[çc][ãa]o|rap|mpb|album|álbum)\b/i.test(cleanRep)
+    ? "Música"
+    : /\b(livro|romance|obra|poema|conto)\b/i.test(cleanRep)
+    ? "Literatura"
+    : /\b(revolu[çc][ãa]o|guerra|ditadura|s[ée]culo|hist[óo]ria|per[íi]odo)\b/i.test(cleanRep)
+    ? "Fato Histórico"
+    : "Pensador / Conceito Sociocultural";
+
+  const topicWords = normTopic
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 5);
+  const overlap = topicWords.some((w) => normRep.includes(w));
+
+  return {
+    recognizedName: cleanRep,
+    category: guessedCategory,
+    contextSummary: `Repertório informado na área de ${guessedCategory}. Para ser legitimado pela banca do ENEM (Competência 2), deve trazer nome completo do autor, obra, legislação ou contexto histórico verificável — nunca de forma vaga.`,
+    fitVerdict: overlap ? "Excelente encaixe" : "Encaixe estratégico",
+    fitScore: overlap ? 85 : 74,
+    fitExplanation: overlap
+      ? `A referência "${cleanRep}" possui relação temática direta com "${cleanTopic}", permitindo articulação produtiva desde que você explique o conceito/enredo em uma frase antes de ligá-lo à sua tese.`
+      : `Você pode articular "${cleanRep}" com "${cleanTopic}" de forma estratégica, usando-a como analogia histórica, crítica social ou contraste entre o ideal e a realidade brasileira atual.`,
+    whereToUse:
+      "Recomendado no início da Introdução (contextualização) ou no meio do Desenvolvimento 1/2 (para comprovar a tese).",
+    howToConnect: [
+      `1. Legitimação (C2): apresente quem criou "${cleanRep}" (autor, diretor, período ou órgão oficial) e sua ideia central.`,
+      `2. Pertinência ao tema: use um conector explicativo ("Sob essa perspectiva", "De forma análoga") ligando a referência ao tema "${cleanTopic}".`,
+      "3. Produtividade (200 pts na C2): não encerre o parágrafo na citação — desenvolva por que isso comprova a causa ou consequência do problema.",
+    ],
+    exampleParagraph: `Nesse sentido, a referência a "${cleanRep}" oferece um paralelo esclarecedor para compreender o debate sobre "${cleanTopic}". Isso ocorre porque, assim como evidenciado nesse repertório, a manutenção de estruturas sociais excludentes e a fragilidade de políticas públicas contínuas dificultam a superação do problema no Brasil contemporâneo, exigindo postura crítica do Estado e da sociedade.`,
+    avoidPitfalls:
+      "Na Competência 2 do INEP, citar apenas o nome sem explicar a ideia ou sem ligá-la às palavras-chave do tema trava a nota em 120–160 pontos. Sempre explique o elo entre o repertório e o problema brasileiro.",
+  };
+}
+
+const RepertoireInputSchema = z.object({
+  repertoire: z.string().min(2),
+  topic: z.string().min(3),
+  themeHint: z.string().optional(),
+});
+
+export const analyzeCustomRepertoire = createServerFn({ method: "POST" })
+  .validator((input: unknown) => RepertoireInputSchema.parse(input))
+  .handler(async ({ data }) => {
+    const cleanRep = data.repertoire.trim();
+    const cleanTopic = data.topic.trim();
+    const apiKey =
+      process.env["GEMINI_API_KEY"] ||
+      process.env["GOOGLE_API_KEY"] ||
+      process.env["LOVABLE_API_KEY"];
+
+    if (apiKey && !apiKey.startsWith("AQ.")) {
+      try {
+        const google = createGoogleGenerativeAI({ apiKey });
+        const result = await generateObject({
+          model: google("gemini-2.5-flash"),
+          schema: CustomRepertoireAnalysisSchema,
+          prompt: `Você é um especialista sênior em Repertório Sociocultural para a redação do ENEM (Competências 2 e 3 do INEP).
+
+O estudante digitou o seguinte repertório específico que quer usar:
+REPERTÓRIO DO ALUNO: "${cleanRep}"
+TEMA DA REDAÇÃO: "${cleanTopic}"${data.themeHint ? `\nORIENTAÇÃO DO TEMA: ${data.themeHint}` : ""}
+
+Pesquise na sua base de conhecimento sobre esse filósofo, sociólogo, livro, filme, série, lei, música, dado ou fato histórico e responda em português claro e didático:
+1. 'recognizedName': nome completo e oficial da referência (ex.: "Zygmunt Bauman — Modernidade Líquida" ou "Filme 'Parasita' (Bong Joon-ho, 2019)"). Se houver erro de digitação leve do aluno, corrija gentilmente. Se for fictício ou impossível verificar, alerte claramente.
+2. 'category': categoria (ex.: "Filosofia", "Sociologia", "Cinema", "Literatura", "Legislação", "Fato Histórico", "Música", etc.).
+3. 'contextSummary': resumo fiel (2 a 3 frases) explicando a obra, teoria ou fato histórico real — sem inventar citações nem datas falsas.
+4. 'fitVerdict': avalie honestamente se encaixa no tema: "Excelente encaixe", "Encaixe estratégico" (precisa de ponte argumentativa) ou "Cuidado com tangenciamento" (não recomenda usar forçado).
+5. 'fitScore': nota de 0 a 100 de aderência ao tema.
+6. 'fitExplanation': explique objetivamente POR QUE encaixa (ou não) com "${cleanTopic}".
+7. 'whereToUse': onde funciona melhor na redação (Introdução, D1 ou D2) e por quê.
+8. 'howToConnect': lista de 3 passos práticos ensinando como dissertar e articular esse repertório para ganhar 200 pontos na C2/C3.
+9. 'exampleParagraph': escreva 1 parágrafo modelo completo (4 a 5 linhas) conectando esse repertório específico ao tema "${cleanTopic}", no padrão ENEM.
+10. 'avoidPitfalls': 1 alerta curto sobre o erro mais comum ao usar esse repertório (ou como evitar citação solta / "modelo enlatado").`,
+        });
+
+        if (result?.object) {
+          return CustomRepertoireAnalysisSchema.parse(result.object);
+        }
+      } catch (err: unknown) {
+        console.warn(
+          "[analyzeCustomRepertoire] Gemini indisponível, usando base local:",
+          err instanceof Error ? err.message : err,
+        );
+      }
+    }
+
+    return analyzeCustomRepertoireLocally(cleanRep, cleanTopic, data.themeHint);
   });

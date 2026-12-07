@@ -79,6 +79,7 @@ import {
   Code2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import {
@@ -94,7 +95,10 @@ import {
   evaluateCompetencyExercise,
   evaluateEssayHeuristically,
   evaluateCompetencyHeuristically,
+  analyzeCustomRepertoire,
+  analyzeCustomRepertoireLocally,
   type CompetencyExerciseResult,
+  type CustomRepertoireAnalysis,
   type WritingTelemetry,
 } from "@/lib/essay.functions";
 import constituicaoImage from "@/assets/repertorio-constituicao.jpg";
@@ -1682,6 +1686,40 @@ function Repertory({
   const themeMedia = getThemeMedia(currentTheme.day);
   const [selectedItem, setSelectedItem] = useState<typeof currentTheme.repertories[number] | null>(null);
   const [copied, setCopied] = useState(false);
+  const [customRepInput, setCustomRepInput] = useState("");
+  const [customTopicOverride, setCustomTopicOverride] = useState("");
+  const [analyzingRep, setAnalyzingRep] = useState(false);
+  const [repAnalysis, setRepAnalysis] = useState<CustomRepertoireAnalysis | null>(null);
+  const [copiedParagraph, setCopiedParagraph] = useState(false);
+
+  const handleAnalyzeCustomRep = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const query = customRepInput.trim();
+    if (query.length < 2) {
+      toast.error("Digite o nome de um filósofo, livro, filme, série, lei ou conceito.");
+      return;
+    }
+    const targetTopic = customTopicOverride.trim() || currentTheme.topic;
+    setAnalyzingRep(true);
+    try {
+      let res: CustomRepertoireAnalysis;
+      try {
+        res = await analyzeCustomRepertoire({
+          data: {
+            repertoire: query,
+            topic: targetTopic,
+            themeHint: currentTheme.hint,
+          },
+        });
+      } catch {
+        res = analyzeCustomRepertoireLocally(query, targetTopic, currentTheme.hint);
+      }
+      setRepAnalysis(res);
+      toast.success("Repertório analisado!");
+    } finally {
+      setAnalyzingRep(false);
+    }
+  };
 
   const filters = ["Todos", "Leis", "Livros", "Filmes", "Séries", "Documentários", "Fatos Históricos", "Citações", "Músicas", "Conceitos"];
 
@@ -1847,6 +1885,145 @@ function Repertory({
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Analisador e Pesquisador de Repertório Personalizado */}
+      <div className="mb-7 rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-primary">
+              <Search className="size-5" />
+            </span>
+            <div>
+              <h2 className="font-heading text-base font-bold text-foreground">
+                Testar e pesquisar um repertório seu
+              </h2>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Escreva qualquer filósofo, filme, livro, série, música ou lei. Nós analisamos se encaixa no tema e mostramos como dissertar.
+              </p>
+            </div>
+          </div>
+          <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+            Tema alvo: #{currentTheme.day}
+          </span>
+        </div>
+
+        <form onSubmit={handleAnalyzeCustomRep} className="grid gap-3 md:grid-cols-[1.3fr_1fr_auto]">
+          <Input
+            value={customRepInput}
+            onChange={(e) => setCustomRepInput(e.target.value)}
+            placeholder="Ex: Zygmunt Bauman, Filme Parasita, Foucault, Música Construção..."
+            className="h-11 rounded-xl bg-background"
+          />
+          <Input
+            value={customTopicOverride}
+            onChange={(e) => setCustomTopicOverride(e.target.value)}
+            placeholder={`Tema (padrão: ${currentTheme.topic.slice(0, 34)}...)`}
+            className="h-11 rounded-xl bg-background"
+          />
+          <Button type="submit" disabled={analyzingRep} className="h-11 rounded-xl px-5 font-semibold gap-2">
+            <Sparkles className="size-4" />
+            {analyzingRep ? "Pesquisando..." : "Analisar repertório"}
+          </Button>
+        </form>
+
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span className="text-muted-foreground font-medium mr-1">Sugestões rápidas:</span>
+          {["Byung-Chul Han", "Filme Parasita", "Michel Foucault", "Black Mirror", "Milton Santos"].map((ex) => (
+            <button
+              key={ex}
+              type="button"
+              onClick={() => setCustomRepInput(ex)}
+              className="btn-tactile rounded-full border border-border bg-background px-2.5 py-0.5 font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground cursor-pointer"
+            >
+              {ex}
+            </button>
+          ))}
+        </div>
+
+        {repAnalysis && (
+          <div className="animate-tab-in rounded-2xl border border-border/90 bg-secondary/25 p-5 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 pb-3.5">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  {repAnalysis.category}
+                </span>
+                <h3 className="font-heading text-lg font-extrabold text-foreground mt-0.5">
+                  {repAnalysis.recognizedName}
+                </h3>
+                <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-foreground/85 max-w-3xl">
+                  {repAnalysis.contextSummary}
+                </p>
+              </div>
+              <div className="flex flex-col items-end gap-1 shrink-0">
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-bold ${
+                    repAnalysis.fitVerdict === "Excelente encaixe"
+                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                      : repAnalysis.fitVerdict === "Encaixe estratégico"
+                      ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                      : "bg-destructive/15 text-destructive"
+                  }`}
+                >
+                  {repAnalysis.fitVerdict} · {repAnalysis.fitScore}%
+                </span>
+              </div>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-xl border border-border bg-card p-4 space-y-2">
+                <p className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                  <Target className="size-3.5 text-primary" />
+                  Por que encaixa com o tema
+                </p>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {repAnalysis.fitExplanation}
+                </p>
+                <p className="text-[11px] font-semibold text-primary pt-1">
+                  Onde usar: <span className="font-normal text-foreground">{repAnalysis.whereToUse}</span>
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-border bg-card p-4 space-y-2">
+                <p className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                  <Lightbulb className="size-3.5 text-amber-500" />
+                  Como dissertar passo a passo
+                </p>
+                <ul className="space-y-1.5 text-xs leading-relaxed text-muted-foreground">
+                  {repAnalysis.howToConnect.map((step, i) => (
+                    <li key={i}>{step}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-primary/20 bg-card p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-foreground">
+                  Exemplo de como aplicar na redação
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(repAnalysis.exampleParagraph);
+                    setCopiedParagraph(true);
+                    setTimeout(() => setCopiedParagraph(false), 2000);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-secondary cursor-pointer"
+                >
+                  {copiedParagraph ? <Check className="size-3 text-emerald-500" /> : <Copy className="size-3" />}
+                  {copiedParagraph ? "Copiado!" : "Copiar parágrafo"}
+                </button>
+              </div>
+              <p className="text-xs sm:text-sm italic leading-relaxed text-foreground/90">
+                “{repAnalysis.exampleParagraph}”
+              </p>
+              <p className="pt-1 text-[11px] text-amber-700 dark:text-amber-400">
+                <strong>Cuidado:</strong> {repAnalysis.avoidPitfalls}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Filtros de Categorias com Contadores */}
@@ -2566,6 +2743,106 @@ function HighlightedText({
   return <div className="whitespace-pre-wrap leading-7">{nodes}</div>;
 }
 
+function ForensicAuditDetails({ ai }: { ai: NonNullable<Correction["aiDetection"]> }) {
+  const axes = [
+    { label: "Previsibilidade Lexical (LLM)", val: ai.axisScores.lexicalPredictability },
+    { label: "Repertório / Modelos Prontos", val: ai.axisScores.repertoireAuthenticity },
+    { label: "Superficialidade Polida", val: ai.axisScores.argumentativeDepth },
+    { label: "Proposta Genérica (C5)", val: ai.axisScores.interventionSpecificity },
+    { label: "Rastreio de Humanizador", val: ai.axisScores.humanizerTrace },
+  ];
+
+  return (
+    <div className="space-y-4">
+      {/* Veredito Geral em números */}
+      <div className="grid gap-2.5 sm:grid-cols-3">
+        <div className="rounded-xl border border-border bg-card p-3">
+          <span className="text-[11px] font-medium text-muted-foreground">Probabilidade de IA</span>
+          <p className="font-heading text-xl font-extrabold tabular-nums text-foreground mt-0.5">
+            {ai.aiProbability}%
+          </p>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-3">
+          <span className="text-[11px] font-medium text-muted-foreground">Modelo Pronto / Plágio</span>
+          <p className="font-heading text-xl font-extrabold tabular-nums text-foreground mt-0.5">
+            {ai.templateProbability}%
+          </p>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-3">
+          <span className="text-[11px] font-medium text-muted-foreground">Classificação Forense</span>
+          <p className="text-xs font-bold text-primary mt-1.5">{ai.classification}</p>
+        </div>
+      </div>
+
+      {/* Pontuação por Eixo (0 a 10) */}
+      <div className="rounded-xl border border-border bg-card p-4 space-y-2.5">
+        <p className="text-xs font-bold text-foreground">Critérios de Auditoria (0 a 10 por eixo)</p>
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {axes.map((ax) => (
+            <div key={ax.label} className="space-y-1">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-muted-foreground font-medium">{ax.label}</span>
+                <span className="font-bold tabular-nums text-foreground">{ax.val}/10</span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
+                <div
+                  className={`h-full rounded-full ${
+                    ax.val >= 7 ? "bg-destructive" : ax.val >= 4 ? "bg-amber-500" : "bg-emerald-500"
+                  }`}
+                  style={{ width: `${Math.min(100, ax.val * 10)}%` }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Análise Técnica */}
+      <div className="rounded-xl border border-border bg-card p-4 space-y-2 text-xs">
+        <p className="font-bold text-foreground">Análise Técnica por Eixo</p>
+        <p className="text-muted-foreground leading-relaxed">
+          <strong className="text-foreground">Ritmo e Variabilidade (Burstiness):</strong> {ai.technicalAnalysis.burstiness}
+        </p>
+        <p className="text-muted-foreground leading-relaxed">
+          <strong className="text-foreground">Padrões Lexicais de LLM:</strong> {ai.technicalAnalysis.lexicalPatterns}
+        </p>
+        <p className="text-muted-foreground leading-relaxed">
+          <strong className="text-foreground">Autenticidade do Repertório:</strong> {ai.technicalAnalysis.repertoireAuthenticity}
+        </p>
+      </div>
+
+      {/* Evidências Encontradas */}
+      {ai.evidences.length > 0 && (
+        <div className="rounded-xl border border-border bg-card p-4 space-y-2.5">
+          <p className="text-xs font-bold text-foreground">Evidências Encontradas (Trechos Exatos)</p>
+          <div className="space-y-2">
+            {ai.evidences.map((ev, i) => (
+              <div key={i} className="rounded-lg border border-border/75 bg-secondary/30 p-3 text-xs space-y-1">
+                <p className="italic text-foreground font-medium">“{ev.excerpt}”</p>
+                <p className="text-muted-foreground leading-relaxed">{ev.explanation}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Perguntas de Verificação (Prova Oral) */}
+      {ai.verificationQuestions.length > 0 && (
+        <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-2">
+          <p className="text-xs font-bold text-foreground">Perguntas de Verificação (Prova Oral / Auditoria)</p>
+          <ul className="space-y-1.5 text-xs text-muted-foreground leading-relaxed">
+            {ai.verificationQuestions.map((q, i) => (
+              <li key={i}>
+                <strong className="text-foreground">{i + 1}.</strong> {q}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Feedback({
   result,
   text,
@@ -2667,14 +2944,25 @@ function Feedback({
                 </div>
               </div>
 
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+                <span className="text-xs font-semibold text-muted-foreground">
+                  Classificação: <strong className="text-foreground">{ai.classification}</strong>
+                </span>
+                <span className="text-xs font-semibold text-muted-foreground tabular-nums">
+                  Modelo Pronto / Plágio: <strong className="text-foreground">{ai.templateProbability}%</strong>
+                </span>
+              </div>
+
               {/* Aviso claro de não contabilização */}
-              <div className="mt-5 rounded-xl border border-border bg-card px-4 py-3 text-xs text-muted-foreground flex items-center gap-2.5">
+              <div className="mt-4 rounded-xl border border-border bg-card px-4 py-3 text-xs text-muted-foreground flex items-center gap-2.5">
                 <AlertCircle className="size-4 shrink-0 text-destructive" />
                 <span>
                   Esta tentativa <strong className="text-foreground">não foi salva no seu histórico</strong> e não alterou sua média nem sua sequência de estudos.
                 </span>
               </div>
             </div>
+
+            <ForensicAuditDetails ai={ai} />
 
             {/* Sinais detectados */}
             {ai.signals.length > 0 && (
@@ -2859,29 +3147,27 @@ function Feedback({
                         : "bg-emerald-500/20 text-emerald-800 dark:text-emerald-300"
                     }`}
                   >
-                    {ai.aiProbability}% indícios de IA
+                    {ai.classification} · {ai.aiProbability}% IA · {ai.templateProbability}% Modelo
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs text-muted-foreground">{ai.summary}</p>
               </div>
             </div>
 
-            {(ai.signals.length > 0 || ai.telemetrySummary) && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowAiDetails((v) => !v)}
-                className="rounded-lg text-xs font-semibold shrink-0"
-              >
-                {showAiDetails ? "Ocultar análise" : "Ver análise de autoria"}
-                <ChevronDown className={`ml-1 size-3.5 transition-transform ${showAiDetails ? "rotate-180" : ""}`} />
-              </Button>
-            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowAiDetails((v) => !v)}
+              className="rounded-lg text-xs font-semibold shrink-0"
+            >
+              {showAiDetails ? "Ocultar auditoria" : "Ver auditoria forense"}
+              <ChevronDown className={`ml-1 size-3.5 transition-transform ${showAiDetails ? "rotate-180" : ""}`} />
+            </Button>
           </div>
 
-          {showAiDetails && (ai.signals.length > 0 || ai.telemetrySummary) && (
-            <div className="mt-4 pt-4 border-t border-border/60 space-y-3">
+          {showAiDetails && (
+            <div className="mt-4 pt-4 border-t border-border/60 space-y-4">
               {ai.telemetrySummary && (
                 <div className="flex flex-wrap gap-2 text-xs">
                   <span className="rounded-lg bg-card border border-border px-2.5 py-1 text-muted-foreground tabular-nums">
@@ -2895,6 +3181,8 @@ function Feedback({
                   </span>
                 </div>
               )}
+
+              <ForensicAuditDetails ai={ai} />
 
               {ai.signals.length > 0 && (
                 <ul className="space-y-1.5 text-xs text-foreground/85">
