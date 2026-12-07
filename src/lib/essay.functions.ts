@@ -1863,30 +1863,38 @@ export function evaluateEssayHeuristically(
 
 // ─── SERVER FUNCTION ──────────────────────────────────────────────────────────
 
-export const correctEssay = createServerFn({ method: "POST" })
-  .validator((input: unknown) => EssayInput.parse(input))
-  .handler(async ({ data }) => {
-    const trimmed = data.essay.trim();
-    const paragraphs = extractParagraphs(trimmed);
-    const textMetrics = computeTextMetrics(trimmed, paragraphs, data.topic, data.themeHint);
-    const localAiReport = analyzeAiAuthorship(trimmed, data.telemetry);
+function getServerGeminiApiKey(): string | undefined {
+  const key =
+    process.env["GEMINI_API_KEY"] ||
+    process.env["GOOGLE_API_KEY"] ||
+    process.env["LOVABLE_API_KEY"];
+  if (!key || key.startsWith("AQ.")) return undefined;
+  return key;
+}
 
-    // Guardrail imediato: se o texto for gibberish ou < 7 linhas, não desperdiça chamada de LLM
-    const immediateZero = checkEliminatoryQuality(trimmed, textMetrics.wordCount);
-    if (immediateZero) {
-      return evaluateEssayHeuristically(trimmed, {
-        ...(data.topic ? { topic: data.topic } : {}),
-        ...(data.themeHint ? { themeHint: data.themeHint } : {}),
-        ...(data.course ? { course: data.course } : {}),
-        ...(data.college ? { college: data.college } : {}),
-        ...(data.targetScore ? { targetScore: data.targetScore } : {}),
-        ...(data.telemetry ? { telemetry: data.telemetry } : {}),
-      });
-    }
+async function runCorrectionPipeline(data: z.infer<typeof EssayInput>) {
+  const trimmed = data.essay.trim();
+  const paragraphs = extractParagraphs(trimmed);
+  const textMetrics = computeTextMetrics(trimmed, paragraphs, data.topic, data.themeHint);
+  const localAiReport = analyzeAiAuthorship(trimmed, data.telemetry);
 
-    const apiKey = process.env["GEMINI_API_KEY"] || process.env["GOOGLE_API_KEY"] || process.env["LOVABLE_API_KEY"];
+  // Guardrail imediato: se o texto for gibberish ou < 7 linhas, não desperdiça chamada de LLM
+  const immediateZero = checkEliminatoryQuality(trimmed, textMetrics.wordCount);
+  if (immediateZero) {
+    return evaluateEssayHeuristically(trimmed, {
+      ...(data.topic ? { topic: data.topic } : {}),
+      ...(data.themeHint ? { themeHint: data.themeHint } : {}),
+      ...(data.course ? { course: data.course } : {}),
+      ...(data.college ? { college: data.college } : {}),
+      ...(data.targetScore ? { targetScore: data.targetScore } : {}),
+      ...(data.telemetry ? { telemetry: data.telemetry } : {}),
+      ...(data.bypassAiBlock ? { bypassAiBlock: data.bypassAiBlock } : {}),
+    });
+  }
 
-    if (apiKey && !apiKey.startsWith("AQ.")) {
+  const apiKey = getServerGeminiApiKey();
+
+  if (apiKey) {
       try {
         const google = createGoogleGenerativeAI({ apiKey });
 
@@ -2006,6 +2014,221 @@ ${trimmed}`,
       ...(data.targetScore ? { targetScore: data.targetScore } : {}),
       ...(data.telemetry ? { telemetry: data.telemetry } : {}),
       ...(data.bypassAiBlock ? { bypassAiBlock: data.bypassAiBlock } : {}),
+    });
+}
+
+export const correctEssay = createServerFn({ method: "POST" })
+  .validator((input: unknown) => EssayInput.parse(input))
+  .handler(async ({ data }) => runCorrectionPipeline(data));
+
+// ──────────────────────────────────────────────────────────────────────────────
+// OCR / TRANSCRIÇÃO E ANÁLISE DE REDAÇÃO MANUSCRITA POR FOTO
+// ──────────────────────────────────────────────────────────────────────────────
+
+const DEFAULT_PHOTO_VERIFY_WARNING =
+  "Verifique se há algum erro na escrita (ortografia, acentuação, pontuação ou palavras lidas de forma diferente da sua letra) antes de finalizar a análise.";
+
+const PhotoInputSchema = z.object({
+  imageDataUrl: z.string().min(20, "Envie uma foto válida da redação."),
+  topic: z.string().optional(),
+  themeHint: z.string().optional(),
+});
+
+const GeminiPhotoOcrSchema = z.object({
+  transcribedText: z.string(),
+  uncertainWords: z.array(z.string()),
+  confidence: z.enum(["alta", "media", "baixa"]),
+  hasLegibleText: z.boolean(),
+});
+
+const PhotoTranscriptionResultSchema = z.object({
+  success: z.boolean(),
+  mode: z.enum(["gemini", "unavailable", "no_text"]),
+  transcribedText: z.string(),
+  uncertainWords: z.array(z.string()),
+  confidence: z.enum(["alta", "media", "baixa"]),
+  detectedParagraphs: z.number(),
+  warningMessage: z.string(),
+  error: z.string().optional(),
+});
+
+export type PhotoTranscriptionResult = z.infer<typeof PhotoTranscriptionResultSchema>;
+
+function parseImageDataUrl(dataUrl: string): { base64: string; mediaType: string } | null {
+  const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/s.exec(dataUrl.trim());
+  if (!match || !match[1] || !match[2]) return null;
+  const rawType = match[1].toLowerCase();
+  return {
+    mediaType: rawType === "image/jpg" ? "image/jpeg" : rawType,
+    base64: match[2],
+  };
+}
+
+async function transcribePhotoInternal(
+  data: z.infer<typeof PhotoInputSchema>,
+): Promise<PhotoTranscriptionResult> {
+  const parsed = parseImageDataUrl(data.imageDataUrl);
+  if (!parsed) {
+    return PhotoTranscriptionResultSchema.parse({
+      success: false,
+      mode: "no_text",
+      transcribedText: "",
+      uncertainWords: [],
+      confidence: "baixa",
+      detectedParagraphs: 0,
+      warningMessage: DEFAULT_PHOTO_VERIFY_WARNING,
+      error: "Formato de imagem inválido. Envie uma foto PNG, JPEG ou WEBP.",
+    });
+  }
+
+  const apiKey = getServerGeminiApiKey();
+  if (!apiKey) {
+    return PhotoTranscriptionResultSchema.parse({
+      success: false,
+      mode: "unavailable",
+      transcribedText: "",
+      uncertainWords: [],
+      confidence: "baixa",
+      detectedParagraphs: 0,
+      warningMessage: DEFAULT_PHOTO_VERIFY_WARNING,
+      error:
+        "Leitura automática por visão de IA indisponível neste servidor (configure GEMINI_API_KEY para transcrever fotos automaticamente). Você pode digitar o texto ao lado olhando para a foto e verificar se há algum erro na escrita.",
+    });
+  }
+
+  try {
+    const google = createGoogleGenerativeAI({ apiKey });
+    const result = await generateObject({
+      model: google("gemini-2.5-flash"),
+      schema: GeminiPhotoOcrSchema,
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: `Você é um especialista em leitura e transcrição fiel (OCR) de redações manuscritas do ENEM em língua portuguesa.
+Leia atentamente a foto da folha e transcreva TODO o texto manuscrito.
+${data.topic ? `TEMA PROPOSTO (apenas contexto): "${data.topic}"` : ""}
+
+REGRAS OBRIGATÓRIAS:
+1. Transcreva fielmente palavra por palavra, preservando a divisão em parágrafos (separe cada parágrafo com duas quebras de linha: \\n\\n).
+2. NÃO corrija erros de ortografia, acentuação, crase, concordância ou pontuação escritos pelo aluno — mantenha exatamente o que está na folha para que o usuário possa verificar erros de escrita e a banca avalie corretamente a Competência 1.
+3. Ignore números de linhas na margem (01, 02...), cabeçalhos impressos, margens ou palavras rasuradas/riscadas.
+4. Se alguma palavra manuscrita estiver borrada, ilegível ou ambígua, registre a melhor leitura pelo contexto e liste a palavra ou trecho em 'uncertainWords'.
+5. Se não houver redação/texto legível na foto, marque 'hasLegibleText: false' e deixe 'transcribedText' vazio.`,
+            },
+            {
+              type: "image",
+              image: parsed.base64,
+              mediaType: parsed.mediaType,
+            },
+          ],
+        },
+      ],
+    });
+
+    const obj = result?.object;
+    const cleanText = obj?.transcribedText?.trim() || "";
+
+    if (!obj?.hasLegibleText || cleanText.length < 15) {
+      return PhotoTranscriptionResultSchema.parse({
+        success: false,
+        mode: "no_text",
+        transcribedText: cleanText,
+        uncertainWords: obj?.uncertainWords || [],
+        confidence: "baixa",
+        detectedParagraphs: extractParagraphs(cleanText).length,
+        warningMessage: DEFAULT_PHOTO_VERIFY_WARNING,
+        error:
+          "Não foi possível identificar texto manuscrito legível nessa foto. Tente tirar outra foto em local bem iluminado, sem sombras, ou revise manualmente abaixo.",
+      });
+    }
+
+    const paragraphs = extractParagraphs(cleanText);
+    return PhotoTranscriptionResultSchema.parse({
+      success: true,
+      mode: "gemini",
+      transcribedText: cleanText,
+      uncertainWords: (obj.uncertainWords || []).filter(Boolean).slice(0, 12),
+      confidence: obj.confidence,
+      detectedParagraphs: paragraphs.length,
+      warningMessage: DEFAULT_PHOTO_VERIFY_WARNING,
+    });
+  } catch (err: unknown) {
+    console.warn(
+      "[transcribePhotoInternal] Falha ao transcrever foto:",
+      err instanceof Error ? err.message : err,
+    );
+    return PhotoTranscriptionResultSchema.parse({
+      success: false,
+      mode: "unavailable",
+      transcribedText: "",
+      uncertainWords: [],
+      confidence: "baixa",
+      detectedParagraphs: 0,
+      warningMessage: DEFAULT_PHOTO_VERIFY_WARNING,
+      error:
+        "Não foi possível conectar à IA de leitura de imagem agora. Você ainda pode digitar sua redação ao lado conferindo a foto e verificar se há erros na escrita.",
+    });
+  }
+}
+
+export const transcribeHandwrittenEssay = createServerFn({ method: "POST" })
+  .validator((input: unknown) => PhotoInputSchema.parse(input))
+  .handler(async ({ data }) => transcribePhotoInternal(data));
+
+const AnalyzePhotoInputSchema = PhotoInputSchema.extend({
+  targetScore: z.string().optional(),
+  college: z.string().optional(),
+  course: z.string().optional(),
+  bypassAiBlock: z.boolean().optional(),
+});
+
+const AnalyzePhotoResultSchema = z.object({
+  transcription: PhotoTranscriptionResultSchema,
+  correction: CorrectionSchema.optional(),
+});
+
+export type AnalyzePhotoResult = z.infer<typeof AnalyzePhotoResultSchema>;
+
+export const analyzeHandwrittenEssay = createServerFn({ method: "POST" })
+  .validator((input: unknown) => AnalyzePhotoInputSchema.parse(input))
+  .handler(async ({ data }) => {
+    const transcription = await transcribePhotoInternal({
+      imageDataUrl: data.imageDataUrl,
+      ...(data.topic ? { topic: data.topic } : {}),
+      ...(data.themeHint ? { themeHint: data.themeHint } : {}),
+    });
+
+    if (!transcription.success || transcription.transcribedText.trim().length < 30) {
+      return AnalyzePhotoResultSchema.parse({ transcription });
+    }
+
+    const now = Date.now();
+    const correction = await runCorrectionPipeline({
+      essay: transcription.transcribedText.trim(),
+      ...(data.topic ? { topic: data.topic } : {}),
+      ...(data.themeHint ? { themeHint: data.themeHint } : {}),
+      ...(data.targetScore ? { targetScore: data.targetScore } : {}),
+      ...(data.college ? { college: data.college } : {}),
+      ...(data.course ? { course: data.course } : {}),
+      ...(data.bypassAiBlock ? { bypassAiBlock: data.bypassAiBlock } : {}),
+      telemetry: {
+        pasteAttempts: 0,
+        pastedChars: 0,
+        largeInsertChars: 0,
+        typedChars: transcription.transcribedText.trim().length,
+        backspaces: 0,
+        tabSwitches: 0,
+        startedAt: now,
+        submittedAt: now,
+      },
+    });
+
+    return AnalyzePhotoResultSchema.parse({
+      transcription,
+      correction,
     });
   });
 
@@ -2363,12 +2586,9 @@ export const analyzeCustomRepertoire = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const cleanRep = data.repertoire.trim();
     const cleanTopic = data.topic.trim();
-    const apiKey =
-      process.env["GEMINI_API_KEY"] ||
-      process.env["GOOGLE_API_KEY"] ||
-      process.env["LOVABLE_API_KEY"];
+    const apiKey = getServerGeminiApiKey();
 
-    if (apiKey && !apiKey.startsWith("AQ.")) {
+    if (apiKey) {
       try {
         const google = createGoogleGenerativeAI({ apiKey });
         const result = await generateObject({

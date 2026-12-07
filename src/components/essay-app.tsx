@@ -21,6 +21,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   Award,
   Bell,
@@ -36,13 +37,17 @@ import {
   ImagePlus,
   LayoutDashboard,
   Lightbulb,
+  Loader2,
   LogOut,
   Menu,
   PenLine,
   Play,
   Quote,
+  RefreshCw,
+  ScanText,
   Sparkles,
   Target,
+  Trash2,
   TrendingUp,
   UploadCloud,
   Users,
@@ -97,8 +102,11 @@ import {
   evaluateCompetencyHeuristically,
   analyzeCustomRepertoire,
   analyzeCustomRepertoireLocally,
+  transcribeHandwrittenEssay,
+  analyzeHandwrittenEssay,
   type CompetencyExerciseResult,
   type CustomRepertoireAnalysis,
+  type PhotoTranscriptionResult,
   type WritingTelemetry,
 } from "@/lib/essay.functions";
 import constituicaoImage from "@/assets/repertorio-constituicao.jpg";
@@ -343,6 +351,10 @@ export function EssayApp() {
   const [labTab, setLabTab] = useState<"digital" | "photo">("digital");
   const [text, setText] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
+  const [photoTranscription, setPhotoTranscription] = useState<PhotoTranscriptionResult | null>(null);
+  const [transcribingPhoto, setTranscribingPhoto] = useState(false);
+  const [analyzingPhoto, setAnalyzingPhoto] = useState(false);
+  const [submittedFromPhoto, setSubmittedFromPhoto] = useState(false);
   const [result, setResult] = useState<Correction | null>(null);
   const [correcting, setCorrecting] = useState(false);
   const [error, setError] = useState("");
@@ -428,6 +440,8 @@ export function EssayApp() {
   const [selectedDay, setSelectedDay] = useState(getTodayThemeIndex()); // dia atual dinâmico
   const fileRef = useRef<HTMLInputElement>(null);
   const runCorrection = useServerFn(correctEssay);
+  const runPhotoTranscribe = useServerFn(transcribeHandwrittenEssay);
+  const runPhotoAnalyze = useServerFn(analyzeHandwrittenEssay);
   const { user, signOut, isLoading } = useAuth();
   const { devMode, devBypassPaste, devBypassAiBlock } = useTheme();
   const devToolsActive = isDeveloperAccount(user) && devMode;
@@ -499,8 +513,174 @@ export function EssayApp() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  async function handleCorrection() {
-    const trimmed = text.trim();
+  function applyTranscribedTextToLab(nextText: string) {
+    setText(nextText);
+    telemetryRef.current = {
+      ...telemetryRef.current,
+      startedAt: telemetryRef.current.startedAt ?? Date.now(),
+      pasteAttempts: 0,
+      pastedChars: 0,
+      largeInsertChars: 0,
+      typedChars: nextText.length,
+    };
+  }
+
+  function handleClearPhoto() {
+    setPreview(null);
+    setPhotoTranscription(null);
+    setSubmittedFromPhoto(false);
+    setError("");
+  }
+
+  async function handlePhotoTranscribe() {
+    if (!preview) {
+      toast.error("Tire ou escolha uma foto da folha antes de transcrever.");
+      return;
+    }
+    setTranscribingPhoto(true);
+    setError("");
+    const currentThemeItem = dailyThemes[selectedDay];
+    try {
+      let ocrResult: PhotoTranscriptionResult;
+      try {
+        ocrResult = await runPhotoTranscribe({
+          data: {
+            imageDataUrl: preview,
+            ...(currentThemeItem?.topic ? { topic: currentThemeItem.topic } : {}),
+            ...(currentThemeItem?.hint ? { themeHint: currentThemeItem.hint } : {}),
+          },
+        });
+      } catch (err) {
+        console.warn("[handlePhotoTranscribe] Erro na chamada de transcrição:", err);
+        ocrResult = {
+          success: false,
+          mode: "unavailable",
+          transcribedText: "",
+          uncertainWords: [],
+          confidence: "baixa",
+          detectedParagraphs: 0,
+          warningMessage:
+            "Verifique se há algum erro na escrita (ortografia, acentuação, pontuação ou palavras lidas de forma diferente da sua letra) antes de finalizar a análise.",
+          error:
+            "Não foi possível conectar ao serviço de leitura de imagem agora. Você ainda pode digitar seu texto ao lado olhando para a foto e verificar se há erros na escrita.",
+        };
+      }
+
+      setPhotoTranscription(ocrResult);
+      if (ocrResult.success && ocrResult.transcribedText) {
+        applyTranscribedTextToLab(ocrResult.transcribedText);
+        toast.success("Texto transcrito pela IA!", {
+          description: "Verifique se há algum erro na escrita antes de enviar para correção.",
+        });
+      } else {
+        toast.warning(
+          ocrResult.mode === "no_text"
+            ? "Não foi possível ler texto na foto"
+            : "Transcrição automática indisponível",
+          {
+            description: ocrResult.error || ocrResult.warningMessage,
+          },
+        );
+      }
+    } finally {
+      setTranscribingPhoto(false);
+    }
+  }
+
+  async function handlePhotoAnalyzeDirect() {
+    if (!preview) {
+      toast.error("Tire ou escolha uma foto da folha antes de analisar.");
+      return;
+    }
+    setAnalyzingPhoto(true);
+    setCorrecting(true);
+    setError("");
+    const currentThemeItem = dailyThemes[selectedDay];
+    try {
+      const response = await runPhotoAnalyze({
+        data: {
+          imageDataUrl: preview,
+          ...(bypassAiBlockInLab ? { bypassAiBlock: true } : {}),
+          ...(currentThemeItem?.topic ? { topic: currentThemeItem.topic } : {}),
+          ...(currentThemeItem?.hint ? { themeHint: currentThemeItem.hint } : {}),
+          ...(preferences?.targetScore ? { targetScore: preferences.targetScore } : {}),
+          ...(preferences?.college ? { college: preferences.college } : {}),
+          ...(preferences?.course ? { course: preferences.course } : {}),
+        },
+      });
+
+      setPhotoTranscription(response.transcription);
+      if (response.transcription.transcribedText) {
+        applyTranscribedTextToLab(response.transcription.transcribedText);
+      }
+
+      if (!response.correction) {
+        toast.warning("Revise o texto antes de analisar", {
+          description:
+            response.transcription.error ||
+            "Não foi possível concluir a leitura automática da foto. Confira ou digite o texto ao lado.",
+        });
+        return;
+      }
+
+      let correction = response.correction;
+      if (bypassAiBlockInLab && correction.aiDetection?.blocked) {
+        correction = {
+          ...correction,
+          aiDetection: {
+            ...correction.aiDetection,
+            blocked: false,
+            verdict: "humano",
+          },
+        };
+      }
+
+      setSubmittedFromPhoto(true);
+      setResult(correction);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
+      if (correction.aiDetection?.blocked && !bypassAiBlockInLab) {
+        toast.error("Redação zerada (Nota 0) pelo detector de IA", {
+          description:
+            "Foram detectados mais de 50% de indícios de texto gerado por IA ou cópia. A nota foi zerada.",
+        });
+        return;
+      }
+
+      toast.success("Redação da foto analisada!", {
+        description:
+          "Verifique na tela de resultado se há algum erro na escrita ou na leitura da foto.",
+      });
+
+      if (currentThemeItem) {
+        await saveEssay({
+          theme_day: currentThemeItem.day,
+          theme_topic: currentThemeItem.topic,
+          essay_text: response.transcription.transcribedText,
+          score: correction.score,
+          competencies: correction.competencies,
+          strengths: correction.strengths,
+          improvements: correction.improvements,
+          annotations: correction.annotations,
+        });
+        await refreshNotifications();
+      }
+    } catch (caught) {
+      const msg =
+        caught instanceof Error
+          ? caught.message
+          : "Não foi possível analisar a foto agora. Tente transcrever ou enviar novamente.";
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setAnalyzingPhoto(false);
+      setCorrecting(false);
+    }
+  }
+
+  async function handleCorrection(overrideText?: string, options?: { fromPhoto?: boolean }) {
+    const isFromPhoto = Boolean(options?.fromPhoto);
+    const trimmed = (overrideText !== undefined ? overrideText : text).trim();
     if (trimmed.length < 30) {
       const msg = "Escreva pelo menos algumas frases (mínimo de 30 caracteres) antes de solicitar a correção.";
       setError(msg);
@@ -509,10 +689,22 @@ export function EssayApp() {
     }
     setCorrecting(true);
     setError("");
-    const telemetrySnapshot: WritingTelemetry = {
-      ...telemetryRef.current,
-      submittedAt: Date.now(),
-    };
+    const now = Date.now();
+    const telemetrySnapshot: WritingTelemetry = isFromPhoto
+      ? {
+          pasteAttempts: 0,
+          pastedChars: 0,
+          largeInsertChars: 0,
+          typedChars: trimmed.length,
+          backspaces: 0,
+          tabSwitches: 0,
+          startedAt: now,
+          submittedAt: now,
+        }
+      : {
+          ...telemetryRef.current,
+          submittedAt: now,
+        };
     const currentThemeItem = dailyThemes[selectedDay];
     try {
       let correction: Correction;
@@ -555,6 +747,7 @@ export function EssayApp() {
         };
       }
 
+      setSubmittedFromPhoto(isFromPhoto);
       setResult(correction);
       // Rola a tela para o topo para que o resultado apareça de imediato no celular
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -577,7 +770,7 @@ export function EssayApp() {
         await saveEssay({
           theme_day: currentThemeItem.day,
           theme_topic: currentThemeItem.topic,
-          essay_text: text,
+          essay_text: trimmed,
           score: correction.score,
           competencies: correction.competencies,
           strengths: correction.strengths,
@@ -983,9 +1176,19 @@ export function EssayApp() {
               preview={preview}
               fileRef={fileRef}
               setPreview={setPreview}
+              photoTranscription={photoTranscription}
+              setPhotoTranscription={setPhotoTranscription}
+              transcribingPhoto={transcribingPhoto}
+              analyzingPhoto={analyzingPhoto}
+              submittedFromPhoto={submittedFromPhoto}
+              onApplyTranscribedText={applyTranscribedTextToLab}
+              onClearPhoto={handleClearPhoto}
+              onPhotoTranscribe={handlePhotoTranscribe}
+              onPhotoAnalyzeDirect={handlePhotoAnalyzeDirect}
               correcting={correcting}
               error={error}
-              handleCorrection={handleCorrection}
+              handleCorrection={() => handleCorrection()}
+              handlePhotoCorrection={() => handleCorrection(text, { fromPhoto: true })}
               result={result}
               setResult={setResult}
               selectedDay={selectedDay}
@@ -2218,6 +2421,48 @@ function Repertory({
   );
 }
 
+const MAX_PHOTO_DIMENSION = 1600;
+
+function drawScaledToJpegDataUrl(
+  source: CanvasImageSource,
+  srcWidth: number,
+  srcHeight: number,
+): string {
+  const scale = Math.min(1, MAX_PHOTO_DIMENSION / Math.max(srcWidth, srcHeight, 1));
+  const width = Math.max(1, Math.round(srcWidth * scale));
+  const height = Math.max(1, Math.round(srcHeight * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    throw new Error("Não foi possível processar a imagem no navegador.");
+  }
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, width, height);
+  ctx.drawImage(source, 0, 0, width, height);
+  return canvas.toDataURL("image/jpeg", 0.86);
+}
+
+async function compressPhotoFileToDataUrl(file: File): Promise<string> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error("Arquivo de imagem inválido ou corrompido."));
+      image.src = objectUrl;
+    });
+    return drawScaledToJpegDataUrl(
+      img,
+      img.naturalWidth || img.width,
+      img.naturalHeight || img.height,
+    );
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 function Laboratory(props: {
   tab: "digital" | "photo";
   setTab: (v: "digital" | "photo") => void;
@@ -2236,9 +2481,19 @@ function Laboratory(props: {
   preview: string | null;
   fileRef: React.RefObject<HTMLInputElement | null>;
   setPreview: (v: string | null) => void;
+  photoTranscription: PhotoTranscriptionResult | null;
+  setPhotoTranscription: (v: PhotoTranscriptionResult | null) => void;
+  transcribingPhoto: boolean;
+  analyzingPhoto: boolean;
+  submittedFromPhoto: boolean;
+  onApplyTranscribedText: (v: string) => void;
+  onClearPhoto: () => void;
+  onPhotoTranscribe: () => Promise<void>;
+  onPhotoAnalyzeDirect: () => Promise<void>;
   correcting: boolean;
   error: string;
   handleCorrection: () => void;
+  handlePhotoCorrection: () => void;
   result: Correction | null;
   setResult: (v: Correction | null) => void;
   selectedDay: number;
@@ -2257,6 +2512,121 @@ function Laboratory(props: {
   const sheetTone = "border-border bg-card";
   const headerTone = "border-border bg-secondary/40";
   const [showLines, setShowLines] = useState(false);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const [cameraModalOpen, setCameraModalOpen] = useState(false);
+  const [cameraFacingMode, setCameraFacingMode] = useState<"environment" | "user">("environment");
+  const [cameraError, setCameraError] = useState("");
+  const [processingPhotoFile, setProcessingPhotoFile] = useState(false);
+  const [manualPhotoReview, setManualPhotoReview] = useState(false);
+
+  const stopCameraStream = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    if (!cameraModalOpen) {
+      stopCameraStream();
+      return;
+    }
+    let cancelled = false;
+    setCameraError("");
+
+    async function startStream() {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setCameraError("Câmera ao vivo não suportada neste navegador. Use a câmera do aparelho abaixo.");
+        return;
+      }
+      try {
+        stopCameraStream();
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: cameraFacingMode },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+          },
+          audio: false,
+        });
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play().catch(() => {});
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setCameraError(
+            err instanceof Error && err.name === "NotAllowedError"
+              ? "Permissão da câmera negada. Libere o acesso no navegador ou abra a câmera nativa do aparelho."
+              : "Não foi possível iniciar a câmera ao vivo neste dispositivo. Tente abrir a câmera nativa ou escolher uma imagem.",
+          );
+        }
+      }
+    }
+
+    startStream();
+    return () => {
+      cancelled = true;
+      stopCameraStream();
+    };
+  }, [cameraModalOpen, cameraFacingMode]);
+
+  const handleOpenCamera = () => {
+    if (typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getUserMedia === "function") {
+      setCameraModalOpen(true);
+    } else {
+      cameraInputRef.current?.click();
+    }
+  };
+
+  const handleCaptureCameraFrame = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      toast.error("Aguarde a imagem da câmera carregar antes de capturar.");
+      return;
+    }
+    try {
+      const dataUrl = drawScaledToJpegDataUrl(video, video.videoWidth, video.videoHeight);
+      props.setPreview(dataUrl);
+      props.setPhotoTranscription(null);
+      setManualPhotoReview(false);
+      setCameraModalOpen(false);
+      toast.success("Foto capturada!", {
+        description: "Agora escolha mandar direto para analisar ou pedir para a IA transcrever em texto.",
+      });
+    } catch {
+      toast.error("Não foi possível capturar a foto da câmera.");
+    }
+  };
+
+  const handleSelectPhotoFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Selecione um arquivo de imagem válido (JPG, PNG ou WEBP).");
+      return;
+    }
+    setProcessingPhotoFile(true);
+    try {
+      const dataUrl = await compressPhotoFileToDataUrl(file);
+      props.setPreview(dataUrl);
+      props.setPhotoTranscription(null);
+      setManualPhotoReview(false);
+      toast.success("Foto carregada!", {
+        description: "Escolha mandar para analisar ou pedir para a IA transcrever em texto.",
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro ao processar a foto selecionada.");
+    } finally {
+      setProcessingPhotoFile(false);
+    }
+  };
   const paragraphReport = (() => {
     const paras = props.text.split(/\n+/).map((p) => p.trim()).filter(Boolean);
     const n = paras.length;
@@ -2299,6 +2669,8 @@ function Laboratory(props: {
         text={props.text}
         topic={currentTheme.topic}
         targetScore={preferences?.targetScore ? parseInt(preferences.targetScore, 10) : 900}
+        fromPhoto={props.submittedFromPhoto}
+        uncertainWords={props.photoTranscription?.uncertainWords}
         onBack={() => props.setResult(null)}
         onRewriteClean={() => {
           props.setResult(null);
@@ -2644,13 +3016,423 @@ function Laboratory(props: {
         </div>
       </div>
     ) : (
-      <div className="rounded-2xl border-2 border-dashed border-border bg-card p-8 text-center md:p-16">
-        <input ref={props.fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) props.setPreview(URL.createObjectURL(file)); }} />
-        {props.preview ? <img src={props.preview} alt="Prévia da redação" className="mx-auto max-h-[520px] rounded-xl object-contain shadow-sm" /> : <><span className="mx-auto grid size-16 place-items-center rounded-2xl bg-accent text-primary"><UploadCloud className="size-7" /></span><h2 className="font-heading mt-5 text-xl font-bold">Envie uma foto nítida da sua folha</h2><p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">Enquadre a folha inteira em local iluminado, evitando sombras sobre o texto.</p></>}
-        <div className="mt-6 flex flex-wrap justify-center gap-2.5">
-          <Button className="rounded-xl font-semibold" onClick={() => props.fileRef.current?.click()}><ImagePlus /> Escolher imagem</Button>
-          <Button variant="outline" className="rounded-xl font-semibold" onClick={() => props.fileRef.current?.click()}><Camera /> Usar câmera</Button>
-        </div>
+      <div key="tab-photo" className="animate-tab-in space-y-5">
+        {/* Inputs ocultos: galeria e câmera nativa de celular */}
+        <input
+          ref={props.fileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            void handleSelectPhotoFile(file);
+          }}
+        />
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            void handleSelectPhotoFile(file);
+          }}
+        />
+
+        {!props.preview ? (
+          <div className="rounded-2xl border-2 border-dashed border-border bg-card p-8 text-center md:p-14">
+            <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-accent text-primary">
+              <UploadCloud className="size-7" />
+            </span>
+            <h2 className="font-heading mt-5 text-xl font-bold">Tire uma foto ou envie sua folha manuscrita</h2>
+            <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
+              Enquadre a folha inteira em local bem iluminado, evitando sombras. Depois da foto, você poderá{" "}
+              <strong className="text-foreground">mandar direto para analisar</strong> ou pedir para a{" "}
+              <strong className="text-foreground">IA transcrever para texto</strong> e conferir se há erros na escrita.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Button
+                className="rounded-xl font-semibold gap-2"
+                onClick={handleOpenCamera}
+                disabled={processingPhotoFile}
+              >
+                <Camera className="size-4" />
+                {processingPhotoFile ? "Carregando foto..." : "Tirar foto (Câmera)"}
+              </Button>
+              <Button
+                variant="outline"
+                className="rounded-xl font-semibold gap-2"
+                onClick={() => props.fileRef.current?.click()}
+                disabled={processingPhotoFile}
+              >
+                <ImagePlus className="size-4" />
+                Escolher imagem
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div
+            className={`grid gap-6 ${
+              props.photoTranscription || props.transcribingPhoto || manualPhotoReview
+                ? "lg:grid-cols-[0.95fr_1.05fr] items-start"
+                : "max-w-3xl mx-auto"
+            }`}
+          >
+            {/* Card da Foto Capturada + Ações principais */}
+            <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wide text-primary">Foto da redação</p>
+                  <p className="text-xs text-muted-foreground">Escolha abaixo como deseja prosseguir</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={handleOpenCamera}
+                    className="h-8 rounded-lg text-xs gap-1.5"
+                    disabled={props.transcribingPhoto || props.analyzingPhoto}
+                  >
+                    <Camera className="size-3.5" /> Tirar outra
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => props.fileRef.current?.click()}
+                    className="h-8 rounded-lg text-xs gap-1.5"
+                    disabled={props.transcribingPhoto || props.analyzingPhoto}
+                  >
+                    <ImagePlus className="size-3.5" /> Trocar
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      props.onClearPhoto();
+                      setManualPhotoReview(false);
+                    }}
+                    className="h-8 rounded-lg text-xs text-destructive hover:text-destructive hover:bg-destructive/10 gap-1"
+                    disabled={props.transcribingPhoto || props.analyzingPhoto}
+                  >
+                    <Trash2 className="size-3.5" /> Remover
+                  </Button>
+                </div>
+              </div>
+
+              <div className="overflow-hidden rounded-xl border border-border bg-secondary/20 p-2">
+                <img
+                  src={props.preview}
+                  alt="Prévia da redação manuscrita"
+                  className="mx-auto max-h-[480px] w-full rounded-lg object-contain"
+                />
+              </div>
+
+              {/* Dois caminhos principais: Mandar para analisar OR IA transcrever para texto */}
+              <div className="grid gap-3 sm:grid-cols-2 pt-1">
+                <Button
+                  type="button"
+                  size="lg"
+                  onClick={() => void props.onPhotoAnalyzeDirect()}
+                  disabled={props.analyzingPhoto || props.transcribingPhoto || props.correcting}
+                  className="h-auto min-h-12 rounded-xl px-4 py-3 font-semibold flex flex-col items-start gap-0.5 text-left shadow-xs shadow-primary/20"
+                >
+                  <span className="flex items-center gap-2 text-sm">
+                    {props.analyzingPhoto ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <FileCheck2 className="size-4" />
+                    )}
+                    {props.analyzingPhoto ? "Lendo e analisando..." : "Mandar para analisar"}
+                  </span>
+                  <span className="text-[11px] font-normal opacity-85">
+                    IA lê a foto e gera a nota ENEM direto
+                  </span>
+                </Button>
+
+                <Button
+                  type="button"
+                  size="lg"
+                  variant="outline"
+                  onClick={() => {
+                    setManualPhotoReview(true);
+                    void props.onPhotoTranscribe();
+                  }}
+                  disabled={props.transcribingPhoto || props.analyzingPhoto || props.correcting}
+                  className="h-auto min-h-12 rounded-xl border-primary/35 bg-accent/40 hover:bg-accent px-4 py-3 font-semibold flex flex-col items-start gap-0.5 text-left"
+                >
+                  <span className="flex items-center gap-2 text-sm text-foreground">
+                    {props.transcribingPhoto ? (
+                      <Loader2 className="size-4 animate-spin text-primary" />
+                    ) : (
+                      <ScanText className="size-4 text-primary" />
+                    )}
+                    {props.transcribingPhoto ? "Transcrevendo letra..." : "IA transcrever para texto"}
+                  </span>
+                  <span className="text-[11px] font-normal text-muted-foreground">
+                    Converte em texto para você revisar antes
+                  </span>
+                </Button>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/8 px-3.5 py-2.5 text-xs">
+                <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300">
+                  <AlertTriangle className="size-4 shrink-0" />
+                  <span>
+                    Lembre-se de <strong>verificar se há algum erro na escrita</strong> ou na leitura da letra após a transcrição.
+                  </span>
+                </div>
+                {!props.photoTranscription && !manualPhotoReview && (
+                  <button
+                    type="button"
+                    onClick={() => setManualPhotoReview(true)}
+                    className="font-semibold text-primary underline-offset-2 hover:underline cursor-pointer shrink-0"
+                  >
+                    Digitar / revisar texto ao lado
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Painel de Transcrição + Mensagem de Verificação de Escrita */}
+            {(props.photoTranscription || props.transcribingPhoto || manualPhotoReview) && (
+              <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary">
+                      <Sparkles className="size-4" />
+                    </span>
+                    <div>
+                      <h3 className="font-heading text-base font-bold text-foreground">
+                        Texto transcrito da foto
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        Edite qualquer trecho antes de enviar para a correção oficial
+                      </p>
+                    </div>
+                  </div>
+                  {props.photoTranscription?.mode === "gemini" && (
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        props.photoTranscription.confidence === "alta"
+                          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                          : props.photoTranscription.confidence === "media"
+                          ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                          : "bg-destructive/15 text-destructive"
+                      }`}
+                    >
+                      Leitura: confiança {props.photoTranscription.confidence}
+                    </span>
+                  )}
+                </div>
+
+                {/* Mensagem obrigatória de verificação de erros na escrita */}
+                <div className="rounded-xl border border-amber-500/45 bg-amber-500/10 p-4 space-y-2">
+                  <div className="flex items-start gap-2.5">
+                    <AlertTriangle className="size-5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
+                    <div className="space-y-1 text-xs leading-relaxed">
+                      <p className="text-sm font-bold text-amber-900 dark:text-amber-200">
+                        Verifique se há algum erro na escrita antes de finalizar!
+                      </p>
+                      <p className="text-amber-900/85 dark:text-amber-100/85">
+                        {props.photoTranscription?.warningMessage ||
+                          "Confira palavra por palavra abaixo (ortografia, acentuação, pontuação e separação dos parágrafos). Caso alguma palavra manuscrita tenha sido lida diferente pela IA ou haja algum erro de escrita, corrija manualmente antes de enviar para análise."}
+                      </p>
+                    </div>
+                  </div>
+
+                  {props.photoTranscription && props.photoTranscription.uncertainWords.length > 0 && (
+                    <div className="pt-2 border-t border-amber-500/25">
+                      <p className="text-[11px] font-bold text-amber-900 dark:text-amber-200 mb-1.5">
+                        Trechos manuscritos para conferir com mais atenção:
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {props.photoTranscription.uncertainWords.map((word, idx) => (
+                          <span
+                            key={idx}
+                            className="rounded-md border border-amber-500/35 bg-card px-2 py-0.5 text-[11px] font-semibold text-foreground"
+                          >
+                            “{word}”
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {props.photoTranscription?.error && (
+                  <div className="rounded-xl border border-destructive/30 bg-destructive/8 px-3.5 py-2.5 text-xs text-destructive flex items-start gap-2">
+                    <AlertCircle className="size-4 shrink-0 mt-0.5" />
+                    <span>{props.photoTranscription.error}</span>
+                  </div>
+                )}
+
+                {props.transcribingPhoto ? (
+                  <div className="min-h-[300px] rounded-xl border border-border bg-secondary/20 grid place-items-center p-6 text-center">
+                    <div className="space-y-2">
+                      <Loader2 className="mx-auto size-7 animate-spin text-primary" />
+                      <p className="text-sm font-semibold text-foreground">
+                        A IA está lendo sua redação manuscrita...
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Preservando parágrafos e a escrita original para sua revisão.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <textarea
+                      value={props.text}
+                      onChange={(e) => props.onApplyTranscribedText(e.target.value)}
+                      placeholder="O texto transcrito pela IA aparecerá aqui. Você também pode digitar ou ajustar qualquer palavra olhando para a foto ao lado..."
+                      className={`min-h-[340px] w-full resize-y rounded-xl border border-border bg-background p-4 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/15 ${
+                        editorFontSize === "sm"
+                          ? "text-sm leading-7"
+                          : editorFontSize === "lg"
+                          ? "text-lg leading-9"
+                          : "text-base leading-8"
+                      } ${ruledPaper ? "paper-ruled" : ""}`}
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
+                      <span>
+                        {props.stats.words} palavras · ~{props.stats.lines}/30 linhas
+                      </span>
+                      <span>Separe os parágrafos com Enter</span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-border">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => props.setTab("digital")}
+                    className="rounded-xl font-semibold gap-1.5"
+                    disabled={props.transcribingPhoto || props.correcting}
+                  >
+                    <PenLine className="size-4" />
+                    Editar na folha digital
+                  </Button>
+                  <Button
+                    type="button"
+                    size="lg"
+                    onClick={props.handlePhotoCorrection}
+                    disabled={props.transcribingPhoto || props.correcting}
+                    className="rounded-xl font-semibold gap-2 shadow-xs shadow-primary/20"
+                  >
+                    <FileCheck2 className="size-4" />
+                    {props.correcting ? "Analisando redação..." : "Enviar texto verificado para analisar"}
+                  </Button>
+                </div>
+                {props.error && <p className="text-xs text-destructive">{props.error}</p>}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Modal de Câmera ao Vivo para Tirar Foto */}
+        <Dialog open={cameraModalOpen} onOpenChange={(open) => setCameraModalOpen(open)}>
+          <DialogContent className="max-w-2xl rounded-2xl p-4 sm:p-6">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Camera className="size-5 text-primary" />
+                Tirar foto da redação
+              </DialogTitle>
+              <DialogDescription>
+                Enquadre a folha inteira em local iluminado e clique em Capturar foto.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="relative overflow-hidden rounded-xl border border-border bg-black aspect-[4/3] max-h-[60vh] flex items-center justify-center">
+              {cameraError ? (
+                <div className="p-6 text-center space-y-3 text-white/90">
+                  <AlertCircle className="mx-auto size-8 text-amber-400" />
+                  <p className="text-sm leading-relaxed">{cameraError}</p>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => {
+                        setCameraModalOpen(false);
+                        cameraInputRef.current?.click();
+                      }}
+                      className="rounded-lg gap-1.5"
+                    >
+                      <Camera className="size-4" /> Abrir câmera do aparelho
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        setCameraModalOpen(false);
+                        props.fileRef.current?.click();
+                      }}
+                      className="rounded-lg gap-1.5"
+                    >
+                      <ImagePlus className="size-4" /> Escolher imagem
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="h-full w-full object-cover"
+                  />
+                  {/* Guia visual de enquadramento da folha */}
+                  <div className="pointer-events-none absolute inset-4 rounded-lg border-2 border-dashed border-white/60" />
+                </>
+              )}
+            </div>
+
+            {!cameraError && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setCameraFacingMode((m) => (m === "environment" ? "user" : "environment"))
+                    }
+                    className="rounded-xl gap-1.5"
+                  >
+                    <RefreshCw className="size-3.5" /> Alternar câmera
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setCameraModalOpen(false);
+                      cameraInputRef.current?.click();
+                    }}
+                    className="rounded-xl text-xs"
+                  >
+                    Usar câmera do aparelho
+                  </Button>
+                </div>
+                <Button
+                  type="button"
+                  size="lg"
+                  onClick={handleCaptureCameraFrame}
+                  className="rounded-xl font-semibold gap-2"
+                >
+                  <Camera className="size-4" /> Capturar foto
+                </Button>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     )}
   </>;
@@ -2850,6 +3632,8 @@ function Feedback({
   text,
   topic,
   targetScore = 900,
+  fromPhoto = false,
+  uncertainWords,
   onBack,
   onRewriteClean,
 }: {
@@ -2857,6 +3641,8 @@ function Feedback({
   text: string;
   topic?: string;
   targetScore?: number;
+  fromPhoto?: boolean;
+  uncertainWords?: string[] | undefined;
   onBack: () => void;
   onRewriteClean?: () => void;
 }) {
@@ -3111,6 +3897,33 @@ function Feedback({
           </Button>
         </div>
       </div>
+
+      {/* ── ALERTA DE VERIFICAÇÃO PARA REDAÇÃO ENVIADA POR FOTO ── */}
+      {fromPhoto && (
+        <div className="mb-6 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300">
+              <AlertTriangle className="size-5" />
+            </span>
+            <div className="space-y-1">
+              <p className="text-sm font-bold text-amber-950 dark:text-amber-100">
+                Redação transcrita da foto — verifique se há algum erro na escrita
+              </p>
+              <p className="text-xs leading-relaxed text-amber-900/85 dark:text-amber-200/85">
+                Confira o texto na seção <strong>“Sua redação grifada”</strong> abaixo para verificar se alguma palavra manuscrita foi lida de forma diferente ou possui erro de escrita. Se precisar ajustar, clique em <strong>Editar e reenviar</strong>.
+              </p>
+              {uncertainWords && uncertainWords.length > 0 && (
+                <p className="text-[11px] font-semibold text-amber-900 dark:text-amber-200">
+                  Trechos com leitura incerta na foto: {uncertainWords.map((w) => `“${w}”`).join(", ")}
+                </p>
+              )}
+            </div>
+          </div>
+          <Button type="button" size="sm" variant="outline" onClick={onBack} className="rounded-xl shrink-0 border-amber-500/40 bg-card hover:bg-amber-500/15 text-xs font-semibold">
+            <PenLine className="mr-1.5 size-3.5" /> Revisar texto
+          </Button>
+        </div>
+      )}
 
       {/* ── ALERTA DE NOTA ZERO OFICIAL (QUANDO APLICÁVEL) ── */}
       {result.zeroReason && (
