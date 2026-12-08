@@ -604,8 +604,8 @@ function avaliarAderenciaTema(
     };
   }
 
-  // Abordagem parcial
-  if (coreRatio < 0.45 && matchedHint.length <= 1 && coreMentions < 3) {
+  // Abordagem parcial apenas quando há cobertura temática muito baixa
+  if (coreRatio < 0.35 && matchedHint.length <= 1 && coreMentions < 2 && hintMentions < 2) {
     return {
       status: "parcial",
       matchedKeywords: allMatched,
@@ -651,7 +651,7 @@ function avaliarC1(
     { rgx: ptRegex("pra"), fix: "para", reason: "Contrações da fala ('pra') devem ser substituídas por 'para' na norma culta.", severity: "leve", category: "oralidade" },
     { rgx: ptRegex("pro"), fix: "para o", reason: "Evite contrações orais ('pro'); escreva 'para o'.", severity: "leve", category: "oralidade" },
     { rgx: ptRegex("né"), fix: "não é", reason: "Marca explícita de oralidade ('né'), incompatível com o gênero dissertativo.", severity: "grave", category: "oralidade" },
-    { rgx: ptRegex("tá|tão"), fix: "está / estão", reason: "Abreviação oral do verbo 'estar' penaliza a Competência 1.", severity: "grave", category: "oralidade" },
+    { rgx: ptRegex("tá|tão\\s+(?:fazendo|falando|indo|vindo|querendo|tentando|vendo|dizendo|pensando|achando|sofrendo|trabalhando|estudando)"), fix: "está / estão", reason: "Abreviação oral do verbo 'estar' penaliza a Competência 1.", severity: "grave", category: "oralidade" },
     { rgx: ptRegex("a\\s+gente"), fix: "a sociedade / a população", reason: "'A gente' é coloquial; prefira sujeito impessoal ou 'a população/sociedade'.", severity: "grave", category: "oralidade" },
     { rgx: ptRegex("pq|pqs|vc|vcs|tbm|tb|mt|mto|msm|hj|kd|blz|vlw"), fix: "forma por extenso", reason: "Abreviação de internetês não é aceita na modalidade escrita formal do ENEM.", severity: "grave", category: "oralidade" },
     { rgx: ptRegex("hoje\\s+em\\s+dia"), fix: "na contemporaneidade / atualmente", reason: "Expressão desgastada e próxima da oralidade; prefira 'atualmente' ou 'na contemporaneidade'.", severity: "leve", category: "oralidade" },
@@ -691,6 +691,13 @@ function avaliarC1(
     { rgx: ptRegex("previl[ée]gio"), fix: "privilégio", reason: "Grafia correta: 'privilégio'.", severity: "leve", category: "ortografia" },
     { rgx: ptRegex("reinvindicar|reinvindica[çc][ãa]o"), fix: "reivindicar / reivindicação", reason: "Grafia correta: 'reivindicar' (sem 'n' na primeira sílaba).", severity: "leve", category: "ortografia" },
     { rgx: ptRegex("(?:poder|ensino|servi[çc]o|setor|hospital|sistema)\\s+publico|(?:sa[úu]de|educa[çc][ãa]o|pol[íi]tica|escola|seguran[çc]a)\\s+publica"), fix: "público / pública", reason: "Proparoxítona obrigatória com acento agudo ('público/a').", severity: "grave", category: "ortografia" },
+    { rgx: ptRegex("ciencia|consciencia|violencia|ausencia|existencia|importancia|frequencia"), fix: "com acento circunflexo (ciência, consciência, violência...)", reason: "Falta de acento circunflexo em paroxítona terminada em ditongo crescente.", severity: "grave", category: "ortografia" },
+    { rgx: ptRegex("situacao|informacao|informacoes|solucao|resolucao|intervencao|inclusao|exclusao|evasao|opiniao|questao|questoes"), fix: "com cedilha e til (-ção / -ções / -são)", reason: "Falta de cedilha e/ou til na grafia padrão.", severity: "grave", category: "ortografia" },
+    { rgx: ptRegex("familia|familias|historia|varios|varias"), fix: "família(s) / história / vários(as)", reason: "Paroxítona terminada em ditongo exige acento agudo.", severity: "leve", category: "ortografia" },
+    { rgx: ptRegex("dificil|possivel|necessario|necessaria|unico|unica|minimo|maximo"), fix: "difícil / possível / necessário(a) / único(a) / mínimo / máximo", reason: "Acento gráfico obrigatório ausente na palavra.", severity: "grave", category: "ortografia" },
+    { rgx: ptRegex("(?:em|primeira|segunda|esta|essa|tal|uma)\\s+analise"), fix: "análise", reason: "O substantivo 'análise' é proparoxítona e leva acento agudo.", severity: "grave", category: "ortografia" },
+    { rgx: ptRegex("cada\\s+vez\\s+mas"), fix: "cada vez mais", reason: "'Mais' indica intensidade/quantidade; 'mas' é conjunção adversativa.", severity: "grave", category: "ortografia" },
+    { rgx: ptRegex("(?:as\\s+pessoa|os\\s+problema|os\\s+desafio|muitas\\s+vez|todos\\s+as|todas\\s+os)\\b"), fix: "concordância nominal/plural adequada", reason: "Falha de concordância nominal em gênero ou número entre determinante e substantivo.", severity: "grave", category: "regencia_crase" },
 
     // Crase, regência e concordância
     { rgx: ptRegex("à\\s+(?:partir|respeito|todos|todas|cada|longo\\s+prazo|favor|ele|ela|eles|elas|esse|essa|este|esta|um|uma)"), fix: "a (sem crase)", reason: "Não ocorre crase antes de verbos, pronomes masculinos/indefinidos ou palavras masculinas.", severity: "grave", category: "regencia_crase" },
@@ -782,6 +789,25 @@ function avaliarC1(
     });
   }
 
+  // Vírgula ausente logo após conector deslocado em início de período
+  const missingConnectorComma = text.match(
+    /(?:^|[.!?]\s+|\n)(?:Portanto|Ademais|Contudo|Entretanto|Todavia|Outrossim)\s+[a-zà-öø-ÿ]{3,}/,
+  );
+  if (missingConnectorComma && missingConnectorComma.index !== undefined) {
+    findings.push({
+      excerpt: exactExcerptAround(
+        text,
+        missingConnectorComma.index,
+        missingConnectorComma[0].length,
+        14,
+      ),
+      fix: "Adicione vírgula após o conector inicial (ex.: 'Portanto, ...', 'Ademais, ...').",
+      reason: "Conjunções conclusivas ou aditivas deslocadas no início do período exigem vírgula.",
+      severity: "leve",
+      category: "pontuacao",
+    });
+  }
+
   // Espaço faltando após vírgula/ponto (ex.: "Brasil,onde")
   const missingSpaceMatch = text.match(/[A-Za-zÀ-ÖØ-öø-ÿ][,;][A-Za-zÀ-ÖØ-öø-ÿ]/);
   if (missingSpaceMatch && missingSpaceMatch.index !== undefined) {
@@ -817,7 +843,7 @@ function avaliarC1(
     score = 120;
     feedback = `Domínio mediano da norma culta: o texto comunica bem as ideias, mas acumula desvios pontuais (${gravesCount} grave(s) e ${levesCount} leve(s)) de regência, pontuação ou registro.`;
     nextStep = "Corrija os trechos sinalizados em destaque e revise vírgulas após adjuntos adverbiais deslocados.";
-  } else if (gravesCount === 1 || levesCount >= 2 || wordCount < 150) {
+  } else if (gravesCount === 1 || levesCount >= 2 || wordCount < 125) {
     score = 160;
     feedback =
       gravesCount === 0 && levesCount <= 1
@@ -853,43 +879,43 @@ function avaliarC2(
     {
       label: "Filósofo / Sociólogo / Pensador",
       rgx: ptRegex(
-        "bauman|bourdieu|foucault|habermas|durkheim|marx|gramsci|weber|arendt|hannah\\s+arendt|beauvoir|sartre|rousseau|locke|hobbes|kant|hegel|nietzsche|marilena\\s+chau[íi]|ailton\\s+krenak|arist[óo]teles|plat[ãa]o|byung-chul\\s+han|paulo\\s+freire|darcy\\s+ribeiro|milton\\s+santos|djamila\\s+ribeiro|gilberto\\s+freyre|gilberto\\s+dimenstein|s[ée]rgio\\s+buarque|florestan\\s+fernandes|josu[ée]\\s+de\\s+castro|l[ée]lia\\s+gonzalez|sueli\\s+carneiro|grada\\s+kilomba|nise\\s+da\\s+silveira|yuval\\s+harari|thomas\\s+mor[eu]?|maquiavel|descartes|montesquieu|adorno|horkheimer|seneca|s[êe]neca|john\\s+rawls|amartya\\s+sen",
+        "bauman|bourdieu|foucault|habermas|durkheim|marx|gramsci|weber|arendt|hannah\\s+arendt|beauvoir|simone\\s+de\\s+beauvoir|sartre|rousseau|locke|hobbes|kant|hegel|nietzsche|schopenhauer|adam\\s+smith|freud|alan\\s+turing|shoshana\\s+zuboff|marilena\\s+chau[íi]|ailton\\s+krenak|arist[óo]teles|plat[ãa]o|s[óo]crates|byung-chul\\s+han|paulo\\s+freire|darcy\\s+ribeiro|milton\\s+santos|djamila\\s+ribeiro|gilberto\\s+freyre|gilberto\\s+dimenstein|s[ée]rgio\\s+buarque|florestan\\s+fernandes|josu[ée]\\s+de\\s+castro|l[ée]lia\\s+gonzalez|sueli\\s+carneiro|grada\\s+kilomba|nise\\s+da\\s+silveira|yuval\\s+harari|thomas\\s+mor[eu]?|maquiavel|descartes|montesquieu|adorno|horkheimer|seneca|s[êe]neca|john\\s+rawls|amartya\\s+sen",
       ),
     },
     {
       label: "Literatura / Cinema / Artes",
       rgx: ptRegex(
-        "machado\\s+de\\s+assis|clarice\\s+lispector|graciliano\\s+ramos|carolina\\s+maria\\s+de\\s+jesus|concei[çc][ãa]o\\s+evaristo|drummond|guimar[ãa]es\\s+rosa|ariano\\s+suassuna|jorge\\s+amado|george\\s+orwell|orwell|kafka|vidas\\s+secas|quarto\\s+de\\s+despejo|segundo\\s+sexo|capit[ãa]es\\s+da\\s+areia|o\\s+corti[çc]o|dom\\s+casmurro|1984|admir[áa]vel\\s+mundo\\s+novo|utopia|modernismo|romantismo|divertida\\s+mente|black\\s+mirror|o\\s+dilema\\s+das\\s+redes|que\\s+horas\\s+ela\\s+volta|ilha\\s+das\\s+flores|cidade\\s+de\\s+deus|bicho\\s+de\\s+sete\\s+cabe[çc]as|parasita|13\\s+reasons\\s+why|nunca\\s+me\\s+sonharam|estamira|tempos\\s+modernos",
+        "machado\\s+de\\s+assis|clarice\\s+lispector|graciliano\\s+ramos|carolina\\s+maria\\s+de\\s+jesus|concei[çc][ãa]o\\s+evaristo|drummond|guimar[ãa]es\\s+rosa|ariano\\s+suassuna|jorge\\s+amado|rachel\\s+de\\s+queiroz|george\\s+orwell|orwell|kafka|camus|dostoievski|vidas\\s+secas|quarto\\s+de\\s+despejo|segundo\\s+sexo|capit[ãa]es\\s+da\\s+areia|o\\s+corti[çc]o|dom\\s+casmurro|1984|admir[áa]vel\\s+mundo\\s+novo|utopia|modernismo|romantismo|divertida\\s+mente|black\\s+mirror|o\\s+dilema\\s+das\\s+redes|que\\s+horas\\s+ela\\s+volta|ilha\\s+das\\s+flores|cidade\\s+de\\s+deus|bicho\\s+de\\s+sete\\s+cabe[çc]as|parasita|coringa|clube\\s+da\\s+luta|o\\s+show\\s+de\\s+truman|matrix|wall-e|bacurau|tropa\\s+de\\s+elite|central\\s+do\\s+brasil|auto\\s+da\\s+compadecida|13\\s+reasons\\s+why|nunca\\s+me\\s+sonharam|estamira|tempos\\s+modernos|chico\\s+buarque|emicida|racionais|portinari",
       ),
     },
     {
       label: "Legislação / Constituição / Direitos",
       rgx: ptRegex(
-        "constitui[çc][ãa]o\\s*(?:federal)?\\s*(?:de\\s*1988)?|artigo\\s*\\d+[ºo°]?|carta\\s+magna|cidad[ãa]os?\\s+de\\s+papel|declara[çc][ãa]o\\s+universal|direitos\\s+humanos|lei\\s+n[ºo°]?\\s*\\d+|estatuto\\s+d[ao]|eca|lgpd|lei\\s+geral\\s+de\\s+prote[çc][ãa]o\\s+de\\s+dados|c[óo]digo\\s+(?:penal|civil|florestal|de\\s+defesa)|lei\\s+maria\\s+da\\s+penha|marco\\s+civil|lei\\s+de\\s+cotas|lei\\s+[áa]urea|sus|sistema\\s+[úu]nico\\s+de\\s+sa[úu]de|ldb|clt",
+        "constitui[çc][ãa]o\\s*(?:federal)?\\s*(?:de\\s*1988)?|artigo\\s*\\d+[ºo°]?|art\\.?\\s*\\d+[ºo°]?|carta\\s+magna|cidad[ãa]os?\\s+de\\s+papel|declara[çc][ãa]o\\s+universal|direitos\\s+humanos|agenda\\s+2030|lei\\s+n[ºo°]?\\s*\\d+|estatuto\\s+d[ao]|eca|lgpd|lei\\s+geral\\s+de\\s+prote[çc][ãa]o\\s+de\\s+dados|c[óo]digo\\s+(?:penal|civil|florestal|de\\s+defesa)|lei\\s+maria\\s+da\\s+penha|marco\\s+civil|lei\\s+de\\s+cotas|lei\\s+[áa]urea|sus|sistema\\s+[úu]nico\\s+de\\s+sa[úu]de|ldb|clt",
       ),
     },
     {
       label: "Dados e Instituições Oficiais",
       rgx: ptRegex(
-        "ibge|ipea|onu|oms|organiza[çc][ãa]o\\s+mundial\\s+da\\s+sa[úu]de|unicef|unesco|oxfam|fiocruz|inep|pnad|mapa\\s+da\\s+fome|censo\\s+demogr[áa]fico|datafolha|ipea|f[óo]rum\\s+brasileiro\\s+de\\s+seguran[çc]a|observat[óo]rio|pesquisa\\s+d[ao]|relat[óo]rio\\s+d[ao]",
+        "ibge|ipea|onu|oms|organiza[çc][ãa]o\\s+mundial\\s+da\\s+sa[úu]de|unicef|unesco|oxfam|fiocruz|inep|pnad|mapbiomas|mapa\\s+da\\s+fome|censo\\s+demogr[áa]fico|datafolha|f[óo]rum\\s+brasileiro\\s+de\\s+seguran[çc]a|observat[óo]rio|pesquisa\\s+d[ao]|relat[óo]rio\\s+d[ao]|levantamento\\s+d[ao]|\\d{1,3}(?:,\\d+)?%",
       ),
     },
     {
       label: "Contexto Histórico",
       rgx: ptRegex(
-        "revolu[çc][ãa]o\\s+(?:industrial|francesa|tecnol[óo]gica)|iluminismo|ditadura\\s+militar|era\\s+vargas|per[íi]odo\\s+colonial|brasil\\s+col[ôo]nia|escravid[ãa]o|rep[úu]blica\\s+velha|guerra\\s+fria|segunda\\s+guerra|s[ée]culo\\s+(?:xxi|xx|xix|xviii)|idade\\s+m[ée]dia|gr[ée]cia\\s+antiga|roma\\s+antiga|reforma\\s+sanit[áa]ria",
+        "revolu[çc][ãa]o\\s+(?:industrial|francesa|tecnol[óo]gica|verde)|iluminismo|ditadura\\s+militar|era\\s+vargas|per[íi]odo\\s+colonial|brasil\\s+col[ôo]nia|escravid[ãa]o|rep[úu]blica\\s+velha|guerra\\s+fria|segunda\\s+guerra|s[ée]culo\\s+(?:xxi|xx|xix|xviii)|idade\\s+m[ée]dia|gr[ée]cia\\s+antiga|roma\\s+antiga|reforma\\s+sanit[áa]ria",
       ),
     },
     {
       label: "Conceito Teórico / Científico",
       rgx: ptRegex(
-        "viol[êe]ncia\\s+simb[óo]lica|habitus|capital\\s+(?:cultural|social)|pan[óo]ptico|necropol[íi]tica|interseccionalidade|modernidade\\s+l[íi]quida|cidadania\\s+(?:mutilada|ativa)|banalidade\\s+do\\s+mal|sociedade\\s+do\\s+cansa[çc]o|positividade\\s+t[óo]xica|invisibilidade\\s+social|ind[úu]stria\\s+cultural|contrato\\s+social|aliena[çc][ãa]o|anomia|racismo\\s+estrutural|uberiza[çc][ãa]o",
+        "viol[êe]ncia\\s+simb[óo]lica|habitus|capital\\s+(?:cultural|social)|pan[óo]ptico|necropol[íi]tica|interseccionalidade|modernidade\\s+l[íi]quida|cidadania\\s+(?:mutilada|ativa)|banalidade\\s+do\\s+mal|sociedade\\s+do\\s+cansa[çc]o|positividade\\s+t[óo]xica|invisibilidade\\s+social|ind[úu]stria\\s+cultural|contrato\\s+social|aliena[çc][ãa]o|anomia|racismo\\s+estrutural|uberiza[çc][ãa]o|capitalismo\\s+de\\s+vigil[âa]ncia|fato\\s+social",
       ),
     },
   ];
 
   const interpretiveMarkers =
-    /\b(evidencia|demonstra|mostra|revela|reflete|contrasta|analogamente|de maneira semelhante|sob essa|nessa ótica|nesse sentido|na prática|no entanto|contudo|todavia|entretanto|porém|assim|logo|desse modo)\b/i;
+    /\b(conforme|segundo|evidencia|demonstra|mostra|revela|reflete|contrasta|analogamente|de maneira semelhante|sob essa|nessa ótica|nesse sentido|nesse contexto|nesse cenário|na prática|na realidade|negligenciado|negligenciada|negligência|portanto|no entanto|contudo|todavia|entretanto|porém|assim|logo|desse modo|dessa forma|ou seja|isto é|tal realidade|tal cenário)\b/i;
 
   const found: { label: string; excerpt: string; productive: boolean }[] = [];
   for (const r of repRules) {
@@ -898,7 +924,7 @@ function avaliarC2(
       const containerP =
         paragraphs.find((p) => p.toLowerCase().includes(m[0].toLowerCase())) || text;
       const pWords = containerP.split(/\s+/).filter(Boolean).length;
-      const productive = pWords >= 32 && interpretiveMarkers.test(containerP);
+      const productive = pWords >= 24 && interpretiveMarkers.test(containerP);
       found.push({
         label: r.label,
         excerpt: exactExcerptAround(text, m.index, m[0].length, 28),
@@ -936,10 +962,10 @@ function avaliarC2(
     nextStep =
       "Inclua ao menos um repertório legitimado (lei, dado oficial do IBGE/ONU, obra literária, filme ou pensador) conectado diretamente à sua tese.";
   } else if (topicAdherence.status === "parcial") {
-    score = 120;
-    feedback = `Há repertório sociocultural (${found[0]?.label}), porém a abordagem do tema ainda é parcial. ${topicAdherence.comment}`;
-    nextStep = "Articule todos os elementos do recorte temático na introdução e nos dois desenvolvimentos.";
-  } else if (!hasFourParagraphs || !hasProductiveRep || wordCount < 190) {
+    score = hasProductiveRep && hasFourParagraphs ? 160 : 120;
+    feedback = `Há repertório sociocultural (${found[0]?.label}), porém o recorte temático foi explorado parcialmente. ${topicAdherence.comment}`;
+    nextStep = "Articule todos os elementos da frase temática na introdução e nos dois desenvolvimentos.";
+  } else if (!hasFourParagraphs || !hasProductiveRep || wordCount < 165) {
     score = 160;
     const reason = !hasFourParagraphs
       ? "a divisão em 4 parágrafos (Introdução, D1, D2 e Conclusão) tornaria a estrutura mais sólida"
@@ -955,7 +981,7 @@ function avaliarC2(
     nextStep = "Nível máximo atingido! Continue sempre ligando o repertório à realidade brasileira analisada.";
   }
 
-  // Garante coerência se tiver 3 parágrafos mas excelente estrutura -> máximo 160
+  // Garante coerência se tiver menos de 3 parágrafos -> máximo 120
   if (!hasThreeParagraphs && score > 120) {
     score = 120;
   }
@@ -978,35 +1004,56 @@ function avaliarC3(
   const causalAndCriticalOps = [
     ptRegex("visto\\s+que"),
     ptRegex("uma\\s+vez\\s+que"),
-    ptRegex("em\\s+virtude\\s+de"),
-    ptRegex("haja\\s+vista"),
-    ptRegex("por\\s+conseguinte"),
-    ptRegex("consequentemente"),
-    ptRegex("o\\s+que\\s+(?:gera|acarreta|provoca|resulta|agrava|perpetua|impede|compromete)"),
-    ptRegex("como\\s+consequ[êe]ncia"),
-    ptRegex("em\\s+decorr[êe]ncia"),
-    ptRegex("posto\\s+que"),
-    ptRegex("embora"),
-    ptRegex("apesar\\s+de"),
-    ptRegex("contudo|todavia|entretanto|no\\s+entanto"),
-    ptRegex("por\\s+outro\\s+lado|em\\s+contrapartida"),
-    ptRegex("evidencia|comprova|demonstra|revela"),
-    ptRegex("nesse\\s+sentido|sob\\s+essa\\s+[óo]tica|dessa\\s+forma|desse\\s+modo"),
+    ptRegex("em\\s+virtude\\s+d[aeo]|em\\s+raz[ãa]o\\s+d[aeo]|decorre\\s+d[aeo]"),
+    ptRegex("haja\\s+vista|tendo\\s+em\\s+vista"),
+    ptRegex("por\\s+conseguinte|por\\s+isso"),
+    ptRegex("consequentemente|como\\s+consequ[êe]ncia|em\\s+decorr[êe]ncia"),
+    ptRegex("(?:o\\s+que|que)\\s+(?:gera|acarreta|provoca|resulta|agrava|perpetua|impede|compromete|ocasiona|dificulta|limita|afeta|evidencia|refor[çc]a)"),
+    ptRegex("posto\\s+que|j[áa]\\s+que|porque|pois|devido\\s+[àa]|por\\s+causa\\s+d[aeo]"),
+    ptRegex("embora|apesar\\s+d[aeo]|ainda\\s+que|mesmo\\s+que"),
+    ptRegex("contudo|todavia|entretanto|no\\s+entanto|por[ée]m|n[ãa]o\\s+apenas[^.!?]{3,60}mas\\s+tamb[ée]m"),
+    ptRegex("por\\s+outro\\s+lado|em\\s+contrapartida|al[ée]m\\s+disso|ademais|outrossim|soma-se\\s+a\\s+isso"),
+    ptRegex("evidencia|comprova|demonstra|revela|reflete|manifesta|contribui\\s+para|resulta\\s+em|faz\\s+com\\s+que|impede\\s+(?:que|o|a)|torna\\s+o|o\\s+resultado\\s+[ée]"),
+    ptRegex("nesse\\s+sentido|sob\\s+essa\\s+(?:[óo]tica|perspectiva)|nessa\\s+perspectiva|dessa\\s+forma|desse\\s+modo|dessa\\s+maneira|diante\\s+disso|desse\\s+cen[áa]rio"),
+    ptRegex("ou\\s+seja|isto\\s+[ée]|a\\s+exemplo\\s+de|como\\s+aponta|conforme|segundo"),
+    ptRegex("portanto|assim|logo"),
   ];
 
-  const uniqueOps = causalAndCriticalOps.filter((r) => r.test(text)).length;
+  const countOpsIn = (chunk: string) =>
+    causalAndCriticalOps.filter((r) => r.test(chunk)).length;
+
+  const uniqueOps = countOpsIn(text);
 
   // Verifica tese na introdução
   const intro = paragraphs[0] || "";
+  const introWc = intro.split(/\s+/).filter(Boolean).length;
   const introHasThesis =
-    intro.split(/\s+/).filter(Boolean).length >= 25 &&
-    /(?:problema|impasse|entrave|desafio|lacuna|neglig[êe]ncia|desigualdade|invisibilidade|falta|aus[êe]ncia|urg[êe]ncia|necess[áa]rio|evidencia|agrava|perpetua|compromete|limita|decorre|causa)/i.test(
+    introWc >= 22 &&
+    /(?:problema|impasse|entrave|desafio|lacuna|neglig[êe]ncia|omiss[ãa]o|desigualdade|invisibilidade|invis[íi]ve(?:l|is)|marginalizad|privad[oa]|falta|aus[êe]ncia|urg[êe]ncia|necess[áa]rio|fundamental|essencial|evidencia|agrava|perpetua|compromete|limita|decorre|causa|prejudica|afeta|dificulta|impede|demanda|exige|revela|contradi[çc][ãa]o|permanece|encontra\\s+paralelo|quest[ãa]o\\s+central|torna-se|tornou-se|nota-se|percebe-se|verifica-se|nesse\\s+sentido|diante\\s+disso)/i.test(
       intro,
     );
 
-  // Verifica profundidade e equilíbrio dos desenvolvimentos (D1 e D2)
-  const devParagraphs = paragraphs.length >= 4 ? paragraphs.slice(1, paragraphs.length - 1) : paragraphs.slice(1);
-  const substantialDevs = devParagraphs.filter((p) => p.split(/\s+/).filter(Boolean).length >= 40).length;
+  // Verifica profundidade e argumentação individual de cada desenvolvimento (D1 e D2)
+  const devParagraphs =
+    paragraphs.length >= 4
+      ? paragraphs.slice(1, paragraphs.length - 1)
+      : paragraphs.slice(1);
+
+  const devStats = devParagraphs.map((p, idx) => {
+    const wc = p.split(/\s+/).filter(Boolean).length;
+    const ops = countOpsIn(p);
+    return {
+      index: idx + 1,
+      wc,
+      ops,
+      substantial: wc >= 35,
+      argued: wc >= 30 && ops >= 1,
+    };
+  });
+
+  const substantialDevs = devStats.filter((d) => d.substantial).length;
+  const arguedDevs = devStats.filter((d) => d.argued).length;
+  const weakestDev = [...devStats].sort((a, b) => a.wc - b.wc)[0];
 
   // Verifica se D1 e D2 não são repetição um do outro (similaridade Jaccard)
   let redundantDevs = false;
@@ -1047,31 +1094,59 @@ function avaliarC3(
   } else if (uniqueOps < 2 || substantialDevs === 0) {
     score = 80;
     feedback =
-      "Projeto de texto frágil: os parágrafos de desenvolvimento ainda são rasos ou predominantemente expositivos, com pouca articulação de causas e consequências.";
+      "Projeto de texto frágil: os parágrafos de desenvolvimento ainda são curtos ou predominantemente expositivos, com poucas relações de causa e consequência.";
     nextStep = "Em cada desenvolvimento, siga: tópico frasal (ideia) → explicação da causa → comprovação/exemplo → consequência crítica.";
   } else if (redundantDevs) {
     score = 120;
     feedback =
-      "Projeto de texto com redundância argumentativa: os parágrafos de desenvolvimento repetem ideias muito semelhantes em vez de explorar ângulos complementares.";
+      "Projeto de texto com redundância argumentativa: D1 e D2 repetem ideias muito semelhantes em vez de explorar ângulos complementares.";
     nextStep = "Dedique o Desenvolvimento 1 a uma causa (ex.: omissão estatal) e o Desenvolvimento 2 a outro fator (ex.: aspecto cultural ou econômico).";
-  } else if (uniqueOps < 4 || !introHasThesis || substantialDevs < 2 || wordCount < 210 || topicAdherence.status === "parcial") {
-    score = uniqueOps >= 3 && introHasThesis && wordCount >= 180 ? 160 : 120;
-    if (score === 160) {
-      feedback =
-        "Bom projeto de texto, com defesa clara da tese e desenvolvimento organizado das ideias, restando apenas pequenos ajustes de aprofundamento argumentativo.";
-      nextStep =
-        "Garanta dois desenvolvimentos equilibrados (cerca de 6–8 linhas cada) explicitando causa e consequência de cada argumento.";
-    } else {
-      feedback =
-        "Projeto de texto presente, mas com argumentação ainda previsível ou pouco desdobrada em um dos parágrafos.";
-      nextStep =
-        "Anuncie claramente sua tese na introdução e desenvolva dois argumentos completos (mínimo ~45 palavras em cada desenvolvimento) sem lacunas.";
-    }
-  } else {
+  } else if (
+    paragraphs.length >= 4 &&
+    introHasThesis &&
+    substantialDevs >= 2 &&
+    arguedDevs >= 2 &&
+    uniqueOps >= 4 &&
+    wordCount >= 165 &&
+    topicAdherence.status === "completo"
+  ) {
     score = 200;
-    feedback =
-      "Projeto de texto estratégico e autoral: tese nítida na introdução, dois desenvolvimentos consistentes com relações claras de causa e consequência e fechamento coerente.";
-    nextStep = "Excelente progressão argumentativa! Mantenha o equilíbrio entre os dois desenvolvimentos.";
+    feedback = `Projeto de texto estratégico e autoral (${paragraphs.length} parágrafos, ${wordCount} palavras): tese clara na introdução e ${arguedDevs} desenvolvimentos consistentes articulando causas e consequências com fluidez.`;
+    nextStep = "Excelente progressão argumentativa! Mantenha o equilíbrio e a relação direta de cada argumento com a intervenção final.";
+  } else if (
+    (introHasThesis || arguedDevs >= 1) &&
+    substantialDevs >= 1 &&
+    uniqueOps >= 2 &&
+    wordCount >= 140 &&
+    topicAdherence.status !== "parcial"
+  ) {
+    score = 160;
+    const gapDetail = !introHasThesis
+      ? "a tese na introdução pode antecipar de forma mais explícita os dois eixos de D1 e D2"
+      : substantialDevs < 2 && weakestDev
+      ? `o Desenvolvimento ${weakestDev.index} (${weakestDev.wc} palavras) está mais curto que o ideal — aprofundá-lo garante os +40 pontos`
+      : wordCount < 165
+      ? `a extensão total (${wordCount} palavras) ainda permite ampliar um pouco o desdobramento dos argumentos`
+      : "vale explicitar ainda mais a relação de causa e consequência dentro de um dos desenvolvimentos";
+    feedback = `Bom projeto de texto, com defesa clara de ponto de vista e organização lógica em ${paragraphs.length} parágrafos; para chegar a 200 na C3, ${gapDetail}.`;
+    nextStep = weakestDev && weakestDev.wc < 40
+      ? `Amplie o Desenvolvimento ${weakestDev.index} (atualmente com ${weakestDev.wc} palavras) explicando a causa do problema e suas consequências sociais.`
+      : "Explicite na tese os dois argumentos centrais e conecte ambos diretamente à proposta de intervenção.";
+  } else {
+    score = 120;
+    const specificGap =
+      topicAdherence.status === "parcial"
+        ? "a abordagem parcial do recorte temático limita a defesa da tese"
+        : !introHasThesis
+        ? `a introdução (${introWc} palavras) ainda não delimita com clareza o posicionamento que será defendido`
+        : weakestDev && weakestDev.wc < 35
+        ? `o Desenvolvimento ${weakestDev.index} (${weakestDev.wc} palavras) está pouco desdobrado`
+        : "os parágrafos centrais precisam conectar causas, exemplos e consequências com mais profundidade";
+    feedback = `Projeto de texto mediano (${wordCount} palavras): ${specificGap}.`;
+    nextStep =
+      weakestDev && weakestDev.wc < 35
+        ? `Desenvolva melhor o D${weakestDev.index} (~45+ palavras), unindo afirmação inicial + repertório/exemplo + consequência para o tema.`
+        : "Anuncie sua tese claramente na introdução e aprofunde dois argumentos distintos em D1 e D2.";
   }
 
   return { score, feedback, nextStep };
@@ -1092,9 +1167,9 @@ function avaliarC4(
   repeatedConnectors: string[];
 } {
   const interParagraphOpeners = [
-    /^(?:em\s+primeiro\s+lugar|primeiramente|a\s+princ[íi]pio|de\s+in[íi]cio|em\s+uma\s+primeira\s+an[áa]lise|em\s+primeiro\s+plano|sob\s+essa\s+(?:[óo]tica|perspectiva)|sob\s+esse\s+prisma|diante\s+desse\s+(?:cen[áa]rio|contexto)|de\s+um\s+lado|inicialmente|nesse\s+contexto|nesse\s+sentido)/i,
-    /^(?:em\s+segundo\s+lugar|ademais|outrossim|al[ée]m\s+disso|por\s+outro\s+lado|paralelamente|somado\s+a\s+isso|sob\s+outro\s+prisma|al[ée]m\s+do\s+mais|em\s+contrapartida|de\s+outro\s+lado|a\s+esse\s+(?:cen[áa]rio|quadro)\s+soma-se|outro\s+(?:fator|ponto|aspecto))/i,
-    /^(?:portanto|diante\s+disso|diante\s+do\s+exposto|infere-se|conclui-se|logo|em\s+suma|desse\s+modo|dessa\s+forma|assim|urge,?\s+portanto|em\s+s[íi]ntese|frente\s+ao\s+exposto)/i,
+    /^(?:em\s+primeiro\s+lugar|primeiramente|a\s+princ[íi]pio|de\s+in[íi]cio|em\s+uma\s+primeira\s+an[áa]lise|em\s+primeiro\s+plano|em\s+an[áa]lise\s+inicial|cabe\s+(?:destacar|ressaltar|pontuar)|[ée]\s+imperativo|sob\s+essa\s+(?:[óo]tica|perspectiva)|sob\s+esse\s+prisma|diante\s+desse\s+(?:cen[áa]rio|contexto|panorama)|de\s+um\s+lado|inicialmente|nesse\s+(?:contexto|sentido|panorama)|no\s+que\s+tange|no\s+que\s+se\s+refere)/i,
+    /^(?:em\s+segundo\s+lugar|ademais|outrossim|al[ée]m\s+disso|por\s+outro\s+lado|paralelamente|somado\s+a\s+isso|soma-se\s+a\s+isso|sob\s+outro\s+prisma|al[ée]m\s+do\s+mais|em\s+contrapartida|de\s+outro\s+lado|a\s+esse\s+(?:cen[áa]rio|quadro)\s+soma-se|outro\s+(?:fator|ponto|aspecto|entrave))/i,
+    /^(?:portanto|diante\s+disso|diante\s+do\s+exposto|em\s+face\s+disso|em\s+suma|infere-se|conclui-se|logo|desse\s+modo|dessa\s+forma|dessa\s+maneira|assim|sendo\s+assim|por\s+conseguinte|urge,?\s+portanto|em\s+s[íi]ntese|frente\s+ao\s+exposto)/i,
   ];
 
   let interCount = 0;
@@ -1108,12 +1183,13 @@ function avaliarC4(
   const intraCatalog = [
     "além disso", "no entanto", "todavia", "contudo", "porém", "entretanto",
     "visto que", "desse modo", "nesse sentido", "por conseguinte", "dessa forma",
+    "dessa maneira", "por isso", "porque", "pois", "já que", "sendo assim",
     "isto é", "ou seja", "com efeito", "haja vista", "consequentemente",
     "assim", "portanto", "logo", "embora", "apesar de", "posto que", "ainda que",
     "de modo que", "com o intuito de", "a fim de", "por meio de", "sob essa ótica",
     "nesse cenário", "nessa perspectiva", "diante disso", "em virtude de", "uma vez que",
     "nesse contexto", "por outro lado", "em contrapartida", "ademais", "outrossim",
-    "paralelamente", "conforme", "segundo",
+    "paralelamente", "conforme", "segundo", "sob essa perspectiva", "em razão de",
   ];
 
   const connectorFreq = new Map<string, number>();
@@ -1233,22 +1309,22 @@ function avaliarC5(
     paragraphs.length >= 2 && lastParagraph.length >= 40 ? lastParagraph : tailWords;
 
   const actionVerbs =
-    "criar|elaborar|implementar|promover|garantir|assegurar|fiscalizar|combater|fomentar|investir|articular|desenvolver|ampliar|expandir|fortalecer|regulamentar|ofertar|oferecer|acelerar|incluir|integrar|capacitar|viabilizar|realizar|instituir|atualizar|revisar|reformular|conscientizar|incentivar|construir|estabelecer|adotar|estruturar|priorizar|reduzir|disponibilizar|democratizar|proporcionar|reverter";
+    "criar|crie[m]?|elaborar|elabore[m]?|implementar|implemente[m]?|promover|promova[m]?|garantir|garanta[m]?|assegurar|assegure[m]?|fiscalizar|fiscalize[m]?|combater|combata[m]?|fomentar|fomente[m]?|investir|invista[m]?|articular|articule[m]?|desenvolver|desenvolva[m]?|ampliar|amplie[m]?|expandir|expanda[m]?|fortalecer|fortale[çc]a[m]?|regulamentar|regulamente[m]?|ofertar|oferte[m]?|oferecer|ofere[çc]a[m]?|acelerar|incluir|inclua[m]?|integrar|capacitar|viabilizar|realizar|instituir|institua[m]?|atualizar|revisar|reformular|reformule[m]?|conscientizar|incentivar|construir|estabelecer|adotar|estruturar|priorizar|reduzir|disponibilizar|democratizar|proporcionar|reverter|financiar|financie[m]?|aplicar|aprovar";
 
   const agentRgx = ptRegex(
-    "(?:governo\\s*(?:federal|estadual|municipal)?|minist[ée]rio(?:\\s+d[aeo]s?\\s+[A-ZÀ-ÿa-zà-ÿ]+(?:\\s+[A-ZÀ-ÿa-zà-ÿ]+){0,2})?|secretarias?\\s*(?:de\\s+[A-ZÀ-ÿa-zà-ÿ]+|municipais|estaduais)?|poder\\s+(?:p[úu]blico|executivo|legislativo|judici[áa]rio)|estado|prefeituras?|congresso\\s+nacional|escolas?|institui[çc][õo]es\\s+de\\s+ensino|universidades?|ongs?|terceiro\\s+setor|fam[íi]lias?|m[íi]dia|imprensa|empresas\\s+de\\s+tecnologia|plataformas\\s+digitais|setor\\s+privado|sus|sistema\\s+[úu]nico\\s+de\\s+sa[úu]de|tribunal\\s+de\\s+contas|defensoria\\s+p[úu]blica|minist[ée]rio\\s+p[úu]blico)",
+    "(?:governo\\s*(?:federal|estadual|municipal)?|minist[ée]rios?(?:\\s+d[aeo]s?\\s+[A-ZÀ-ÿa-zà-ÿ]+(?:\\s+[A-ZÀ-ÿa-zà-ÿ]+){0,3})?|secretarias?\\s*(?:de\\s+[A-ZÀ-ÿa-zà-ÿ]+|municipais|estaduais)?|poder\\s+(?:p[úu]blico|executivo|legislativo|judici[áa]rio)|estado|uni[ãa]o|prefeituras?|munic[íi]pios|congresso\\s+nacional|senado(?:\\s+federal)?|c[âa]mara\\s+(?:dos\\s+deputados|municipais)?|escolas?|institui[çc][õo]es\\s+de\\s+ensino|comunidade\\s+escolar|universidades?|ongs?|terceiro\\s+setor|sociedade\\s+civil|fam[íi]lias?|m[íi]dia|imprensa|ve[íi]culos\\s+de\\s+comunica[çc][ãa]o|empresas?(?:\\s+de\\s+tecnologia)?|plataformas\\s+digitais|setor\\s+privado|iniciativa\\s+privada|sus|mec|inep|ancine|anatel|procon|fnde|sistema\\s+[úu]nico\\s+de\\s+sa[úu]de|tribuna(?:l|is)\\s+de\\s+(?:contas|justi[çc]a)|conselho\\s+nacional\\s+de\\s+justi[çc]a|defensoria\\s+p[úu]blica|minist[ée]rio\\s+p[úu]blico|conselho\\s+tutelar|agentes\\s+comunit[áa]rios)",
   );
   const actionRgx = ptRegex(
-    `(?:deve[mr]?|precisa[mr]?|necessita[mr]?)\\s+(?:${actionVerbs})|(?:cabe|compete)\\s+(?:ao|à|aos|às)[^.!?]{3,180}?(?:${actionVerbs})|(?:[ée]\\s+(?:necess[áa]rio|fundamental|imperativo|urgente|preciso)\\s+que|urge\\s+que)[^.!?]{3,140}?(?:${actionVerbs}|crie[m]?|amplie[m]?|implemente[m]?|promova[m]?|garanta[m]?|fiscalize[m]?|invista[m]?|desenvolva[m]?)`,
+    `(?:deve[mr]?|deve-se|precisa[mr]?|necessita[mr]?)\\s+(?:${actionVerbs})|(?:cabe|compete)\\s+(?:ao|à|aos|às)[^.!?]{3,200}?(?:${actionVerbs})|(?:(?:[ée]|torna-se)\\s+(?:necess[áa]rio|fundamental|imperativo|urgente|preciso|imprescind[íi]vel)|prop[õo]e-se|urge)\\s+que[^.!?]{3,220}?(?:${actionVerbs})`,
   );
   const meansRgx = ptRegex(
-    "(?:por\\s+meio\\s+de|mediante|atrav[ée]s\\s+de|por\\s+interm[ée]dio\\s+de|com\\s+o\\s+aux[íi]lio\\s+de|a\\s+partir\\s+de|em\\s+parceria\\s+com|em\\s+conjunto\\s+com|via\\s+)[^,.;!?]{4,65}",
+    "(?:por\\s+meio\\s+de|mediante|atrav[ée]s\\s+de|por\\s+interm[ée]dio\\s+de|utilizando|com\\s+o\\s+aux[íi]lio\\s+de|com\\s+base\\s+em|com\\s+apoio\\s+d[aeo]|a\\s+partir\\s+de|em\\s+parceria\\s+com|em\\s+articula[çc][ãa]o\\s+com|em\\s+conjunto\\s+com|financiad[oa]s?\\s+por|via\\s+|com\\s+(?:produ[çc][ãa]o|cria[çc][ãa]o|repasses?|verbas?|recursos?|campanhas?|aulas?|oficinas?|palestras?)\\s+d?[aeo]?)[^,.;!?]{3,80}",
   );
   const effectRgx = ptRegex(
-    "(?:a\\s+fim\\s+de|com\\s+o\\s+(?:intuito|objetivo|prop[óo]sito|fito)\\s+de|visando\\s+(?:a|à)|de\\s+modo\\s+a|com\\s+vistas\\s+a|para\\s+que\\s+[^,.;!?]{5,55}|para\\s+(?:garantir|assegurar|combater|mitigar|reduzir|eliminar|melhorar|transformar|reverter|promover|ampliar|proteger|democratizar|efetivar|ajudar|fortalecer)[^,.;!?]{3,55}|assim,\\s+ser[áa]\\s+poss[íi]vel[^.!?]{5,60}|desse\\s+modo,\\s+(?:a|o|ser[áa])[^.!?]{5,60})",
+    "(?:a\\s+fim\\s+de|com\\s+o\\s+(?:intuito|objetivo|prop[óo]sito|fito)\\s+de|visando\\s+(?:a|à|garantir|assegurar|promover|reduzir|combater|ampliar)|visa\\s+(?:garantir|assegurar|promover|reduzir|combater|ampliar|construir)|com\\s+vistas\\s+a|para\\s+que\\s+[^,.;!?]{5,75}|para\\s+(?:garantir|assegurar|combater|mitigar|reduzir|eliminar|melhorar|transformar|reverter|promover|ampliar|proteger|democratizar|efetivar|ajudar|fortalecer|construir|erradicar|minimizar|valorizar|enfrentar|romper|aplicar|coibir|formar|educar|prevenir|evitar|solucionar|resolver)[^,.;!?]{3,75}|(?:garantindo|formando|assegurando|promovendo|permitindo|contribuindo)\\s+(?:que|para|cidad[ãa]os|a|o)[^.!?]{5,75}|assim,\\s+ser[áa]\\s+poss[íi]vel[^.!?]{5,75}|desse\\s+modo,\\s+(?:a|o|ser[áa])[^.!?]{5,75})",
   );
   const detailingRgx = new RegExp(
-    "(?:,\\s*(?:(?:órgão|entidade|instituição)\\s+[^,.;!?]{4,55}|responsáve(?:l|is)\\s+por\\s+[^,.;!?]{4,50}|encarregad[oa]s?\\s+de\\s+[^,.;!?]{4,50}|em\\s+especial\\s+[^,.;!?]{4,45}|especialmente\\s+[^,.;!?]{4,45}|sobretudo\\s+[^,.;!?]{4,45}|como\\s+[^,.;!?]{6,45}|tais\\s+como\\s+[^,.;!?]{6,45}|a\\s+exemplo\\s+de\\s+[^,.;!?]{6,45}|com\\s+foco\\s+(?:em|inicial|priorit[áa]rio)[^,.;!?]{4,50}|voltad[ao]s?\\s+(?:a|ao|à|para)[^,.;!?]{4,45}|destinad[ao]s?\\s+(?:a|ao|à|para)[^,.;!?]{4,45}|auditad[ao]s?\\s+por[^,.;!?]{4,40}|com\\s+verbas?\\s+[^,.;!?]{4,40}|com\\s+fiscaliza[çc][ãa]o[^,.;!?]{4,40})|–[^–]{8,65}–|—[^—]{8,65}—|\\b(?:por\\s+meio\\s+de|mediante)\\b[^.!?]{24,}\\b(?:e|com|aliando|envolvendo|contando|incluindo|priorizando)\\b[^.!?]{12,})",
+    "(?:,\\s*(?:(?:[óo]rg[ãa]o|entidade|institui[çc][ãa]o|pasta|programa|iniciativa|medida)\\s+[^,.;!?]{4,65}|respons[áa]ve(?:l|is)\\s+por\\s+[^,.;!?]{4,60}|encarregad[oa]s?\\s+de\\s+[^,.;!?]{4,60}|em\\s+especial\\s+[^,.;!?]{4,55}|especialmente\\s+[^,.;!?]{4,55}|sobretudo\\s+[^,.;!?]{4,55}|como\\s+[^,.;!?]{6,60}|tais\\s+como\\s+[^,.;!?]{6,60}|a\\s+exemplo\\s+de\\s+[^,.;!?]{6,60}|com\\s+foco\\s+(?:em|inicial|priorit[áa]rio|nas?|nos?)[^,.;!?]{4,60}|voltad[ao]s?\\s+(?:a|ao|[àa]|para)[^,.;!?]{4,60}|destinad[ao]s?\\s+(?:a|ao|[àa]|para)[^,.;!?]{4,60}|auditad[ao]s?\\s+por[^,.;!?]{4,55}|financiad[ao]s?\\s+por[^,.;!?]{4,60}|elaborad[ao]s?\\s+[^,.;!?]{5,60}|com\\s+(?:meta|cobertura|bolsas?|produ[çc][ãa]o|capacita[çc][ãa]o|verbas?|recursos?|fiscaliza[çc][ãa]o)[^,.;!?]{4,60}|aliando[^,.;!?]{5,60}|contando\\s+com[^,.;!?]{5,60})|\\([^)]{8,75}\\)|–[^–]{8,75}–|—[^—]{8,75}—|\\b(?:por\\s+meio\\s+de|mediante|com\\s+recursos?|devem?\\s+contar\\s+com)\\b[^.!?]{18,}\\b(?:e|com|aliando|envolvendo|contando|incluindo|priorizando)\\b[^.!?]{10,})",
     "i",
   );
 
@@ -1393,10 +1469,10 @@ function avaliarParagrafos(
       }
     } else {
       const hasOpener =
-        /^(?:em\s+primeiro|primeiramente|a\s+princ[íi]pio|em\s+segundo|ademais|outrossim|al[ée]m\s+disso|por\s+outro\s+lado|sob\s+essa|diante|nesse|paralelamente|somado)/i.test(
+        /^(?:em\s+primeiro|primeiramente|a\s+princ[íi]pio|de\s+in[íi]cio|em\s+an[áa]lise\s+inicial|em\s+segundo|ademais|outrossim|al[ée]m\s+disso|al[ée]m\s+do\s+mais|por\s+outro\s+lado|sob\s+essa|sob\s+esse|diante|nesse|nessa|desse|dessa|em\s+contrapartida|paralelamente|somado|soma-se|cabe\s+destacar|cabe\s+ressaltar|no\s+que\s+tange)/i.test(
           p.trim(),
         );
-      if (wc < 38) {
+      if (wc < 32) {
         status = "incompleto";
         comment = `${role} raso (${wc} palavras). Aprofunde a causa/consequência do argumento com um exemplo concreto ou repertório.`;
       } else if (!hasOpener) {
@@ -1677,15 +1753,28 @@ export function evaluateEssayHeuristically(
     { id: "C5", name: "Proposta de intervenção", score: r5.score },
   ].sort((a, b) => a.score - b.score)[0]!;
 
+  const highestComp = [
+    { id: "C1", name: "Norma culta", score: r1.score },
+    { id: "C2", name: "Tema e repertório", score: r2.score },
+    { id: "C3", name: "Projeto de texto", score: r3.score },
+    { id: "C4", name: "Coesão", score: r4.score },
+    { id: "C5", name: "Proposta de intervenção", score: r5.score },
+  ].sort((a, b) => b.score - a.score)[0]!;
+
+  const repSnippet =
+    r2.repertoireFound.length > 0
+      ? `Destaque para ${r2.repertoireFound[0]?.label}`
+      : "Sem repertório sociocultural externo identificado";
+
   let overallSummary: string;
   if (totalScore >= 920) {
-    overallSummary = `Redação de altíssimo nível (${totalScore}/1000), alinhada ao padrão de excelência do INEP. Estrutura dissertativa madura, boa articulação temática e argumento convincente.`;
+    overallSummary = `Redação de altíssimo nível (${totalScore}/1000 em ${textMetrics.wordCount} palavras), alinhada ao padrão de excelência do INEP. ${repSnippet}, projeto bem encadeado e proposta de intervenção completa (${c5FoundCount}/5 elementos).`;
   } else if (totalScore >= 800) {
-    overallSummary = `Ótima base dissertativa (${totalScore}/1000). Você já demonstra domínio consistente do modelo ENEM; o ganho mais rápido para passar de ${Math.max(900, targetNum)} está em ${lowestComp.id} (${lowestComp.name}: ${lowestComp.score}/200).`;
+    overallSummary = `Ótima base dissertativa (${totalScore}/1000 · destaque em ${highestComp.id}: ${highestComp.score}/200). O ganho mais rápido para superar ${Math.max(900, targetNum)} está em ${lowestComp.id} (${lowestComp.name}: ${lowestComp.score}/200).`;
   } else if (totalScore >= 640) {
-    overallSummary = `Redação intermediária (${totalScore}/1000), com estrutura compreensível, mas com perdas evitáveis principalmente em ${lowestComp.id} (${lowestComp.name}: ${lowestComp.score}/200). Ajustando os pontos listados abaixo, sua nota sobe rapidamente.`;
+    overallSummary = `Redação intermediária (${totalScore}/1000 em ${paragraphs.length} parágrafos), com ponto forte em ${highestComp.id} (${highestComp.score}/200), mas perdas evitáveis principalmente em ${lowestComp.id} (${lowestComp.name}: ${lowestComp.score}/200).`;
   } else {
-    overallSummary = `Redação em fase de construção (${totalScore}/1000). Foque primeiro em consolidar os 4 parágrafos, garantir aderência direta ao tema e corrigir ${lowestComp.id} (${lowestComp.name}: ${lowestComp.score}/200).`;
+    overallSummary = `Redação em fase inicial (${totalScore}/1000). ${repSnippet}; priorize consolidar os 4 parágrafos (${textMetrics.wordCount} palavras até aqui) e evoluir em ${lowestComp.id} (${lowestComp.name}: ${lowestComp.score}/200).`;
   }
 
   // ── Pontos fortes concretos ──

@@ -1441,7 +1441,7 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
   const { preferences } = useUserPreferences();
   const { user } = useAuth();
   const { stats: essayStats, essays } = useEssays();
-  const { chartStyle, showChartGoalLine, reducedMotion } = useTheme();
+  const { chartStyle, setChartStyle, showChartGoalLine, reducedMotion } = useTheme();
   const targetScoreNum = preferences?.targetScore ? parseInt(preferences.targetScore, 10) : 900;
 
   const [replayTick, setReplayTick] = useState(0);
@@ -1713,7 +1713,33 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
                   : "Últimas cinco redações avaliadas"}
               </p>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div
+                className="inline-flex items-center rounded-full border border-border bg-secondary/45 p-0.5 text-[11px] font-semibold"
+                role="group"
+                aria-label="Estilo do gráfico de evolução"
+              >
+                {(
+                  [
+                    { id: "line", label: "Linha" },
+                    { id: "area", label: "Curva" },
+                    { id: "bar", label: "Colunas" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setChartStyle(opt.id)}
+                    className={`rounded-full px-2.5 py-0.5 transition-colors cursor-pointer ${
+                      chartStyle === opt.id
+                        ? "bg-primary text-primary-foreground shadow-2xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
               <span className="tabular-nums rounded-full bg-accent px-3 py-1 text-xs font-semibold text-primary">
                 {essayStats.totalCompleted > 1
                   ? `${essayStats.evolutionPercent >= 0 ? "+" : ""}${essayStats.evolutionPercent}%`
@@ -1722,11 +1748,11 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
               <button
                 type="button"
                 onClick={() => goTo("configuracoes")}
-                title="Personalizar formato do gráfico nas Configurações"
+                title="Personalizar formato do gráfico e linha da meta nas Configurações"
                 className="btn-tactile inline-flex items-center gap-1.5 rounded-full border border-border bg-background/70 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground hover:border-primary/40 hover:text-foreground cursor-pointer"
               >
                 <Settings className="size-3" />
-                <span className="hidden sm:inline">Personalizar</span>
+                <span className="hidden sm:inline">Configurar</span>
               </button>
             </div>
           </div>
@@ -1739,10 +1765,14 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
             >
               <defs>
                 <clipPath id="dashboardChartReveal">
-                  <rect x="0" y="0" width={490 * animProgress} height="186" />
+                  <rect x="0" y="-32" width={490 * animProgress} height="236" />
                 </clipPath>
                 <linearGradient id="dashboardEvoAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="currentColor" stopOpacity="0.28" />
+                  <stop offset="0%" stopColor="currentColor" stopOpacity="0.3" />
+                  <stop offset="100%" stopColor="currentColor" stopOpacity="0.0" />
+                </linearGradient>
+                <linearGradient id="dashboardEvoLineTint" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="currentColor" stopOpacity="0.12" />
                   <stop offset="100%" stopColor="currentColor" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
@@ -1867,11 +1897,19 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
               {/* MODO LINHA ("line") OU CURVA COM ÁREA ("area") */}
               {chartStyle !== "bar" && (
                 <>
-                  {/* Área preenchida sob a curva (no modo "area") */}
+                  {/* Área preenchida sob a linha / curva */}
                   {chartStyle === "area" && smoothAreaPathD && (
                     <path
                       d={smoothAreaPathD}
                       fill="url(#dashboardEvoAreaGrad)"
+                      clipPath="url(#dashboardChartReveal)"
+                      className="text-primary"
+                    />
+                  )}
+                  {chartStyle === "line" && filledNodes.length >= 2 && (
+                    <path
+                      d={`${linePathD} L ${filledNodes[filledNodes.length - 1]!.x} ${chartBottom} L ${filledNodes[0]!.x} ${chartBottom} Z`}
+                      fill="url(#dashboardEvoLineTint)"
                       clipPath="url(#dashboardChartReveal)"
                       className="text-primary"
                     />
@@ -1942,11 +1980,8 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
 
                         {slot.hasEssay ? (
                           <g
-                            style={{
-                              opacity: pointScale,
-                              transform: `translate(${cx}px, ${cy}px) scale(${0.5 + 0.5 * pointScale})`,
-                              transformOrigin: "0 0",
-                            }}
+                            transform={`translate(${cx}, ${cy}) scale(${0.5 + 0.5 * pointScale})`}
+                            style={{ opacity: pointScale }}
                           >
                             {(isHovered || slot.index === filledNodes.length - 1) && (
                               <circle
