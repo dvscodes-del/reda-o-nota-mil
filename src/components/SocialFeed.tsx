@@ -16,6 +16,7 @@ import { useEssays } from "@/context/EssaysContext";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { SafeAvatar } from "./SafeAvatar";
 
 // ─────────────────────────────────────────────
 // Tipos
@@ -109,17 +110,13 @@ function MutualAvatarStack({ mutuals }: { mutuals: { name: string; avatar: strin
   return (
     <div className="flex -space-x-1 shrink-0 items-center mr-0.5">
       {shown.map((m, idx) => (
-        <div
+        <SafeAvatar
           key={idx}
-          className="size-3.5 rounded-full overflow-hidden border border-background bg-primary/20 text-[7px] font-bold text-primary grid place-items-center ring-1 ring-border shrink-0"
+          src={m.avatar}
+          name={m.name}
           title={m.name}
-        >
-          {m.avatar ? (
-            <img src={m.avatar} alt={m.name} className="w-full h-full object-cover" />
-          ) : (
-            (m.name[0] || "?").toUpperCase()
-          )}
-        </div>
+          className="size-3.5 rounded-full overflow-hidden border border-background bg-primary/20 text-[7px] font-bold text-primary grid place-items-center ring-1 ring-border shrink-0"
+        />
       ))}
     </div>
   );
@@ -172,13 +169,20 @@ function getYouTubeEmbedUrl(url?: string | null): string | null {
 // Avatar com anel e iniciais
 // ─────────────────────────────────────────────
 function Avatar({ name, url, size = 10, ring = false, onClick }: { name?: string | null | undefined; url?: string | null | undefined; size?: number | undefined; ring?: boolean | undefined; onClick?: (() => void) | undefined }) {
-  const initials = ((name ?? "?")[0] || "?").toUpperCase();
-  const cls = `size-${size} shrink-0 rounded-full overflow-hidden grid place-items-center bg-gradient-to-br from-primary to-primary/70 text-primary-foreground font-bold text-sm select-none ${ring ? "ring-2 ring-primary/30 ring-offset-1 ring-offset-background" : ""} ${onClick ? "cursor-pointer hover:opacity-90 transition-opacity" : ""}`;
-  return (
-    <div className={cls} onClick={onClick}>
-      {url ? <img src={url} alt={name ?? ""} className="w-full h-full object-cover" /> : initials}
-    </div>
-  );
+  const sizeCls =
+    size === 7
+      ? "size-7 text-xs"
+      : size === 8
+      ? "size-8 text-xs"
+      : size === 9
+      ? "size-9 text-sm"
+      : size === 11
+      ? "size-11 text-sm"
+      : size === 12
+      ? "size-12 text-base"
+      : "size-10 text-sm";
+  const cls = `${sizeCls} shrink-0 rounded-full overflow-hidden grid place-items-center bg-gradient-to-br from-primary to-primary/70 text-primary-foreground font-bold select-none ${ring ? "ring-2 ring-primary/30 ring-offset-1 ring-offset-background" : ""} ${onClick ? "cursor-pointer hover:opacity-90 transition-opacity" : ""}`;
+  return <SafeAvatar src={url} name={name} className={cls} onClick={onClick} />;
 }
 
 // ─────────────────────────────────────────────
@@ -235,12 +239,13 @@ function StoriesBar({ currentUserName, currentUserAvatar, onWritePost, onSelectT
         title="Criar publicação"
       >
         <div className="relative size-16">
-          <div className="size-16 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 border-2 border-dashed border-primary/40 group-hover:border-primary transition-colors grid place-items-center overflow-hidden">
-            {currentUserAvatar
-              ? <img src={currentUserAvatar} alt="" className="w-full h-full object-cover opacity-70 group-hover:opacity-100 transition-opacity" />
-              : <span className="text-xl font-bold text-primary">{((currentUserName ?? "?")[0] || "?").toUpperCase()}</span>
-            }
-          </div>
+          <SafeAvatar
+            src={currentUserAvatar}
+            name={currentUserName}
+            className="size-16 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 border-2 border-dashed border-primary/40 group-hover:border-primary transition-colors grid place-items-center overflow-hidden"
+            imgClassName="w-full h-full object-cover opacity-70 group-hover:opacity-100 transition-opacity"
+            fallbackClassName="text-xl font-bold text-primary"
+          />
           <div className="absolute -bottom-0.5 -right-0.5 size-5 rounded-full bg-primary text-primary-foreground grid place-items-center border-2 border-background shadow-xs">
             <span className="text-[10px] font-black leading-none">+</span>
           </div>

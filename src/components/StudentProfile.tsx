@@ -6,6 +6,7 @@ import {
   ArrowLeft
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SafeAvatar } from "./SafeAvatar";
 import { useAuth } from "@/context/AuthContext";
 import { useUserPreferences } from "@/context/UserPreferencesContext";
 import { useEssays } from "@/context/EssaysContext";
@@ -339,13 +340,12 @@ export function StudentProfile({
                 onClick={() => loadProfile(p)}
                 className="flex items-center gap-3 p-3 hover:bg-accent rounded-lg cursor-pointer transition-colors"
               >
-                {p.avatar_url ? (
-                  <img src={p.avatar_url} className="size-10 rounded-full object-cover" />
-                ) : (
-                  <div className="grid size-10 place-items-center rounded-full bg-primary/10 text-primary font-bold">
-                    {p.name ? p.name.substring(0,2).toUpperCase() : "US"}
-                  </div>
-                )}
+                <SafeAvatar
+                  src={p.avatar_url}
+                  name={p.name}
+                  fallbackText={p.name ? p.name.substring(0, 2).toUpperCase() : "US"}
+                  className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary font-bold overflow-hidden"
+                />
                 <div>
                   <p className="font-bold text-sm">{p.name || "Estudante"}</p>
                 </div>
@@ -376,10 +376,13 @@ export function StudentProfile({
                   <Loader2 className="size-8 animate-spin" />
                   <span className="text-[10px] font-bold">Salvando...</span>
                 </div>
-              ) : viewingProfile.avatar_url ? (
-                <img src={viewingProfile.avatar_url} alt={name} className="w-full h-full object-cover" />
               ) : (
-                name.substring(0, 2).toUpperCase()
+                <SafeAvatar
+                  src={viewingProfile.avatar_url}
+                  name={name}
+                  fallbackText={name.substring(0, 2).toUpperCase()}
+                  className="w-full h-full grid place-items-center overflow-hidden"
+                />
               )}
 
               {isOwnProfile && !isUploading && (

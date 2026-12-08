@@ -3,6 +3,7 @@ import { Messages } from "./Messages";
 import { Notifications } from "./Notifications";
 import { SocialFeed } from "./SocialFeed";
 import { BrandMark } from "./BrandMark";
+import { SafeAvatar } from "./SafeAvatar";
 import { SettingsSection, ThemeQuickToggle } from "./SettingsSection";
 import { InteractiveFlame } from "./InteractiveFlame";
 import {
@@ -1097,13 +1098,11 @@ export function EssayApp() {
                   Meta {preferences?.targetScore ? `${preferences.targetScore}` : '900+'}
                 </small>
               </div>
-              <div className="grid size-9 place-items-center rounded-full bg-accent text-primary text-xs font-bold ring-1 ring-primary/15 overflow-hidden">
-                {preferences?.avatar_url ? (
-                  <img src={preferences.avatar_url} alt="Foto de perfil" className="w-full h-full object-cover" />
-                ) : (
-                  (preferences?.full_name?.[0] || user?.email?.[0] || 'A').toUpperCase()
-                )}
-              </div>
+              <SafeAvatar
+                src={preferences?.avatar_url}
+                name={preferences?.full_name || user?.email || "A"}
+                className="grid size-9 place-items-center rounded-full bg-accent text-primary text-xs font-bold ring-1 ring-primary/15 overflow-hidden"
+              />
             </button>
           </div>
         </header>

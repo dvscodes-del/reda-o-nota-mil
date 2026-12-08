@@ -16,6 +16,7 @@ import {
   UserCheck
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SafeAvatar } from "./SafeAvatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/context/AuthContext";
 import { getChatLastReadTime, setChatLastReadTime, markChatMessagesAsRead } from "@/lib/messages";
@@ -406,19 +407,14 @@ export function Messages({ initialUser, onClearInitial }: { initialUser?: any, o
   };
 
   const getAvatar = (p: Profile, size = "size-11 sm:size-12") => {
-    if (p.avatar_url) {
-      return (
-        <img
-          src={p.avatar_url}
-          alt={p.full_name || ""}
-          className={`${size} object-cover rounded-full ring-1 ring-border`}
-        />
-      );
-    }
+    const initials = p.full_name ? p.full_name.substring(0, 2).toUpperCase() : "ES";
     return (
-      <div className={`${size} rounded-full bg-primary/10 text-primary ring-1 ring-primary/20 grid place-items-center font-bold text-sm select-none`}>
-        {p.full_name ? p.full_name.substring(0, 2).toUpperCase() : "ES"}
-      </div>
+      <SafeAvatar
+        src={p.avatar_url}
+        name={p.full_name}
+        fallbackText={initials}
+        className={`${size} rounded-full bg-primary/10 text-primary ring-1 ring-border grid place-items-center font-bold text-sm select-none overflow-hidden shrink-0`}
+      />
     );
   };
 
