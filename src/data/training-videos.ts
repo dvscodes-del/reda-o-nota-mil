@@ -57,6 +57,7 @@ export interface RecommendedChannel {
   name: string;
   handle: string;
   url: string;
+  avatarUrl: string;
   specialty: string;
   bestFor: string;
   description: string;
@@ -69,6 +70,7 @@ export const recommendedChannels: RecommendedChannel[] = [
     name: "Profinho",
     handle: "@Profinho",
     url: "https://www.youtube.com/@Profinho",
+    avatarUrl: "https://yt3.googleusercontent.com/onvHKq0OR24ESRG_JLgqwPZssUW7S8Esel4U9THvASnTjpMwGv0zisfD4NjnDRC99Czxk6_4=s900-c-k-c0x00ffffff-no-rj",
     specialty: "Estrutura prática passo a passo",
     bestFor: "Quem quer método direto para destravar introdução e desenvolvimento",
     description:
@@ -80,6 +82,7 @@ export const recommendedChannels: RecommendedChannel[] = [
     name: "Luma e ponto",
     handle: "@lumaeponto",
     url: "https://www.youtube.com/@lumaeponto",
+    avatarUrl: "https://yt3.googleusercontent.com/MJVgxBLopCVSqi2LFQCXH0SAJgO8N2mdS6gwrUxE642w2fJElsxbgru9XgqQKnbg2xhpQqOQ=s900-c-k-c0x00ffffff-no-rj",
     specialty: "Do zero ao 900+ e argumentação (C3)",
     bestFor: "Quem busca aprofundar o desenvolvimento e evitar textos rasos",
     description:
@@ -91,6 +94,7 @@ export const recommendedChannels: RecommendedChannel[] = [
     name: "Lucas Felpi",
     handle: "@LucasFelpi",
     url: "https://www.youtube.com/@LucasFelpi",
+    avatarUrl: "https://yt3.googleusercontent.com/5Kdzvw4vWDN2v8rJ8vpgdeV1g640Qp32vpcrnQkOjPX18gissZpKPdtwqtpVevnAW-GDP4l4dg=s900-c-k-c0x00ffffff-no-rj",
     specialty: "Repertórios coringa e análise de Nota 1000",
     bestFor: "Quem precisa ampliar repertório sociocultural (filmes, livros, dados)",
     description:
@@ -102,6 +106,7 @@ export const recommendedChannels: RecommendedChannel[] = [
     name: "Professora Pamba",
     handle: "@ProfessoraPamba",
     url: "https://www.youtube.com/@ProfessoraPamba",
+    avatarUrl: "https://yt3.googleusercontent.com/YN5Y0T-AHJbK0YpfeSetjjtJ_Ucxdm7IU5IwthrIJPbhpdCQzw5NR18XGRNXK38OhBTPYi5u4g=s900-c-k-c0x00ffffff-no-rj",
     specialty: "Redação estruturada e gramática aplicada",
     bestFor: "Quem quer ganhar clareza sintática e evitar desvios na Competência 1",
     description:
@@ -113,6 +118,7 @@ export const recommendedChannels: RecommendedChannel[] = [
     name: "Professor Noslen",
     handle: "@ProfessorNoslen",
     url: "https://www.youtube.com/@ProfessorNoslen",
+    avatarUrl: "https://yt3.googleusercontent.com/12a76Za8ElTlzhyGF2TIYQT99F9XXMe0FVdOaq6-D9-iBiVAgb73XhQVWiiOP1_fcnb-7zmf0A=s900-c-k-c0x00ffffff-no-rj",
     specialty: "Gramática (C1) e Competências do ENEM",
     bestFor: "Quem perde pontos por vírgula, concordância, regência ou falhas de C3",
     description:
@@ -124,6 +130,7 @@ export const recommendedChannels: RecommendedChannel[] = [
     name: "Débora Aladim",
     handle: "@deboraaladim",
     url: "https://www.youtube.com/@deboraaladim",
+    avatarUrl: "https://yt3.googleusercontent.com/ytc/AIdro_lFEtf74hQTl0uQmbVMrdocLyjP89VDf8t7L6UH963fYLMm=s900-c-k-c0x00ffffff-no-rj",
     specialty: "Revisões gerais, conclusão e contexto histórico",
     bestFor: "Quem quer revisar toda a redação rápido e amarrar bem a conclusão",
     description:
@@ -135,6 +142,7 @@ export const recommendedChannels: RecommendedChannel[] = [
     name: "Poxalulu",
     handle: "@Poxalulu",
     url: "https://www.youtube.com/@Poxalulu",
+    avatarUrl: "https://yt3.googleusercontent.com/mr-R2rvozZLhvIqBI-pmkKWqAJ38YF7vrFnBzoJeV_oTyNxWwTVDxR-tMYQ-HFLyjZSMKlML=s900-c-k-c0x00ffffff-no-rj",
     specialty: "Checklists e padrões das redações 1000",
     bestFor: "Quem quer comparar o próprio texto com padrões recorrentes de nota máxima",
     description:
@@ -146,6 +154,7 @@ export const recommendedChannels: RecommendedChannel[] = [
     name: "Jana Rabelo",
     handle: "@JanaRabelo",
     url: "https://www.youtube.com/@JanaRabelo",
+    avatarUrl: "https://yt3.googleusercontent.com/qawyEEfklg1zjGmqNr6sZRKNAAAz-FU6O9lfAZJdI8efN7EIHafIUCNbJGzi9DOrg0nDGYG6fQ=s900-c-k-c0x00ffffff-no-rj",
     specialty: "Projeto de texto estratégico (Competência 3)",
     bestFor: "Quem tem boas ideias mas sente que os parágrafos ficam desconexos",
     description:
@@ -157,6 +166,7 @@ export const recommendedChannels: RecommendedChannel[] = [
     name: "Curso Enem Gratuito",
     handle: "@CursoEnemGratuito",
     url: "https://www.youtube.com/@CursoEnemGratuito",
+    avatarUrl: "https://yt3.googleusercontent.com/6NsrkSmcK-tfZ9rxR-8SAgsfI8rlust9gmfaCMmevxrkMIQicFT68kkzaKhFl-0kegUBk9kE=s900-c-k-c0x00ffffff-no-rj",
     specialty: "Competências 4 e 5 com foco nos critérios do INEP",
     bestFor: "Quem quer dominar conectivos (C4) e os 5 elementos da intervenção (C5)",
     description:
@@ -168,6 +178,7 @@ export const recommendedChannels: RecommendedChannel[] = [
     name: "Prof. Fagner Araújo",
     handle: "@profagneraraujo",
     url: "https://www.youtube.com/@profagneraraujo",
+    avatarUrl: "https://yt3.googleusercontent.com/vlPym4lXhac8pQvCvRyrA1kIZbDV1xZ5iqksNrLzpp5JTmNo4dBt-BsbSPUnKoaV5Jg-A26IEg=s900-c-k-c0x00ffffff-no-rj",
     specialty: "Matriz do ENEM competência por competência",
     bestFor: "Quem quer estudar detalhadamente cada critério da grade oficial",
     description:

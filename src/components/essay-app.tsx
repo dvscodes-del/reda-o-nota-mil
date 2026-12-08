@@ -4488,6 +4488,39 @@ function Feedback({
 
 const WATCHED_VIDEOS_STORAGE_KEY = "aprova_red_watched_training_videos_v1";
 
+function ChannelAvatar({
+  name,
+  avatarUrl,
+  size = "md",
+}: {
+  name: string;
+  avatarUrl?: string | undefined;
+  size?: "sm" | "md";
+}) {
+  const [failed, setFailed] = useState(false);
+  const dim = size === "sm" ? "size-7 rounded-full" : "size-12 rounded-full";
+  if (!avatarUrl || failed) {
+    return (
+      <span
+        className={`grid shrink-0 place-items-center bg-rose-500/12 text-rose-600 dark:text-rose-400 font-heading font-extrabold border border-rose-500/20 ${dim} ${
+          size === "sm" ? "text-[10px]" : "text-base"
+        }`}
+      >
+        {name.slice(0, 2).toUpperCase()}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={avatarUrl}
+      alt={`Foto do canal ${name}`}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={`shrink-0 object-cover border border-border shadow-2xs bg-muted ${dim}`}
+    />
+  );
+}
+
 function TrainingSection({ goTo }: { goTo: (section: Section) => void }) {
   const [trainingTab, setTrainingTab] = useState<"videos" | "channels" | "essays">("videos");
   const [openEssay, setOpenEssay] = useState<TrainingEssay | null>(null);
@@ -4823,10 +4856,13 @@ function TrainingSection({ goTo }: { goTo: (section: Section) => void }) {
                   <h2 className="font-heading text-base sm:text-lg font-bold text-foreground leading-snug">
                     {activeVideo.title}
                   </h2>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Canal: <strong className="text-foreground">{activeVideo.channelName}</strong>
-                    {activeChannelMeta ? ` · ${activeChannelMeta.handle}` : ""}
-                  </p>
+                  <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+                    <ChannelAvatar name={activeVideo.channelName} avatarUrl={activeChannelMeta?.avatarUrl} size="sm" />
+                    <span>
+                      Canal: <strong className="text-foreground">{activeVideo.channelName}</strong>
+                      {activeChannelMeta ? ` · ${activeChannelMeta.handle}` : ""}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -5112,9 +5148,7 @@ function TrainingSection({ goTo }: { goTo: (section: Section) => void }) {
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-rose-500/12 text-rose-600 dark:text-rose-400 font-heading text-base font-extrabold border border-rose-500/20">
-                          {channel.name.slice(0, 2).toUpperCase()}
-                        </span>
+                        <ChannelAvatar name={channel.name} avatarUrl={channel.avatarUrl} size="md" />
                         <div className="min-w-0">
                           <h3 className="font-heading text-lg font-bold text-foreground truncate">{channel.name}</h3>
                           <p className="text-xs font-medium text-muted-foreground">{channel.handle}</p>
