@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 export type ThemeMode = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 export type EditorFontSize = "sm" | "md" | "lg";
+export type EvolutionChartStyle = "line" | "area" | "bar";
 
 interface ThemeOrigin {
   clientX?: number | undefined;
@@ -21,6 +22,10 @@ interface ThemeContextValue {
   setRuledPaper: (val: boolean) => void;
   editorFontSize: EditorFontSize;
   setEditorFontSize: (val: EditorFontSize) => void;
+  chartStyle: EvolutionChartStyle;
+  setChartStyle: (val: EvolutionChartStyle) => void;
+  showChartGoalLine: boolean;
+  setShowChartGoalLine: (val: boolean) => void;
   devMode: boolean;
   setDevMode: (val: boolean) => void;
   devBypassPaste: boolean;
@@ -33,6 +38,8 @@ const THEME_STORAGE_KEY = "aprova_red_theme";
 const REDUCED_MOTION_KEY = "aprova_red_reduced_motion";
 const RULED_PAPER_KEY = "aprova_red_ruled_paper";
 const EDITOR_FONT_KEY = "aprova_red_editor_font";
+const CHART_STYLE_KEY = "aprova_red_chart_style";
+const CHART_GOAL_LINE_KEY = "aprova_red_chart_goal_line";
 const DEV_MODE_KEY = "aprova_red_dev_mode";
 const DEV_BYPASS_PASTE_KEY = "aprova_red_dev_bypass_paste";
 const DEV_BYPASS_AI_BLOCK_KEY = "aprova_red_dev_bypass_ai_block";
@@ -82,6 +89,19 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const saved = localStorage.getItem(EDITOR_FONT_KEY);
     if (saved === "sm" || saved === "md" || saved === "lg") return saved;
     return "md";
+  });
+
+  const [chartStyle, setChartStyleState] = useState<EvolutionChartStyle>(() => {
+    if (typeof window === "undefined") return "line";
+    const saved = localStorage.getItem(CHART_STYLE_KEY);
+    if (saved === "line" || saved === "area" || saved === "bar") return saved;
+    return "line";
+  });
+
+  const [showChartGoalLine, setShowChartGoalLineState] = useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    const saved = localStorage.getItem(CHART_GOAL_LINE_KEY);
+    return saved === null ? true : saved === "true";
   });
 
   const [devMode, setDevModeState] = useState<boolean>(() => {
@@ -308,6 +328,20 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } catch {}
   }, []);
 
+  const setChartStyle = useCallback((val: EvolutionChartStyle) => {
+    setChartStyleState(val);
+    try {
+      localStorage.setItem(CHART_STYLE_KEY, val);
+    } catch {}
+  }, []);
+
+  const setShowChartGoalLine = useCallback((val: boolean) => {
+    setShowChartGoalLineState(val);
+    try {
+      localStorage.setItem(CHART_GOAL_LINE_KEY, String(val));
+    } catch {}
+  }, []);
+
   const setDevMode = useCallback((val: boolean) => {
     setDevModeState(val);
     try {
@@ -341,6 +375,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setRuledPaper,
       editorFontSize,
       setEditorFontSize,
+      chartStyle,
+      setChartStyle,
+      showChartGoalLine,
+      setShowChartGoalLine,
       devMode,
       setDevMode,
       devBypassPaste,
@@ -359,6 +397,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setRuledPaper,
       editorFontSize,
       setEditorFontSize,
+      chartStyle,
+      setChartStyle,
+      showChartGoalLine,
+      setShowChartGoalLine,
       devMode,
       setDevMode,
       devBypassPaste,

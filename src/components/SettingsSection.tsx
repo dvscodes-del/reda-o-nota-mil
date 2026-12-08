@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
+  BarChart3,
   Bell,
   Check,
   Code2,
@@ -13,11 +14,17 @@ import {
   Save,
   Sparkles,
   Sun,
+  TrendingUp,
   Type,
   User,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useTheme, type EditorFontSize, type ThemeMode } from "@/context/ThemeContext";
+import {
+  useTheme,
+  type EditorFontSize,
+  type EvolutionChartStyle,
+  type ThemeMode,
+} from "@/context/ThemeContext";
 import { useUserPreferences } from "@/context/UserPreferencesContext";
 import { useNotifications } from "@/context/NotificationsContext";
 import { isDeveloperAccount, useAuth } from "@/context/AuthContext";
@@ -103,6 +110,10 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
     setRuledPaper,
     editorFontSize,
     setEditorFontSize,
+    chartStyle,
+    setChartStyle,
+    showChartGoalLine,
+    setShowChartGoalLine,
     devMode,
     setDevMode,
     devBypassPaste,
@@ -218,6 +229,28 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
     { id: "sm", label: "Compacto", sample: "14px" },
     { id: "md", label: "Padrão", sample: "16px" },
     { id: "lg", label: "Confortável", sample: "18px" },
+  ];
+
+  const chartOptions: Array<{
+    id: EvolutionChartStyle;
+    title: string;
+    subtitle: string;
+  }> = [
+    {
+      id: "line",
+      title: "Linha (Padrão)",
+      subtitle: "Traçado direto com pontos destacados de cada redação",
+    },
+    {
+      id: "area",
+      title: "Curva & Área",
+      subtitle: "Curva suave com preenchimento degradê sob a evolução",
+    },
+    {
+      id: "bar",
+      title: "Colunas",
+      subtitle: "Barras verticais comparativas por redação avaliada",
+    },
   ];
 
   const scorePresets = ["800", "880", "920", "960", "1000"];
@@ -380,6 +413,203 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-2 text-sm font-bold text-foreground">
                     <Icon className="size-4 text-primary" />
+                    {opt.title}
+                  </span>
+                  {isSelected && (
+                    <span className="animate-pop-in grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">
+                      <Check className="size-3 stroke-[3]" />
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  {opt.subtitle}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 1.5 PERSONALIZAÇÃO DO GRÁFICO DE EVOLUÇÃO */}
+      <section
+        style={{ "--stagger": 1 } as React.CSSProperties}
+        className="animate-card-rise rounded-3xl border border-border bg-card p-6 sm:p-7 shadow-xs space-y-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="grid size-10 place-items-center rounded-xl bg-accent text-primary">
+              <TrendingUp className="size-5" />
+            </span>
+            <div>
+              <h2 className="font-heading text-base font-bold text-foreground">
+                Gráfico de evolução (Visão geral)
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Escolha o formato do gráfico das suas últimas redações no painel inicial
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 rounded-2xl border border-border/80 bg-background/60 px-3.5 py-2">
+            <span className="text-xs font-semibold text-foreground">Linha da meta</span>
+            <Switch checked={showChartGoalLine} onCheckedChange={setShowChartGoalLine} />
+          </div>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          {chartOptions.map((opt) => {
+            const isSelected = chartStyle === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => {
+                  setChartStyle(opt.id);
+                  toast.success(`Gráfico alterado para ${opt.title}`);
+                }}
+                className={cn(
+                  "card-interactive group relative flex flex-col rounded-2xl border p-4 text-left cursor-pointer",
+                  isSelected
+                    ? "border-primary ring-1 ring-primary/20 bg-accent/35 shadow-xs"
+                    : "border-border/85 bg-background/50 hover:border-primary/30"
+                )}
+              >
+                {/* Miniatura SVG interativa do estilo de gráfico */}
+                <div className="mb-3.5 h-24 w-full overflow-hidden rounded-xl border border-border/80 bg-card p-2.5 flex items-center justify-center">
+                  {opt.id === "line" && (
+                    <svg viewBox="0 0 180 72" className="w-full h-full overflow-visible">
+                      {showChartGoalLine && (
+                        <line
+                          x1="8"
+                          y1="18"
+                          x2="172"
+                          y2="18"
+                          stroke="currentColor"
+                          strokeDasharray="4 3"
+                          className="text-primary/35"
+                          strokeWidth="1.2"
+                        />
+                      )}
+                      <polyline
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        points="16,54 56,42 96,16 136,28 164,14"
+                        className="text-primary"
+                      />
+                      {[
+                        [16, 54],
+                        [56, 42],
+                        [96, 16],
+                        [136, 28],
+                        [164, 14],
+                      ].map(([cx, cy], idx) => (
+                        <circle
+                          key={idx}
+                          cx={cx}
+                          cy={cy}
+                          r="3.6"
+                          className={idx === 2 || idx === 4 ? "fill-emerald-500" : "fill-primary"}
+                        />
+                      ))}
+                    </svg>
+                  )}
+
+                  {opt.id === "area" && (
+                    <svg viewBox="0 0 180 72" className="w-full h-full overflow-visible">
+                      <defs>
+                        <linearGradient id="previewAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="currentColor" stopOpacity="0.28" />
+                          <stop offset="100%" stopColor="currentColor" stopOpacity="0.0" />
+                        </linearGradient>
+                      </defs>
+                      {showChartGoalLine && (
+                        <line
+                          x1="8"
+                          y1="18"
+                          x2="172"
+                          y2="18"
+                          stroke="currentColor"
+                          strokeDasharray="4 3"
+                          className="text-primary/35"
+                          strokeWidth="1.2"
+                        />
+                      )}
+                      <path
+                        d="M16,54 C36,50 42,45 56,42 C72,38 82,16 96,16 C110,16 122,28 136,28 C148,28 154,16 164,14 L164,64 L16,64 Z"
+                        fill="url(#previewAreaGrad)"
+                        className="text-primary"
+                      />
+                      <path
+                        d="M16,54 C36,50 42,45 56,42 C72,38 82,16 96,16 C110,16 122,28 136,28 C148,28 154,16 164,14"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        className="text-primary"
+                      />
+                      {[
+                        [16, 54],
+                        [56, 42],
+                        [96, 16],
+                        [136, 28],
+                        [164, 14],
+                      ].map(([cx, cy], idx) => (
+                        <circle
+                          key={idx}
+                          cx={cx}
+                          cy={cy}
+                          r="3.4"
+                          className={idx === 2 || idx === 4 ? "fill-emerald-500" : "fill-primary"}
+                        />
+                      ))}
+                    </svg>
+                  )}
+
+                  {opt.id === "bar" && (
+                    <svg viewBox="0 0 180 72" className="w-full h-full">
+                      {showChartGoalLine && (
+                        <line
+                          x1="8"
+                          y1="18"
+                          x2="172"
+                          y2="18"
+                          stroke="currentColor"
+                          strokeDasharray="4 3"
+                          className="text-primary/35"
+                          strokeWidth="1.2"
+                        />
+                      )}
+                      {[
+                        { x: 16, h: 20, hit: false },
+                        { x: 50, h: 30, hit: false },
+                        { x: 84, h: 50, hit: true },
+                        { x: 118, h: 38, hit: false },
+                        { x: 152, h: 52, hit: true },
+                      ].map((b, idx) => (
+                        <rect
+                          key={idx}
+                          x={b.x - 9}
+                          y={64 - b.h}
+                          width="18"
+                          height={b.h}
+                          rx="5"
+                          className={b.hit ? "fill-emerald-500" : "fill-primary/85"}
+                        />
+                      ))}
+                    </svg>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 text-sm font-bold text-foreground">
+                    {opt.id === "bar" ? (
+                      <BarChart3 className="size-4 text-primary" />
+                    ) : (
+                      <TrendingUp className="size-4 text-primary" />
+                    )}
                     {opt.title}
                   </span>
                   {isSelected && (

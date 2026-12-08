@@ -352,8 +352,56 @@ const createInitialTelemetry = (): WritingTelemetry => ({
   startedAt: null,
 });
 
+function useMountAnimationProgress(
+  triggerKey: string,
+  disabled: boolean,
+  durationMs = 1150,
+  delayMs = 90,
+): number {
+  const [progress, setProgress] = useState(() => (disabled ? 1 : 0));
+
+  useEffect(() => {
+    if (disabled) {
+      setProgress(1);
+      return;
+    }
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setProgress(1);
+      return;
+    }
+
+    setProgress(0);
+    let rafId = 0;
+    let startTs: number | null = null;
+    const delayTimer = window.setTimeout(() => {
+      const step = (ts: number) => {
+        if (startTs === null) startTs = ts;
+        const raw = Math.min(1, (ts - startTs) / durationMs);
+        // Curva ease-out quartic suave e orgânica
+        const eased = 1 - Math.pow(1 - raw, 4);
+        setProgress(eased);
+        if (raw < 1) {
+          rafId = window.requestAnimationFrame(step);
+        }
+      };
+      rafId = window.requestAnimationFrame(step);
+    }, delayMs);
+
+    return () => {
+      window.clearTimeout(delayTimer);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [triggerKey, disabled, durationMs, delayMs]);
+
+  return progress;
+}
+
 export function EssayApp() {
   const [section, setSection] = useState<Section>("dashboard");
+  const [dashboardVisitKey, setDashboardVisitKey] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [selectedEssay, setSelectedEssay] = useState<any | null>(null);
   const [activeCompetency, setActiveCompetency] = useState(0);
@@ -518,6 +566,9 @@ export function EssayApp() {
   const activeTheme = (dailyThemes[selectedDay] || dailyThemes[0])!;
 
   function goTo(next: Section) {
+    if (next === "dashboard") {
+      setDashboardVisitKey((k) => k + 1);
+    }
     setSection(next);
     setMobileOpen(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -869,12 +920,15 @@ export function EssayApp() {
                       key={item.id}
                       type="button"
                       onClick={() => goTo(item.id)}
-                      className={`btn-tactile group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition-all duration-150 ${isActive
-                          ? "bg-accent/90 text-accent-foreground font-semibold ring-1 ring-border/75"
+                      className={`btn-tactile group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition-all duration-200 ${isActive
+                          ? "bg-accent/95 text-accent-foreground font-semibold ring-1 ring-border/75 shadow-2xs"
                           : "text-muted-foreground font-medium hover:bg-secondary/75 hover:text-foreground"
                         }`}
                     >
-                      <item.icon className={`size-4 shrink-0 transition-colors duration-200 ${isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"}`} />
+                      {isActive && (
+                        <span className="animate-pop-in absolute left-1 top-2 bottom-2 w-1 rounded-full bg-primary" />
+                      )}
+                      <item.icon className={`size-4 shrink-0 transition-all duration-200 ${isActive ? "text-primary scale-105" : "text-muted-foreground group-hover:text-foreground group-hover:scale-110"}`} />
                       <span>{item.label}</span>
                     </button>
                   );
@@ -895,12 +949,15 @@ export function EssayApp() {
                       key={item.id}
                       type="button"
                       onClick={() => goTo(item.id)}
-                      className={`btn-tactile group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition-all duration-150 ${isActive
-                          ? "bg-accent/90 text-accent-foreground font-semibold ring-1 ring-border/75"
+                      className={`btn-tactile group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition-all duration-200 ${isActive
+                          ? "bg-accent/95 text-accent-foreground font-semibold ring-1 ring-border/75 shadow-2xs"
                           : "text-muted-foreground font-medium hover:bg-secondary/75 hover:text-foreground"
                         }`}
                     >
-                      <item.icon className={`size-4 shrink-0 transition-colors duration-200 ${isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"}`} />
+                      {isActive && (
+                        <span className="animate-pop-in absolute left-1 top-2 bottom-2 w-1 rounded-full bg-primary" />
+                      )}
+                      <item.icon className={`size-4 shrink-0 transition-all duration-200 ${isActive ? "text-primary scale-105" : "text-muted-foreground group-hover:text-foreground group-hover:scale-110"}`} />
                       <span>{item.label}</span>
                     </button>
                   );
@@ -1108,7 +1165,7 @@ export function EssayApp() {
         </header>
 
         <div key={section} className={`animate-view-enter mx-auto max-w-7xl ${section === "mensagens" ? "p-0 md:p-6 lg:p-8" : "p-4 md:p-8 lg:p-10"}`}>
-          {section === "dashboard" && <Dashboard goTo={goTo} />}
+          {section === "dashboard" && <Dashboard key={dashboardVisitKey} goTo={goTo} />}
           {section === "feed" && (
             <SocialFeed
               goTo={goTo}
@@ -1383,8 +1440,19 @@ function CourseTarget({ goTo }: { goTo: (section: Section) => void }) {
 function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
   const { preferences } = useUserPreferences();
   const { user } = useAuth();
-  const { stats: essayStats } = useEssays();
+  const { stats: essayStats, essays } = useEssays();
+  const { chartStyle, showChartGoalLine, reducedMotion } = useTheme();
   const targetScoreNum = preferences?.targetScore ? parseInt(preferences.targetScore, 10) : 900;
+
+  const [replayTick, setReplayTick] = useState(0);
+  const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
+
+  const animProgress = useMountAnimationProgress(
+    `${essayStats.totalCompleted}-${essayStats.averageScore}-${chartStyle}-${replayTick}`,
+    reducedMotion,
+    1200,
+    95,
+  );
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
@@ -1395,20 +1463,119 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
   const todayIdx = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
   const featuredTheme = dailyThemes[todayIdx < dailyThemes.length ? todayIdx : 0] || dailyThemes[0]!;
 
-  const progressPct = targetScoreNum > 0 ? Math.min(100, Math.round((essayStats.averageScore / targetScoreNum) * 100)) : 0;
-  const ringRadius = 54;
+  const progressPct =
+    targetScoreNum > 0
+      ? Math.min(100, Math.round((essayStats.averageScore / targetScoreNum) * 100))
+      : 0;
+  const animatedPct = progressPct * animProgress;
+  const animatedAverage = Math.round(essayStats.averageScore * animProgress);
+  const animatedTotal = Math.round(essayStats.totalCompleted * animProgress);
+  const animatedEvo = Math.round(essayStats.evolutionPercent * animProgress);
+
+  const ringRadius = 56;
   const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference * (1 - progressPct / 100);
+  const ringOffset = ringCircumference * (1 - animatedPct / 100);
+  const tipAngle = (animatedPct / 100) * 2 * Math.PI;
+  const tipX = 74 + ringRadius * Math.cos(tipAngle);
+  const tipY = 74 + ringRadius * Math.sin(tipAngle);
+  const goalReached = essayStats.totalCompleted > 0 && essayStats.averageScore >= targetScoreNum;
+
+  // Monta os 5 slots cronológicos reais das últimas redações para o gráfico
+  const chartSlots = useMemo(() => {
+    const sorted = [...essays]
+      .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+      .slice(-5);
+    return Array.from({ length: 5 }, (_, idx) => {
+      const item = sorted[idx];
+      if (!item) {
+        return {
+          index: idx,
+          label: `R${idx + 1}`,
+          hasEssay: false,
+          score: 0,
+          topic: "",
+          day: 0,
+        };
+      }
+      return {
+        index: idx,
+        label: `R${idx + 1}`,
+        hasEssay: true,
+        score: item.score,
+        topic: item.theme_topic,
+        day: item.theme_day,
+      };
+    });
+  }, [essays]);
+
+  const filledValues = chartSlots.filter((s) => s.hasEssay).map((s) => s.score);
+  const minChartVal = filledValues.length > 0 ? Math.min(...filledValues, targetScoreNum) : 0;
+  const yMin = filledValues.length > 0 && minChartVal >= 520 ? 400 : 0;
+  const yMax = 1000;
+  const yTicks = yMin === 400 ? [1000, 800, 600, 400] : [1000, 750, 500, 250];
+  const chartTop = 26;
+  const chartBottom = 152;
+  const slotXs = [66, 160, 254, 348, 442];
+
+  const scoreToY = (val: number) => {
+    const clamped = Math.max(yMin, Math.min(yMax, val));
+    const ratio = (clamped - yMin) / (yMax - yMin || 1);
+    return chartBottom - ratio * (chartBottom - chartTop);
+  };
+
+  const filledNodes = chartSlots
+    .filter((s) => s.hasEssay)
+    .map((s) => ({
+      ...s,
+      x: slotXs[s.index]!,
+      y: scoreToY(s.score),
+    }));
+
+  const linePathD = useMemo(() => {
+    if (filledNodes.length === 0) return "";
+    return filledNodes
+      .map((pt, i) => `${i === 0 ? "M" : "L"} ${pt.x} ${pt.y}`)
+      .join(" ");
+  }, [filledNodes]);
+
+  const smoothCurvePathD = useMemo(() => {
+    if (filledNodes.length === 0) return "";
+    if (filledNodes.length === 1) {
+      const p = filledNodes[0]!;
+      return `M ${p.x} ${p.y}`;
+    }
+    let d = `M ${filledNodes[0]!.x} ${filledNodes[0]!.y}`;
+    for (let i = 0; i < filledNodes.length - 1; i++) {
+      const p0 = filledNodes[i]!;
+      const p1 = filledNodes[i + 1]!;
+      const cpx1 = p0.x + (p1.x - p0.x) * 0.45;
+      const cpx2 = p1.x - (p1.x - p0.x) * 0.45;
+      d += ` C ${cpx1} ${p0.y}, ${cpx2} ${p1.y}, ${p1.x} ${p1.y}`;
+    }
+    return d;
+  }, [filledNodes]);
+
+  const smoothAreaPathD = useMemo(() => {
+    if (filledNodes.length < 2) return "";
+    const first = filledNodes[0]!;
+    const last = filledNodes[filledNodes.length - 1]!;
+    return `${smoothCurvePathD} L ${last.x} ${chartBottom} L ${first.x} ${chartBottom} Z`;
+  }, [filledNodes, smoothCurvePathD]);
+
+  const activeHoveredEssay =
+    hoveredSlot !== null && chartSlots[hoveredSlot]?.hasEssay
+      ? chartSlots[hoveredSlot]!
+      : null;
 
   const dashboardStats: Array<{ value: string; label: string; meta: string; Icon: LucideIcon }> = [
     {
-      value: essayStats.totalCompleted.toString(),
+      value: animatedTotal.toString(),
       label: "Redações corrigidas",
       meta: "Histórico",
       Icon: FileText,
     },
     {
-      value: essayStats.totalCompleted > 0 ? essayStats.averageScore.toString() : "—",
+      value: essayStats.totalCompleted > 0 ? animatedAverage.toString() : "—",
       label: "Média atual",
       meta: `Meta ${targetScoreNum}`,
       Icon: TrendingUp,
@@ -1416,7 +1583,7 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
     {
       value:
         essayStats.totalCompleted > 1
-          ? `${essayStats.evolutionPercent >= 0 ? "+" : ""}${essayStats.evolutionPercent}%`
+          ? `${animatedEvo >= 0 ? "+" : ""}${animatedEvo}%`
           : essayStats.totalCompleted === 1
           ? "1ª nota"
           : "—",
@@ -1531,105 +1698,447 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
         </div>
       </section>
 
-      {/* Evolução + Meta com Anel SVG Real */}
+      {/* Evolução Personalizável (Linha / Área / Colunas) + Meta com Anel Animado */}
       <section className="mt-7 grid gap-6 lg:grid-cols-[1.45fr_1fr]">
-        <div className="rounded-2xl border border-border bg-card p-6">
-          <div className="mb-7 flex items-center justify-between gap-2">
+        <div
+          style={{ "--stagger": 6 } as React.CSSProperties}
+          className="animate-card-rise card-interactive rounded-2xl border border-border bg-card p-6 flex flex-col justify-between"
+        >
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
             <div>
               <h3 className="font-heading text-base font-bold text-foreground">Sua evolução</h3>
-              <p className="text-xs text-muted-foreground mt-0.5">Últimas cinco redações avaliadas</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {activeHoveredEssay
+                  ? `${activeHoveredEssay.label} · Dia #${String(activeHoveredEssay.day).padStart(2, "0")}: ${activeHoveredEssay.topic}`
+                  : "Últimas cinco redações avaliadas"}
+              </p>
             </div>
-            <span className="tabular-nums rounded-full bg-accent px-3 py-1 text-xs font-semibold text-primary">
-              {essayStats.totalCompleted > 1
-                ? `${essayStats.evolutionPercent >= 0 ? "+" : ""}${essayStats.evolutionPercent}%`
-                : `${essayStats.totalCompleted} concluída(s)`}
-            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="tabular-nums rounded-full bg-accent px-3 py-1 text-xs font-semibold text-primary">
+                {essayStats.totalCompleted > 1
+                  ? `${essayStats.evolutionPercent >= 0 ? "+" : ""}${essayStats.evolutionPercent}%`
+                  : `${essayStats.totalCompleted} concluída(s)`}
+              </span>
+              <button
+                type="button"
+                onClick={() => goTo("configuracoes")}
+                title="Personalizar formato do gráfico nas Configurações"
+                className="btn-tactile inline-flex items-center gap-1.5 rounded-full border border-border bg-background/70 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground hover:border-primary/40 hover:text-foreground cursor-pointer"
+              >
+                <Settings className="size-3" />
+                <span className="hidden sm:inline">Personalizar</span>
+              </button>
+            </div>
           </div>
 
-          <div className="relative flex h-48 items-end justify-between gap-3 border-b border-border px-2 pt-4">
-            <div
-              className="pointer-events-none absolute inset-x-0 border-t border-dashed border-primary/35 flex justify-end"
-              style={{ bottom: `${Math.min(95, Math.max(15, targetScoreNum / 10))}%` }}
+          <div className="relative w-full pt-1">
+            <svg
+              viewBox="0 0 490 186"
+              className="w-full h-52 overflow-visible select-none"
+              onMouseLeave={() => setHoveredSlot(null)}
             >
-              <span className="tabular-nums -mt-4 bg-card px-1.5 text-[10px] font-semibold text-primary">
-                meta {targetScoreNum}
-              </span>
-            </div>
+              <defs>
+                <clipPath id="dashboardChartReveal">
+                  <rect x="0" y="0" width={490 * animProgress} height="186" />
+                </clipPath>
+                <linearGradient id="dashboardEvoAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="currentColor" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="currentColor" stopOpacity="0.0" />
+                </linearGradient>
+              </defs>
 
-            {essayStats.recentScores.map((score, i) => (
-              <div key={i} className="group relative z-10 flex h-full flex-1 flex-col justify-end gap-2 text-center">
-                <span className="tabular-nums text-xs font-bold text-foreground transition-transform duration-200 group-hover:-translate-y-0.5">
-                  {score > 0 ? score : "—"}
-                </span>
-                <div
-                  className={`animate-bar-grow mx-auto w-full max-w-[44px] rounded-t-xl transition-colors duration-200 ${
-                    score >= targetScoreNum
-                      ? "bg-success group-hover:bg-success/90"
-                      : score > 0
-                      ? "bg-primary/85 group-hover:bg-primary"
-                      : "bg-secondary"
+              {/* Linhas horizontais de referência do eixo Y */}
+              {yTicks.map((tick) => {
+                const y = scoreToY(tick);
+                return (
+                  <g key={tick}>
+                    <line
+                      x1="34"
+                      y1={y}
+                      x2="472"
+                      y2={y}
+                      stroke="currentColor"
+                      strokeWidth="1"
+                      className="text-border/75"
+                    />
+                    <text
+                      x="26"
+                      y={y + 3.5}
+                      textAnchor="end"
+                      className="fill-muted-foreground/70 text-[9.5px] font-medium tabular-nums"
+                    >
+                      {tick}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Linha tracejada da Meta (personalizável nas Configurações) */}
+              {showChartGoalLine && targetScoreNum >= yMin && targetScoreNum <= yMax && (() => {
+                const goalY = scoreToY(targetScoreNum);
+                return (
+                  <g>
+                    <line
+                      x1="34"
+                      y1={goalY}
+                      x2="472"
+                      y2={goalY}
+                      stroke="currentColor"
+                      strokeWidth="1.25"
+                      strokeDasharray="4 4"
+                      className="text-primary/45"
+                    />
+                    <rect
+                      x="420"
+                      y={goalY - 9}
+                      width="54"
+                      height="17"
+                      rx="6"
+                      className="fill-card stroke-border"
+                      strokeWidth="1"
+                    />
+                    <text
+                      x="447"
+                      y={goalY + 2.5}
+                      textAnchor="middle"
+                      className="fill-primary text-[9.5px] font-bold tabular-nums"
+                    >
+                      meta {targetScoreNum}
+                    </text>
+                  </g>
+                );
+              })()}
+
+              {/* MODO COLUNAS ("bar") */}
+              {chartStyle === "bar" &&
+                chartSlots.map((slot) => {
+                  const cx = slotXs[slot.index]!;
+                  const barW = 36;
+                  const targetY = slot.hasEssay ? scoreToY(slot.score) : chartBottom - 6;
+                  const rawH = Math.max(6, chartBottom - targetY);
+                  const currentH = slot.hasEssay ? rawH * animProgress : 6;
+                  const currentY = chartBottom - currentH;
+                  const hitGoal = slot.hasEssay && slot.score >= targetScoreNum;
+                  const isHovered = hoveredSlot === slot.index;
+
+                  return (
+                    <g
+                      key={slot.index}
+                      onMouseEnter={() => setHoveredSlot(slot.index)}
+                      className="cursor-pointer"
+                    >
+                      <rect
+                        x={cx - 28}
+                        y={chartTop - 16}
+                        width="56"
+                        height={chartBottom - chartTop + 36}
+                        fill="transparent"
+                      />
+                      <rect
+                        x={cx - barW / 2}
+                        y={currentY}
+                        width={barW}
+                        height={currentH}
+                        rx="9"
+                        className={
+                          !slot.hasEssay
+                            ? "fill-secondary"
+                            : hitGoal
+                            ? "fill-emerald-500 transition-opacity duration-150"
+                            : isHovered
+                            ? "fill-primary"
+                            : "fill-primary/85"
+                        }
+                      />
+                      <text
+                        x={cx}
+                        y={currentY - 8}
+                        textAnchor="middle"
+                        className={`text-[11px] font-extrabold tabular-nums ${
+                          hitGoal ? "fill-emerald-500" : "fill-foreground"
+                        }`}
+                      >
+                        {slot.hasEssay ? Math.round(slot.score * animProgress) : "—"}
+                      </text>
+                    </g>
+                  );
+                })}
+
+              {/* MODO LINHA ("line") OU CURVA COM ÁREA ("area") */}
+              {chartStyle !== "bar" && (
+                <>
+                  {/* Área preenchida sob a curva (no modo "area") */}
+                  {chartStyle === "area" && smoothAreaPathD && (
+                    <path
+                      d={smoothAreaPathD}
+                      fill="url(#dashboardEvoAreaGrad)"
+                      clipPath="url(#dashboardChartReveal)"
+                      className="text-primary"
+                    />
+                  )}
+
+                  {/* Traçado animado da linha / curva */}
+                  {filledNodes.length >= 2 && (
+                    <g clipPath="url(#dashboardChartReveal)">
+                      <path
+                        d={chartStyle === "area" ? smoothCurvePathD : linePathD}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="7"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="text-primary/15"
+                      />
+                      <path
+                        d={chartStyle === "area" ? smoothCurvePathD : linePathD}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="text-primary"
+                      />
+                    </g>
+                  )}
+
+                  {/* Pontos interativos e rótulos de cada slot R1..R5 */}
+                  {chartSlots.map((slot) => {
+                    const cx = slotXs[slot.index]!;
+                    const cy = slot.hasEssay ? scoreToY(slot.score) : chartBottom;
+                    const hitGoal = slot.hasEssay && slot.score >= targetScoreNum;
+                    const isHovered = hoveredSlot === slot.index;
+                    const pointThreshold = (cx / 490) * 0.85;
+                    const pointScale = reducedMotion
+                      ? 1
+                      : Math.max(0, Math.min(1, (animProgress - pointThreshold) / 0.15));
+
+                    return (
+                      <g
+                        key={slot.index}
+                        onMouseEnter={() => setHoveredSlot(slot.index)}
+                        className="cursor-pointer"
+                      >
+                        {/* Área clicável/hover invisível ampla */}
+                        <rect
+                          x={cx - 32}
+                          y={chartTop - 18}
+                          width="64"
+                          height={chartBottom - chartTop + 40}
+                          fill="transparent"
+                        />
+
+                        {isHovered && slot.hasEssay && (
+                          <line
+                            x1={cx}
+                            y1={cy + 6}
+                            x2={cx}
+                            y2={chartBottom}
+                            stroke="currentColor"
+                            strokeDasharray="2 3"
+                            strokeWidth="1.2"
+                            className="text-primary/40"
+                          />
+                        )}
+
+                        {slot.hasEssay ? (
+                          <g
+                            style={{
+                              opacity: pointScale,
+                              transform: `translate(${cx}px, ${cy}px) scale(${0.5 + 0.5 * pointScale})`,
+                              transformOrigin: "0 0",
+                            }}
+                          >
+                            {(isHovered || slot.index === filledNodes.length - 1) && (
+                              <circle
+                                cx={0}
+                                cy={0}
+                                r={isHovered ? 11 : 9}
+                                className={
+                                  hitGoal ? "fill-emerald-500/20" : "fill-primary/18"
+                                }
+                              />
+                            )}
+                            <circle
+                              cx={0}
+                              cy={0}
+                              r={isHovered ? 6 : 4.8}
+                              strokeWidth="2.5"
+                              className={
+                                hitGoal
+                                  ? "fill-emerald-500 stroke-card"
+                                  : "fill-primary stroke-card"
+                              }
+                            />
+                            <text
+                              x={0}
+                              y={-12}
+                              textAnchor="middle"
+                              className={`text-[11px] font-extrabold tabular-nums ${
+                                hitGoal ? "fill-emerald-500" : "fill-foreground"
+                              }`}
+                            >
+                              {Math.round(slot.score * animProgress)}
+                            </text>
+                          </g>
+                        ) : (
+                          <g>
+                            <circle
+                              cx={cx}
+                              cy={chartBottom}
+                              r="3.8"
+                              strokeWidth="1.5"
+                              strokeDasharray="2 2"
+                              className="fill-card stroke-muted-foreground/45"
+                            />
+                            <text
+                              x={cx}
+                              y={chartBottom - 10}
+                              textAnchor="middle"
+                              className="fill-muted-foreground/60 text-[11px] font-bold"
+                            >
+                              —
+                            </text>
+                          </g>
+                        )}
+                      </g>
+                    );
+                  })}
+                </>
+              )}
+
+              {/* Rótulos do eixo X: R1 a R5 */}
+              {chartSlots.map((slot) => (
+                <text
+                  key={`lbl-${slot.index}`}
+                  x={slotXs[slot.index]}
+                  y="175"
+                  textAnchor="middle"
+                  className={`text-[11px] font-semibold tabular-nums transition-colors ${
+                    hoveredSlot === slot.index
+                      ? "fill-primary font-bold"
+                      : "fill-muted-foreground"
                   }`}
-                  style={{
-                    height: `${score > 0 ? Math.max(8, score / 10) : 6}%`,
-                    "--stagger": i + 1,
-                  } as React.CSSProperties}
-                />
-                <span className="tabular-nums pb-2 text-xs font-medium text-muted-foreground">
-                  R{i + 1}
-                </span>
-              </div>
-            ))}
+                >
+                  {slot.label}
+                </text>
+              ))}
+            </svg>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-6 flex flex-col justify-between">
-          <div>
-            <h3 className="font-heading text-base font-bold text-foreground">Distância da meta</h3>
-            <p className="mt-0.5 text-xs text-muted-foreground">Objetivo: {targetScoreNum} pontos</p>
+        {/* Card Distância da Meta com Anel Circular Vivo em Toda Visita */}
+        <div
+          style={{ "--stagger": 7 } as React.CSSProperties}
+          className="animate-card-rise card-interactive rounded-2xl border border-border bg-card p-6 flex flex-col justify-between"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h3 className="font-heading text-base font-bold text-foreground">Distância da meta</h3>
+              <p className="mt-0.5 text-xs text-muted-foreground">Objetivo: {targetScoreNum} pontos</p>
+            </div>
+            <span
+              className={`tabular-nums rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                goalReached
+                  ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                  : "bg-secondary text-muted-foreground"
+              }`}
+            >
+              {Math.round(animatedPct)}%
+            </span>
           </div>
 
           <div className="my-5 grid place-items-center">
-            <div className="relative grid size-36 place-items-center">
-              <svg className="size-full -rotate-90" viewBox="0 0 132 132">
+            <button
+              type="button"
+              onClick={() => setReplayTick((t) => t + 1)}
+              title="Clique para repetir a animação da meta"
+              className="group relative grid size-40 place-items-center rounded-full outline-none cursor-pointer"
+            >
+              {/* Halo suave pulsante de fundo */}
+              <span
+                className={`animate-ring-glow pointer-events-none absolute inset-4 rounded-full blur-xl ${
+                  goalReached ? "bg-emerald-500/18" : "bg-primary/14"
+                }`}
+              />
+
+              <svg className="size-full -rotate-90 overflow-visible" viewBox="0 0 148 148">
+                {/* Anel pontilhado externo decorativo */}
                 <circle
-                  cx="66"
-                  cy="66"
+                  cx="74"
+                  cy="74"
+                  r="66"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1"
+                  strokeDasharray="2 6"
+                  className="text-border transition-transform duration-500 group-hover:scale-[1.02] origin-center"
+                />
+                {/* Trilha de fundo */}
+                <circle
+                  cx="74"
+                  cy="74"
                   r={ringRadius}
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="10"
+                  strokeWidth="10.5"
                   className="text-secondary"
                 />
+                {/* Arco animado da meta */}
                 <circle
-                  cx="66"
-                  cy="66"
+                  cx="74"
+                  cy="74"
                   r={ringRadius}
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="10"
+                  strokeWidth="10.5"
                   strokeLinecap="round"
                   strokeDasharray={ringCircumference}
                   strokeDashoffset={ringOffset}
-                  className="animate-ring-draw text-primary transition-all duration-700"
+                  className={goalReached ? "text-emerald-500" : "text-primary"}
                 />
+                {/* Ponto luminoso viajando na ponta do arco */}
+                {animatedPct > 1.5 && (
+                  <g>
+                    <circle
+                      cx={tipX}
+                      cy={tipY}
+                      r="8"
+                      className={goalReached ? "fill-emerald-500/25" : "fill-primary/25"}
+                    />
+                    <circle
+                      cx={tipX}
+                      cy={tipY}
+                      r="3.2"
+                      className="fill-card"
+                    />
+                  </g>
+                )}
               </svg>
+
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <strong className="font-heading text-3xl font-extrabold tabular-nums text-foreground">
-                  {essayStats.averageScore}
+                <strong className="font-heading text-3xl font-extrabold tabular-nums text-foreground transition-transform duration-200 group-hover:scale-105">
+                  {essayStats.totalCompleted > 0 ? animatedAverage : 0}
                 </strong>
                 <small className="tabular-nums text-[11px] text-muted-foreground">
                   de {targetScoreNum}
                 </small>
               </div>
-            </div>
+            </button>
           </div>
 
           <div>
-            <Progress value={progressPct} className="h-2" />
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-secondary">
+              <div
+                className={`progress-sheen h-full rounded-full ${
+                  goalReached ? "bg-emerald-500" : "bg-primary"
+                }`}
+                style={{ width: `${Math.max(0, Math.min(100, animatedPct))}%` }}
+              />
+            </div>
             <p className="mt-3 text-center text-xs leading-relaxed text-muted-foreground">
               {essayStats.totalCompleted === 0
                 ? "Envie sua primeira redação para acompanhar sua distância da meta."
-                : essayStats.averageScore >= targetScoreNum
+                : goalReached
                 ? "Meta superada! Continue praticando para manter o ritmo."
                 : `Você está a ${Math.max(0, targetScoreNum - essayStats.averageScore)} pontos da meta.`}
             </p>
@@ -3667,6 +4176,9 @@ function Feedback({
   });
   const [annotationFilter, setAnnotationFilter] = useState<"todos" | "erro" | "acerto">("todos");
   const [activeExcerpt, setActiveExcerpt] = useState<string | null>(null);
+  const { reducedMotion } = useTheme();
+  const feedbackAnim = useMountAnimationProgress(`feedback-${score}`, reducedMotion, 1100, 80);
+  const animatedFeedbackScore = Math.round(score * feedbackAnim);
 
   const toggleComp = (idx: number) =>
     setExpandedComps((prev) => ({ ...prev, [idx]: !prev[idx] }));
@@ -4049,12 +4561,14 @@ function Feedback({
                 strokeWidth="11"
                 strokeLinecap="round"
                 strokeDasharray={2 * Math.PI * 58}
-                strokeDashoffset={2 * Math.PI * 58 * (1 - score / 1000)}
-                className={`${scoreTone} transition-all duration-700`}
+                strokeDashoffset={2 * Math.PI * 58 * (1 - (score * feedbackAnim) / 1000)}
+                className={scoreTone}
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <strong className={`font-heading text-4xl font-extrabold tabular-nums ${scoreTone}`}>{score}</strong>
+              <strong className={`font-heading text-4xl font-extrabold tabular-nums ${scoreTone}`}>
+                {animatedFeedbackScore}
+              </strong>
               <span className="tabular-nums text-xs text-muted-foreground">de 1000</span>
             </div>
           </div>

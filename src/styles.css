@@ -232,12 +232,12 @@ html.theme-transitioning *::after {
 @keyframes viewEnter {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(12px) scale(0.994);
     filter: blur(2px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
     filter: blur(0);
   }
 }
@@ -381,13 +381,51 @@ html.theme-transitioning *::after {
   }
 }
 
+@keyframes ringPulseGlow {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.65;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes barSheen {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
 .animate-view-enter {
-  animation: viewEnter 380ms var(--ease-out-expo) both;
+  animation: viewEnter 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-card-rise {
-  animation: cardRise 480ms var(--ease-out-expo) both;
-  animation-delay: calc(var(--stagger, 0) * 60ms);
+  animation: cardRise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 55ms);
+}
+
+.animate-ring-glow {
+  animation: ringPulseGlow 3.4s ease-in-out infinite;
+}
+
+.progress-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.progress-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  animation: barSheen 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 .animate-pop-in {
@@ -435,17 +473,17 @@ html.theme-transitioning *::after {
 /* Superfície de card tátil com elevação refinada */
 .card-interactive {
   transition:
-    transform 240ms var(--ease-out-expo),
-    box-shadow 260ms ease,
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 220ms ease,
     background-color 220ms ease;
 }
 
 .card-interactive:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   box-shadow:
-    0 1px 2px oklch(0.15 0.01 260 / 4%),
-    0 12px 28px -14px oklch(0.15 0.01 260 / 13%);
+    0 2px 4px oklch(0.15 0.01 260 / 5%),
+    0 16px 32px -14px oklch(0.15 0.01 260 / 15%);
 }
 
 .dark .card-interactive:hover {
@@ -524,6 +562,8 @@ html[data-reduced-motion="true"] .animate-ring-draw,
 html[data-reduced-motion="true"] .animate-tab-in,
 html[data-reduced-motion="true"] .animate-heart-pop,
 html[data-reduced-motion="true"] .animate-hero-float,
+html[data-reduced-motion="true"] .animate-ring-glow,
+html[data-reduced-motion="true"] .progress-sheen::after,
 html[data-reduced-motion="true"] button[data-clicked="true"] {
   animation: none !important;
 }
@@ -544,6 +584,8 @@ html[data-reduced-motion="true"] .row-interactive {
   .animate-tab-in,
   .animate-heart-pop,
   .animate-hero-float,
+  .animate-ring-glow,
+  .progress-sheen::after,
   button[data-clicked="true"] {
     animation: none !important;
   }
