@@ -63,11 +63,13 @@ import {
   Send,
   GraduationCap,
   Eye,
+  ExternalLink,
   Star,
   ChevronRight,
   Pause,
   Copy,
   Check,
+  ListChecks,
   Scale,
   Film,
   Tv,
@@ -150,6 +152,13 @@ const studyNavItems = [
 
 import { dailyThemes } from "../data/themes";
 import { trainingEssays, type TrainingEssay } from "../data/training-essays";
+import {
+  trainingVideos,
+  trainingVideoCategories,
+  recommendedChannels,
+  type TrainingVideoCategory,
+  type TrainingVideoLesson,
+} from "../data/training-videos";
 
 const competencyTraining: Array<{
   code: string;
@@ -1502,7 +1511,7 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
             { id: "competencias" as const, title: "Competências", sub: "Treino C1 a C5", Icon: Target },
             { id: "repertorio" as const, title: "Repertórios", sub: "Leis, obras e dados", Icon: BookOpen },
             { id: "mural" as const, title: "Mural Nota 1000", sub: "Textos comentados", Icon: Award },
-            { id: "treinamento" as const, title: "Treinamento 900+", sub: "Modelos guiados", Icon: GraduationCap },
+            { id: "treinamento" as const, title: "Treinamento 900+", sub: "Videoaulas e modelos", Icon: GraduationCap },
           ].map(({ id, title, sub, Icon }, idx) => (
             <button
               key={id}
@@ -4477,20 +4486,114 @@ function Feedback({
 
 
 
+const WATCHED_VIDEOS_STORAGE_KEY = "aprova_red_watched_training_videos_v1";
+
 function TrainingSection({ goTo }: { goTo: (section: Section) => void }) {
+  const [trainingTab, setTrainingTab] = useState<"videos" | "channels" | "essays">("videos");
   const [openEssay, setOpenEssay] = useState<TrainingEssay | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [videoSearch, setVideoSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<"todos" | TrainingVideoCategory>("todos");
+  const [selectedChannelId, setSelectedChannelId] = useState<string>("todos");
+  const [activeVideoId, setActiveVideoId] = useState<string>(trainingVideos[0]?.id ?? "");
+  const [watchedIds, setWatchedIds] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const raw = window.localStorage.getItem(WATCHED_VIDEOS_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
+    } catch {
+      return [];
+    }
+  });
+  const playerSectionRef = useRef<HTMLDivElement>(null);
 
-  const filtered = trainingEssays.filter(e =>
-    !searchTerm ||
-    e.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    e.theme.toLowerCase().includes(searchTerm.toLowerCase())
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(WATCHED_VIDEOS_STORAGE_KEY, JSON.stringify(watchedIds));
+    } catch {
+      // ignora erro de quota
+    }
+  }, [watchedIds]);
+
+  const toggleWatched = (lessonId: string) => {
+    setWatchedIds((prev) =>
+      prev.includes(lessonId) ? prev.filter((id) => id !== lessonId) : [...prev, lessonId],
+    );
+  };
+
+  const filteredVideos = useMemo(() => {
+    const q = videoSearch.trim().toLowerCase();
+    return trainingVideos.filter((v) => {
+      if (selectedCategory !== "todos" && v.category !== selectedCategory) return false;
+      if (selectedChannelId !== "todos" && v.channelId !== selectedChannelId) return false;
+      if (!q) return true;
+      return (
+        v.title.toLowerCase().includes(q) ||
+        v.channelName.toLowerCase().includes(q) ||
+        v.objective.toLowerCase().includes(q) ||
+        v.competencies.some((c) => c.toLowerCase().includes(q))
+      );
+    });
+  }, [videoSearch, selectedCategory, selectedChannelId]);
+
+  const activeVideo: TrainingVideoLesson =
+    trainingVideos.find((v) => v.id === activeVideoId) ??
+    filteredVideos[0] ??
+    trainingVideos[0]!;
+
+  const activeVideoWatched = watchedIds.includes(activeVideo.id);
+  const activeCategoryMeta = trainingVideoCategories.find((c) => c.id === activeVideo.category);
+  const activeChannelMeta = recommendedChannels.find((ch) => ch.id === activeVideo.channelId);
+
+  const handleSelectVideo = (video: TrainingVideoLesson) => {
+    setActiveVideoId(video.id);
+    setTrainingTab("videos");
+    requestAnimationFrame(() => {
+      playerSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
+
+  const handleNextVideo = () => {
+    const pool = filteredVideos.length > 0 ? filteredVideos : trainingVideos;
+    const currentIndex = pool.findIndex((v) => v.id === activeVideo.id);
+    const next = pool[(currentIndex + 1) % pool.length];
+    if (next) {
+      setActiveVideoId(next.id);
+    }
+  };
+
+  const handleViewChannelLessons = (channelId: string) => {
+    setSelectedCategory("todos");
+    setVideoSearch("");
+    setSelectedChannelId(channelId);
+    const firstFromChannel = trainingVideos.find((v) => v.channelId === channelId);
+    if (firstFromChannel) {
+      setActiveVideoId(firstFromChannel.id);
+    }
+    setTrainingTab("videos");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const filteredEssays = trainingEssays.filter(
+    (e) =>
+      !searchTerm ||
+      e.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      e.theme.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   const scoreColor = (score: number) => {
     if (score >= 960) return "text-emerald-600 bg-emerald-500/10 border-emerald-500/30";
     if (score >= 940) return "text-blue-600 bg-blue-500/10 border-blue-500/30";
     return "text-amber-600 bg-amber-500/10 border-amber-500/30";
+  };
+
+  const levelBadgeTone = (level: TrainingVideoLesson["level"]) => {
+    if (level === "Reta Final 900+") return "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25";
+    if (level === "Intermediário") return "bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/25";
+    return "bg-primary/10 text-primary border-primary/20";
   };
 
   const paragraphColors = [
@@ -4504,7 +4607,11 @@ function TrainingSection({ goTo }: { goTo: (section: Section) => void }) {
     return (
       <>
         <div className="mb-6">
-          <button type="button" onClick={() => setOpenEssay(null)} className="flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
+          <button
+            type="button"
+            onClick={() => setOpenEssay(null)}
+            className="flex items-center gap-2 text-sm font-semibold text-primary hover:underline cursor-pointer"
+          >
             <ArrowRight className="size-4 rotate-180" /> Voltar ao Treinamento
           </button>
         </div>
@@ -4540,7 +4647,7 @@ function TrainingSection({ goTo }: { goTo: (section: Section) => void }) {
         <div className="space-y-5">
           {openEssay.paragraphs.map((paragraph, i) => {
             const color = paragraphColors[i] ?? paragraphColors[0]!;
-            const highlight = openEssay.highlights.find(h => h.paragraph === i);
+            const highlight = openEssay.highlights.find((h) => h.paragraph === i);
             return (
               <div key={i} className={`rounded-xl border ${color.border} ${color.bg} p-5 md:p-6 shadow-sm`}>
                 <span className={`mb-3 inline-block rounded-full px-3 py-1 text-xs font-bold ${color.badge}`}>
@@ -4574,91 +4681,560 @@ function TrainingSection({ goTo }: { goTo: (section: Section) => void }) {
     );
   }
 
+  const watchedPercent = Math.round((watchedIds.length / Math.max(1, trainingVideos.length)) * 100);
+
   return (
     <>
-      <PageTitle eyebrow="Modelos para inspirar sua escrita" title="Treinamento" description="Leia redações com notas acima de 900 comentadas passo a passo. Estude a estrutura, os repertórios legítimos e a proposta de intervenção para se basear nelas e escrever suas próprias redações." />
+      <PageTitle
+        eyebrow="Videoaulas, canais e redações 900+"
+        title="Treinamento de Redação"
+        description="Assista a videoaulas selecionadas sobre cada parte da redação, conheça os melhores canais do YouTube para estudar, pratique com exercícios guiados e analise redações nota 900+."
+      />
 
-      {/* Barra de pesquisa */}
-      <div className="mb-6 flex max-w-md items-center gap-2">
-        <div className="relative w-full">
-          <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="text"
-            placeholder="Buscar por tema ou palavra-chave..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full rounded-xl border border-border bg-card py-2.5 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-          />
+      {/* Cards de resumo do treinamento */}
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div
+          style={{ "--stagger": 0 } as React.CSSProperties}
+          onClick={() => setTrainingTab("videos")}
+          className="animate-card-rise card-interactive cursor-pointer group rounded-2xl border border-border bg-card p-5 hover:border-primary/35"
+        >
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary transition-all duration-200 group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-105">
+              <Video className="size-5" />
+            </span>
+            <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-bold tabular-nums text-muted-foreground">
+              {watchedPercent}% concluído
+            </span>
+          </div>
+          <strong className="animate-number-pop block text-2xl font-extrabold tabular-nums">
+            {watchedIds.length}/{trainingVideos.length}
+          </strong>
+          <p className="mt-1 text-sm text-muted-foreground">Videoaulas assistidas para evoluir</p>
+          <Progress value={watchedPercent} className="mt-3 h-1.5" />
         </div>
-        {searchTerm && (
-          <Button variant="ghost" size="sm" onClick={() => setSearchTerm("")}>
-            Limpar
-          </Button>
-        )}
+
+        <div
+          style={{ "--stagger": 1 } as React.CSSProperties}
+          onClick={() => setTrainingTab("channels")}
+          className="animate-card-rise card-interactive cursor-pointer group rounded-2xl border border-border bg-card p-5 hover:border-rose-500/35"
+        >
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <span className="grid size-10 place-items-center rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 transition-all duration-200 group-hover:bg-rose-600 group-hover:text-white group-hover:scale-105">
+              <Tv className="size-5" />
+            </span>
+            <span className="rounded-full bg-rose-500/10 px-2.5 py-0.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">
+              YouTube curado
+            </span>
+          </div>
+          <strong className="animate-number-pop block text-2xl font-extrabold tabular-nums">
+            {recommendedChannels.length} canais
+          </strong>
+          <p className="mt-1 text-sm text-muted-foreground">Professores referência em redação ENEM</p>
+        </div>
+
+        <div
+          style={{ "--stagger": 2 } as React.CSSProperties}
+          onClick={() => setTrainingTab("essays")}
+          className="animate-card-rise card-interactive cursor-pointer group rounded-2xl border border-border bg-card p-5 sm:col-span-2 lg:col-span-1 hover:border-emerald-500/35"
+        >
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <span className="grid size-10 place-items-center rounded-xl bg-emerald-500/10 text-emerald-600 transition-all duration-200 group-hover:bg-emerald-600 group-hover:text-white group-hover:scale-105">
+              <Award className="size-5" />
+            </span>
+            <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+              Média {Math.round(trainingEssays.reduce((s, e) => s + e.score, 0) / (trainingEssays.length || 1))}
+            </span>
+          </div>
+          <strong className="animate-number-pop block text-2xl font-extrabold tabular-nums">
+            {trainingEssays.length} redações 900+
+          </strong>
+          <p className="mt-1 text-sm text-muted-foreground">Textos comentados parágrafo a parágrafo</p>
+        </div>
       </div>
 
-      {/* Estatísticas */}
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div style={{ "--stagger": 0 } as React.CSSProperties} className="animate-card-rise card-interactive group rounded-2xl border border-border bg-card p-5 hover:border-primary/30">
-          <div className="mb-3 flex items-center gap-2">
-            <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary transition-all duration-200 group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-110"><FileText className="size-5" /></span>
-          </div>
-          <strong className="animate-number-pop block text-2xl font-extrabold tabular-nums">{filtered.length}</strong>
-          <p className="mt-1 text-sm text-muted-foreground">Redações para estudo</p>
-        </div>
-        <div style={{ "--stagger": 1 } as React.CSSProperties} className="animate-card-rise card-interactive group rounded-2xl border border-border bg-card p-5 hover:border-emerald-500/30">
-          <div className="mb-3 flex items-center gap-2">
-            <span className="grid size-10 place-items-center rounded-xl bg-emerald-500/10 text-emerald-600 transition-all duration-200 group-hover:bg-emerald-600 group-hover:text-white group-hover:scale-110"><Star className="size-5" /></span>
-          </div>
-          <strong className="animate-number-pop block text-2xl font-extrabold tabular-nums">{Math.round(filtered.reduce((s, e) => s + e.score, 0) / (filtered.length || 1))}</strong>
-          <p className="mt-1 text-sm text-muted-foreground">Média de pontuação</p>
-        </div>
-        <div style={{ "--stagger": 2 } as React.CSSProperties} className="animate-card-rise card-interactive group rounded-2xl border border-border bg-card p-5 sm:col-span-2 lg:col-span-1 hover:border-primary/30">
-          <div className="mb-3 flex items-center gap-2">
-            <span className="grid size-10 place-items-center rounded-xl bg-accent text-primary transition-all duration-200 group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-110"><Award className="size-5" /></span>
-          </div>
-          <strong className="font-heading text-2xl font-extrabold">Nota 900+</strong>
-          <p className="mt-1 text-sm text-muted-foreground">Padrão de excelência</p>
-        </div>
+      {/* Navegação por abas do Treinamento */}
+      <div className="mb-6 flex flex-wrap gap-2 rounded-2xl border border-border bg-secondary/50 p-1.5 w-fit">
+        <Button
+          type="button"
+          variant={trainingTab === "videos" ? "default" : "ghost"}
+          onClick={() => setTrainingTab("videos")}
+          className="rounded-xl gap-2 font-semibold"
+        >
+          <Video className="size-4" /> Videoaulas & Prática
+        </Button>
+        <Button
+          type="button"
+          variant={trainingTab === "channels" ? "default" : "ghost"}
+          onClick={() => setTrainingTab("channels")}
+          className="rounded-xl gap-2 font-semibold"
+        >
+          <Tv className="size-4" /> Canais recomendados
+        </Button>
+        <Button
+          type="button"
+          variant={trainingTab === "essays" ? "default" : "ghost"}
+          onClick={() => setTrainingTab("essays")}
+          className="rounded-xl gap-2 font-semibold"
+        >
+          <FileText className="size-4" /> Redações modelo 900+
+        </Button>
       </div>
 
-      {/* Lista de redações */}
-      <div className="grid gap-5 md:grid-cols-2">
-        {filtered.map((essay, idx) => (
-          <article
-            key={essay.id}
-            onClick={() => setOpenEssay(essay)}
-            style={{ "--stagger": Math.min(idx, 8) } as React.CSSProperties}
-            className="animate-card-rise card-interactive group cursor-pointer rounded-2xl border border-border bg-card p-6 hover:border-primary/35"
+      {/* ── ABA 1: VIDEOAULAS & TREINO GUIADO ── */}
+      {trainingTab === "videos" && (
+        <div key="tab-videos" className="animate-tab-in space-y-8">
+          {/* Player + Painel Prático de Treinamento */}
+          <div
+            ref={playerSectionRef}
+            className="rounded-2xl border border-border bg-card overflow-hidden shadow-sm grid xl:grid-cols-[1.35fr_0.95fr]"
           >
-            <div className="mb-4 flex items-center justify-between">
-              <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">Redação Modelo</span>
-              <span className={`rounded-full border px-3 py-1 text-xs font-bold ${scoreColor(essay.score)}`}>
-                {essay.score} pts
-              </span>
-            </div>
-            <h2 className="text-lg font-bold leading-snug group-hover:text-primary transition-colors">{essay.title}</h2>
-            <p className="mt-2 text-xs text-muted-foreground line-clamp-2">{essay.theme}</p>
+            {/* Coluna Esquerda: Player YouTube */}
+            <div className="bg-black/95 flex flex-col">
+              <div className="relative aspect-video w-full bg-black">
+                <iframe
+                  key={activeVideo.videoId}
+                  src={`https://www.youtube-nocookie.com/embed/${activeVideo.videoId}?rel=0`}
+                  title={activeVideo.title}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                  className="h-full w-full border-0"
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-card px-5 py-4 border-t border-border">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                    {activeCategoryMeta && (
+                      <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-primary">
+                        {activeCategoryMeta.label}
+                      </span>
+                    )}
+                    <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${levelBadgeTone(activeVideo.level)}`}>
+                      {activeVideo.level}
+                    </span>
+                    {activeVideo.competencies.map((comp) => (
+                      <span
+                        key={comp}
+                        className="rounded-md bg-secondary px-2 py-0.5 text-[10px] font-bold text-foreground"
+                      >
+                        {comp}
+                      </span>
+                    ))}
+                  </div>
+                  <h2 className="font-heading text-base sm:text-lg font-bold text-foreground leading-snug">
+                    {activeVideo.title}
+                  </h2>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Canal: <strong className="text-foreground">{activeVideo.channelName}</strong>
+                    {activeChannelMeta ? ` · ${activeChannelMeta.handle}` : ""}
+                  </p>
+                </div>
 
-            <div className="mt-4 flex items-center gap-3">
-              {Object.entries(essay.competencies).map(([key, value]) => (
-                <span key={key} className="text-xs font-semibold text-muted-foreground">
-                  <span className="uppercase">{key}</span>: <span className={value >= 200 ? "text-emerald-600" : value >= 180 ? "text-blue-600" : "text-amber-600"}>{value}</span>
-                </span>
-              ))}
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={activeVideoWatched ? "secondary" : "default"}
+                    onClick={() => toggleWatched(activeVideo.id)}
+                    className="rounded-xl gap-1.5 font-semibold"
+                  >
+                    <CheckCircle2 className={`size-4 ${activeVideoWatched ? "text-emerald-600 dark:text-emerald-400" : ""}`} />
+                    {activeVideoWatched ? "Assistida" : "Marcar assistida"}
+                  </Button>
+                  <a
+                    href={`https://www.youtube.com/watch?v=${activeVideo.videoId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground hover:bg-secondary transition-colors"
+                  >
+                    Abrir no YouTube <ExternalLink className="size-3.5" />
+                  </a>
+                </div>
+              </div>
             </div>
 
-            <div className="mt-5 flex items-center gap-2 text-sm font-bold text-primary">
-              <Eye className="size-4" /> Ler e estudar <ChevronRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
-            </div>
-          </article>
-        ))}
-      </div>
+            {/* Coluna Direita: Roteiro de Treino Prático */}
+            <div className="p-5 sm:p-6 flex flex-col justify-between gap-5 border-t xl:border-t-0 xl:border-l border-border bg-secondary/15">
+              <div className="space-y-4">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-primary">
+                    <ListChecks className="size-4" /> Roteiro de aula e treino
+                  </span>
+                  <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">
+                    {activeVideo.objective}
+                  </p>
+                </div>
 
-      {filtered.length === 0 && (
-        <div className="mt-12 text-center">
-          <FileText className="mx-auto size-12 text-muted-foreground/30" />
-          <p className="mt-3 text-muted-foreground">Nenhuma redação encontrada para essa pesquisa.</p>
+                <div className="rounded-xl border border-border bg-card p-4 space-y-2.5">
+                  <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                    O que observar para melhorar sua escrita
+                  </p>
+                  <ul className="space-y-2">
+                    {activeVideo.keyTakeaways.map((item, idx) => (
+                      <li key={idx} className="flex items-start gap-2 text-xs sm:text-sm leading-relaxed text-foreground/90">
+                        <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 space-y-1.5">
+                  <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-primary">
+                    <Target className="size-4" /> Desafio prático após o vídeo
+                  </p>
+                  <p className="text-xs sm:text-sm leading-relaxed text-foreground/90">
+                    {activeVideo.practicePrompt}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-border">
+                <Button
+                  type="button"
+                  onClick={() => goTo("laboratorio")}
+                  className="flex-1 rounded-xl font-semibold gap-2"
+                >
+                  <PenLine className="size-4" /> Treinar no Laboratório
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleNextVideo}
+                  className="rounded-xl font-semibold gap-1.5"
+                >
+                  Próxima aula <ChevronRight className="size-4" />
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Barra de busca + Filtros por trilha */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="relative w-full max-w-md">
+                <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  type="text"
+                  placeholder="Buscar aula por tema, parte do texto, C1-C5 ou canal..."
+                  value={videoSearch}
+                  onChange={(e) => setVideoSearch(e.target.value)}
+                  className="w-full rounded-xl border border-border bg-card py-2.5 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {selectedChannelId !== "todos" && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedChannelId("todos")}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary cursor-pointer"
+                  >
+                    Canal: {recommendedChannels.find((c) => c.id === selectedChannelId)?.name}
+                    <X className="size-3.5" />
+                  </button>
+                )}
+                {(videoSearch || selectedCategory !== "todos" || selectedChannelId !== "todos") && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setVideoSearch("");
+                      setSelectedCategory("todos");
+                      setSelectedChannelId("todos");
+                    }}
+                  >
+                    Limpar filtros
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedCategory("todos")}
+                className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  selectedCategory === "todos"
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card text-foreground hover:bg-secondary"
+                }`}
+              >
+                Todas ({trainingVideos.length})
+              </button>
+              {trainingVideoCategories.map((cat) => {
+                const count = trainingVideos.filter((v) => v.category === cat.id).length;
+                const active = selectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat.id)}
+                    className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      active
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-card text-foreground hover:bg-secondary"
+                    }`}
+                  >
+                    {cat.shortLabel} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Lista de Videoaulas */}
+          {filteredVideos.length === 0 ? (
+            <div className="rounded-2xl border border-border bg-card p-10 text-center">
+              <Video className="mx-auto size-10 text-muted-foreground/40" />
+              <p className="mt-3 text-sm font-semibold text-foreground">Nenhuma videoaula encontrada com esses filtros.</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-3 rounded-xl"
+                onClick={() => {
+                  setVideoSearch("");
+                  setSelectedCategory("todos");
+                  setSelectedChannelId("todos");
+                }}
+              >
+                Mostrar todas as aulas
+              </Button>
+            </div>
+          ) : (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredVideos.map((video, idx) => {
+                const isSelected = video.id === activeVideo.id;
+                const isWatched = watchedIds.includes(video.id);
+                const catMeta = trainingVideoCategories.find((c) => c.id === video.category);
+                return (
+                  <article
+                    key={video.id}
+                    onClick={() => handleSelectVideo(video)}
+                    style={{ "--stagger": Math.min(idx, 8) } as React.CSSProperties}
+                    className={`animate-card-rise card-interactive group cursor-pointer overflow-hidden rounded-2xl border bg-card flex flex-col justify-between transition-all ${
+                      isSelected
+                        ? "border-primary ring-2 ring-primary/15"
+                        : "border-border hover:border-primary/40"
+                    }`}
+                  >
+                    <div>
+                      <div className="relative aspect-video w-full overflow-hidden bg-muted">
+                        <img
+                          src={`https://i.ytimg.com/vi/${video.videoId}/hqdefault.jpg`}
+                          alt={video.title}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
+                        <span className="absolute left-3 top-3 rounded-full bg-black/70 backdrop-blur-xs px-2.5 py-0.5 text-[10px] font-bold text-white">
+                          {catMeta?.shortLabel}
+                        </span>
+                        {isWatched && (
+                          <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
+                            <CheckCircle2 className="size-3" /> Assistida
+                          </span>
+                        )}
+                        <span className="absolute inset-0 m-auto grid size-12 place-items-center rounded-full bg-primary/90 text-primary-foreground shadow-lg transition-transform duration-200 group-hover:scale-110">
+                          <Play className="size-5 fill-current ml-0.5" />
+                        </span>
+                      </div>
+
+                      <div className="p-4 sm:p-5 space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <span className="text-xs font-bold text-primary">{video.channelName}</span>
+                          <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${levelBadgeTone(video.level)}`}>
+                            {video.level}
+                          </span>
+                        </div>
+                        <h3 className="font-heading text-sm sm:text-base font-bold leading-snug text-foreground group-hover:text-primary transition-colors line-clamp-2">
+                          {video.title}
+                        </h3>
+                        <p className="text-xs leading-relaxed text-muted-foreground line-clamp-2">
+                          {video.objective}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="px-4 sm:px-5 pb-4 pt-2 border-t border-border/60 flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap gap-1">
+                        {video.competencies.map((c) => (
+                          <span key={c} className="rounded-md bg-secondary px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
+                            {c}
+                          </span>
+                        ))}
+                      </div>
+                      <span className="text-xs font-bold text-primary inline-flex items-center gap-1">
+                        {isSelected ? "Reproduzindo" : "Assistir aula"}
+                        <ChevronRight className="size-3.5" />
+                      </span>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── ABA 2: CANAIS RECOMENDADOS NO YOUTUBE ── */}
+      {trainingTab === "channels" && (
+        <div key="tab-channels" className="animate-tab-in space-y-6">
+          <div className="rounded-2xl border border-primary/20 bg-primary/5 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-xs font-bold uppercase tracking-wide text-primary">Curadoria verificada para o ENEM</p>
+              <h2 className="font-heading text-lg font-bold text-foreground">
+                Melhores canais do YouTube para estudar Redação
+              </h2>
+              <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
+                Siga os professores alinhados ao seu momento de estudo: clique em <strong>“Ver aulas no app”</strong> para assistir aqui mesmo com desafio prático, ou abra o canal oficial no YouTube.
+              </p>
+            </div>
+            <Button
+              type="button"
+              onClick={() => goTo("laboratorio")}
+              className="rounded-xl font-semibold gap-2 shrink-0"
+            >
+              <PenLine className="size-4" /> Ir escrever no Laboratório
+            </Button>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-2">
+            {recommendedChannels.map((channel, idx) => {
+              const lessonCount = trainingVideos.filter((v) => v.channelId === channel.id).length;
+              return (
+                <article
+                  key={channel.id}
+                  style={{ "--stagger": Math.min(idx, 8) } as React.CSSProperties}
+                  className="animate-card-rise card-interactive rounded-2xl border border-border bg-card p-6 flex flex-col justify-between gap-4 hover:border-primary/35"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-rose-500/12 text-rose-600 dark:text-rose-400 font-heading text-base font-extrabold border border-rose-500/20">
+                          {channel.name.slice(0, 2).toUpperCase()}
+                        </span>
+                        <div className="min-w-0">
+                          <h3 className="font-heading text-lg font-bold text-foreground truncate">{channel.name}</h3>
+                          <p className="text-xs font-medium text-muted-foreground">{channel.handle}</p>
+                        </div>
+                      </div>
+                      <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-bold text-foreground shrink-0">
+                        {lessonCount} {lessonCount === 1 ? "aula no app" : "aulas no app"}
+                      </span>
+                    </div>
+
+                    <div className="rounded-xl bg-accent/60 px-3 py-2">
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-primary">{channel.specialty}</p>
+                      <p className="mt-0.5 text-xs text-foreground/90">
+                        <strong>Indicado para:</strong> {channel.bestFor}
+                      </p>
+                    </div>
+
+                    <p className="text-sm leading-relaxed text-muted-foreground">{channel.description}</p>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {channel.highlights.map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-full border border-border bg-secondary/40 px-2.5 py-0.5 text-[11px] font-semibold text-foreground/85"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => handleViewChannelLessons(channel.id)}
+                      className="rounded-xl font-semibold gap-1.5"
+                    >
+                      <Play className="size-3.5" /> Ver aulas no app
+                    </Button>
+                    <a
+                      href={channel.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground hover:bg-secondary transition-colors"
+                    >
+                      Abrir canal no YouTube <ExternalLink className="size-3.5" />
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ── ABA 3: REDAÇÕES MODELO 900+ ── */}
+      {trainingTab === "essays" && (
+        <div key="tab-essays" className="animate-tab-in">
+          {/* Barra de pesquisa */}
+          <div className="mb-6 flex max-w-md items-center gap-2">
+            <div className="relative w-full">
+              <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="text"
+                placeholder="Buscar redação por tema ou palavra-chave..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full rounded-xl border border-border bg-card py-2.5 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
+            {searchTerm && (
+              <Button variant="ghost" size="sm" onClick={() => setSearchTerm("")}>
+                Limpar
+              </Button>
+            )}
+          </div>
+
+          {/* Lista de redações */}
+          <div className="grid gap-5 md:grid-cols-2">
+            {filteredEssays.map((essay, idx) => (
+              <article
+                key={essay.id}
+                onClick={() => setOpenEssay(essay)}
+                style={{ "--stagger": Math.min(idx, 8) } as React.CSSProperties}
+                className="animate-card-rise card-interactive group cursor-pointer rounded-2xl border border-border bg-card p-6 hover:border-primary/35"
+              >
+                <div className="mb-4 flex items-center justify-between">
+                  <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">Redação Modelo</span>
+                  <span className={`rounded-full border px-3 py-1 text-xs font-bold ${scoreColor(essay.score)}`}>
+                    {essay.score} pts
+                  </span>
+                </div>
+                <h2 className="text-lg font-bold leading-snug group-hover:text-primary transition-colors">{essay.title}</h2>
+                <p className="mt-2 text-xs text-muted-foreground line-clamp-2">{essay.theme}</p>
+
+                <div className="mt-4 flex items-center gap-3">
+                  {Object.entries(essay.competencies).map(([key, value]) => (
+                    <span key={key} className="text-xs font-semibold text-muted-foreground">
+                      <span className="uppercase">{key}</span>:{" "}
+                      <span className={value >= 200 ? "text-emerald-600" : value >= 180 ? "text-blue-600" : "text-amber-600"}>
+                        {value}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+
+                <div className="mt-5 flex items-center gap-2 text-sm font-bold text-primary">
+                  <Eye className="size-4" /> Ler e estudar <ChevronRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {filteredEssays.length === 0 && (
+            <div className="mt-12 text-center">
+              <FileText className="mx-auto size-12 text-muted-foreground/30" />
+              <p className="mt-3 text-muted-foreground">Nenhuma redação encontrada para essa pesquisa.</p>
+            </div>
+          )}
         </div>
       )}
     </>
