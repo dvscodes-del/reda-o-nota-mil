@@ -1745,15 +1745,6 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
                   ? `${essayStats.evolutionPercent >= 0 ? "+" : ""}${essayStats.evolutionPercent}%`
                   : `${essayStats.totalCompleted} concluída(s)`}
               </span>
-              <button
-                type="button"
-                onClick={() => goTo("configuracoes")}
-                title="Personalizar formato do gráfico e linha da meta nas Configurações"
-                className="btn-tactile inline-flex items-center gap-1.5 rounded-full border border-border bg-background/70 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground hover:border-primary/40 hover:text-foreground cursor-pointer"
-              >
-                <Settings className="size-3" />
-                <span className="hidden sm:inline">Configurar</span>
-              </button>
             </div>
           </div>
 
