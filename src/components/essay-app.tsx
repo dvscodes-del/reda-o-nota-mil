@@ -105,6 +105,8 @@ import {
   evaluateCompetencyHeuristically,
   analyzeCustomRepertoire,
   analyzeCustomRepertoireLocally,
+  REPERTOIRE_SUGGESTIONS,
+  extractThemeNuclei,
   transcribeHandwrittenEssay,
   analyzeHandwrittenEssay,
   type CompetencyExerciseResult,
@@ -2417,6 +2419,114 @@ function Competencies({ active, setActive, currentTheme }: {
   </>;
 }
 
+const normalizeRepertoireText = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+const THEME_AXIS_FILTERS = [
+  "Todos",
+  "Saúde",
+  "Tecnologia & IA",
+  "Educação & Cultura",
+  "Cidadania & Direitos",
+  "Meio Ambiente",
+  "Política & Economia",
+] as const;
+
+const THEME_AXIS_PATTERNS: Record<string, RegExp> = {
+  "Saúde": /ansiedad|depress|saude|obesidad|alimentar|envelhec|mental|psic|sus|aposta|vicio|medic/,
+  "Tecnologia & IA": /tecnolog|\bia\b|inteligencia artificial|algoritmo|digital|influenciador|internet|redes|dados|ciber|aposta/,
+  "Educação & Cultura": /leitura|educa|escola|cultur|lazer|livro|midia|influenciador|juventud|jovem|conhecimento|cinema/,
+  "Cidadania & Direitos": /inclus|pcd|defici|trabalho|moradia|rua|carcer|ressocializa|cidadan|direit|minoria|envelhec|alimentar|cuidado|tradicion/,
+  "Meio Ambiente": /carbono|ambient|clim|desmat|sustent|ecolog|cidades|residuo|agua|enchente|evento/,
+  "Política & Economia": /corrup|impun|estado|politic|econom|previdenc|aposta|consumo|mobilidad|urbana|moradia|carcer|regulacao/,
+};
+
+const matchesThemeAxis = (topic: string, tag: string, axis: string) => {
+  if (axis === "Todos") return true;
+  const pattern = THEME_AXIS_PATTERNS[axis];
+  return pattern ? pattern.test(normalizeRepertoireText(`${topic} ${tag}`)) : true;
+};
+
+const EXTRA_ENEM_THEMES = [
+  {
+    key: "extra-heranca",
+    label: "ENEM 2024 · Herança africana",
+    tag: "Cultura & Raça",
+    topic: "Desafios para a valorização da herança africana no Brasil",
+    hint: "Racismo estrutural, apagamento histórico, Lei 10.639/03 e identidade cultural afro-brasileira.",
+  },
+  {
+    key: "extra-cuidado",
+    label: "ENEM 2023 · Trabalho de cuidado da mulher",
+    tag: "Gênero & Trabalho",
+    topic: "Desafios para o enfrentamento da invisibilidade do trabalho de cuidado realizado pela mulher no Brasil",
+    hint: "Desigualdade de gênero, dupla jornada, economia do cuidado e déficit de políticas públicas de creche e assistência.",
+  },
+  {
+    key: "extra-povos",
+    label: "ENEM 2022 · Comunidades tradicionais",
+    tag: "Cidadania & Meio Ambiente",
+    topic: "Desafios para a valorização de comunidades e povos tradicionais no Brasil",
+    hint: "Demarcação territorial, preservação ambiental e linguística, combate à grilagem e respeito ao saber ancestral.",
+  },
+  {
+    key: "extra-registro",
+    label: "ENEM 2021 · Registro civil e cidadania",
+    tag: "Direitos & Documentação",
+    topic: "Invisibilidade e registro civil: garantia de acesso à cidadania no Brasil",
+    hint: "Sub-registro, burocracia estatal, exclusão de grupos vulneráveis e acesso efetivo a direitos básicos.",
+  },
+  {
+    key: "extra-estigma",
+    label: "ENEM 2020 · Estigma das doenças mentais",
+    tag: "Saúde Mental",
+    topic: "O estigma associado às doenças mentais na sociedade brasileira",
+    hint: "Preconceito social, silenciamento no trabalho/escola, fortalecimento dos CAPS/RAPS e saúde emocional.",
+  },
+  {
+    key: "extra-cinema",
+    label: "ENEM 2019 · Democratização do cinema",
+    tag: "Cultura & Cidade",
+    topic: "Democratização do acesso ao cinema no Brasil",
+    hint: "Elitização dos espaços culturais, concentração de salas em shoppings de capitais e direito constitucional à cultura.",
+  },
+];
+
+const SUGGESTION_CATEGORY_TABS = [
+  "Todos",
+  "Filosofia",
+  "Sociologia",
+  "Cinema/Série",
+  "Literatura",
+  "Legislação",
+  "História/Música",
+] as const;
+
+const matchesSuggestionTab = (category: string, tab: string) => {
+  if (tab === "Todos") return true;
+  const c = normalizeRepertoireText(category);
+  switch (tab) {
+    case "Filosofia":
+      return /filosof|pensador/.test(c);
+    case "Sociologia":
+      return /sociolog|geograf|econom|conceit/.test(c);
+    case "Cinema/Série":
+      return /film|cine|seri|document|anima/.test(c);
+    case "Literatura":
+      return /litera|livro|roman|ensaio/.test(c);
+    case "Legislação":
+      return /lei|constitui|estatut|acordo|declarac|pacto/.test(c);
+    case "História/Música":
+      return /histor|music|canc|fato/.test(c);
+    default:
+      return true;
+  }
+};
+
 function Repertory({
   filter,
   setFilter,
@@ -2434,20 +2544,205 @@ function Repertory({
   const themeMedia = getThemeMedia(currentTheme.day);
   const [selectedItem, setSelectedItem] = useState<typeof currentTheme.repertories[number] | null>(null);
   const [copied, setCopied] = useState(false);
+
+  // Precisão na escolha do tema (Trilha superior)
+  const [themeSearch, setThemeSearch] = useState("");
+  const [themeAxisFilter, setThemeAxisFilter] = useState<string>("Todos");
+
+  // Pesquisador inteligente + Estúdio de introdução
   const [customRepInput, setCustomRepInput] = useState("");
+  const [autocompleteOpen, setAutocompleteOpen] = useState(false);
+  const [suggestionCategory, setSuggestionCategory] = useState<string>("Todos");
+  const [suggestionPage, setSuggestionPage] = useState(0);
+  const [targetThemeMode, setTargetThemeMode] = useState<"trail" | "catalog" | "custom">("trail");
+  const [selectedCatalogKey, setSelectedCatalogKey] = useState<string>(`day-${currentTheme.day}`);
+  const [catalogSearch, setCatalogSearch] = useState("");
   const [customTopicOverride, setCustomTopicOverride] = useState("");
   const [analyzingRep, setAnalyzingRep] = useState(false);
   const [repAnalysis, setRepAnalysis] = useState<CustomRepertoireAnalysis | null>(null);
-  const [copiedParagraph, setCopiedParagraph] = useState(false);
+  const [selectedIntroIdx, setSelectedIntroIdx] = useState(0);
+  const [compareAllIntros, setCompareAllIntros] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [repertoireCardSearch, setRepertoireCardSearch] = useState("");
+  const searchBoxRef = useRef<HTMLDivElement | null>(null);
 
-  const handleAnalyzeCustomRep = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const query = customRepInput.trim();
+  const filteredTrailThemes = useMemo(() => {
+    const q = normalizeRepertoireText(themeSearch);
+    return dailyThemes
+      .map((theme, idx) => ({ theme, idx, media: getThemeMedia(theme.day) }))
+      .filter(({ theme, media }) => {
+        if (!matchesThemeAxis(theme.topic, media.themeTag, themeAxisFilter)) return false;
+        if (!q) return true;
+        const haystack = normalizeRepertoireText(
+          `dia ${theme.day} ${theme.topic} ${theme.hint} ${media.themeTag}`
+        );
+        return haystack.includes(q);
+      });
+  }, [themeSearch, themeAxisFilter]);
+
+  const allTargetThemes = useMemo(
+    () => [
+      ...dailyThemes.map((t, idx) => ({
+        key: `day-${t.day}`,
+        label: `Tema #${t.day} · ${getThemeMedia(t.day).themeTag}`,
+        tag: getThemeMedia(t.day).themeTag,
+        topic: t.topic,
+        hint: t.hint,
+        dayIndex: idx,
+      })),
+      ...EXTRA_ENEM_THEMES.map((t) => ({
+        key: t.key,
+        label: t.label,
+        tag: t.tag,
+        topic: t.topic,
+        hint: t.hint,
+        dayIndex: null as number | null,
+      })),
+    ],
+    []
+  );
+
+  const filteredCatalogThemes = useMemo(() => {
+    const q = normalizeRepertoireText(catalogSearch);
+    if (!q) return allTargetThemes;
+    return allTargetThemes.filter((item) =>
+      normalizeRepertoireText(`${item.label} ${item.topic} ${item.tag} ${item.hint}`).includes(q)
+    );
+  }, [allTargetThemes, catalogSearch]);
+
+  const activeTargetTheme = useMemo(() => {
+    if (targetThemeMode === "trail") {
+      return {
+        key: `day-${currentTheme.day}`,
+        label: `Tema da trilha (#${currentTheme.day})`,
+        topic: currentTheme.topic,
+        hint: currentTheme.hint as string | undefined,
+        dayIndex: selectedDay as number | null,
+      };
+    }
+    if (targetThemeMode === "catalog") {
+      const picked =
+        allTargetThemes.find((t) => t.key === selectedCatalogKey) || allTargetThemes[0]!;
+      return picked;
+    }
+    const trimmed = customTopicOverride.trim();
+    const fallbackTopic = currentTheme.topic;
+    const matched = trimmed
+      ? allTargetThemes.find(
+          (t) => normalizeRepertoireText(t.topic) === normalizeRepertoireText(trimmed)
+        )
+      : undefined;
+    return {
+      key: matched?.key ?? "custom",
+      label: trimmed ? "Tema personalizado" : `Tema padrão (#${currentTheme.day})`,
+      topic: trimmed || fallbackTopic,
+      hint: trimmed ? matched?.hint : currentTheme.hint,
+      dayIndex: matched?.dayIndex ?? null,
+    };
+  }, [targetThemeMode, currentTheme, selectedDay, selectedCatalogKey, customTopicOverride, allTargetThemes]);
+
+  const activeThemeNuclei = useMemo(
+    () => extractThemeNuclei(activeTargetTheme.topic, activeTargetTheme.hint),
+    [activeTargetTheme.topic, activeTargetTheme.hint]
+  );
+
+  const repertoireCatalog = useMemo(() => {
+    const seen = new Set<string>();
+    const items: Array<{ label: string; category: string; query: string; source: string; dayIndex?: number }> = [];
+
+    for (const s of REPERTOIRE_SUGGESTIONS) {
+      const key = normalizeRepertoireText(s.label);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push({ ...s, source: "Catálogo ENEM" });
+    }
+
+    dailyThemes.forEach((theme, idx) => {
+      for (const rep of theme.repertories) {
+        const key = normalizeRepertoireText(rep.title);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        items.push({
+          label: rep.title,
+          category: rep.category,
+          query: rep.title,
+          source: `Tema #${theme.day}`,
+          dayIndex: idx,
+        });
+      }
+    });
+
+    return items;
+  }, []);
+
+  const autocompleteMatches = useMemo(() => {
+    const q = normalizeRepertoireText(customRepInput);
+    if (!q) return repertoireCatalog.slice(0, 7);
+    const startsWith: typeof repertoireCatalog = [];
+    const contains: typeof repertoireCatalog = [];
+    for (const item of repertoireCatalog) {
+      const hay = normalizeRepertoireText(`${item.label} ${item.category} ${item.query}`);
+      if (normalizeRepertoireText(item.label).startsWith(q)) {
+        startsWith.push(item);
+      } else if (hay.includes(q)) {
+        contains.push(item);
+      }
+    }
+    return [...startsWith, ...contains].slice(0, 8);
+  }, [customRepInput, repertoireCatalog]);
+
+  const visibleSuggestions = useMemo(() => {
+    const filtered = repertoireCatalog.filter((item) =>
+      matchesSuggestionTab(item.category, suggestionCategory)
+    );
+    const pageSize = 8;
+    if (filtered.length <= pageSize) return filtered;
+    const start = (suggestionPage * pageSize) % filtered.length;
+    return Array.from({ length: pageSize }, (_, i) => filtered[(start + i) % filtered.length]!);
+  }, [repertoireCatalog, suggestionCategory, suggestionPage]);
+
+  useEffect(() => {
+    const onOutsideClick = (event: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(event.target as Node)) {
+        setAutocompleteOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onOutsideClick);
+    return () => document.removeEventListener("mousedown", onOutsideClick);
+  }, []);
+
+  const triggerCopyFeedback = (key: string, text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedKey(key);
+    toast.success("Texto copiado para a área de transferência!");
+    setTimeout(() => {
+      setCopiedKey((prev) => (prev === key ? null : prev));
+    }, 2000);
+  };
+
+  const runRepertoireAnalysis = async (
+    overrideRep?: string,
+    overrideTopic?: string,
+    overrideHint?: string
+  ) => {
+    const query = (overrideRep ?? customRepInput).trim();
     if (query.length < 2) {
       toast.error("Digite o nome de um filósofo, livro, filme, série, lei ou conceito.");
       return;
     }
-    const targetTopic = customTopicOverride.trim() || currentTheme.topic;
+    if (overrideRep !== undefined) {
+      setCustomRepInput(overrideRep);
+    }
+    const targetTopic = (overrideTopic ?? activeTargetTheme.topic).trim();
+    const targetHint =
+      overrideTopic !== undefined
+        ? overrideHint ??
+          allTargetThemes.find(
+            (t) => normalizeRepertoireText(t.topic) === normalizeRepertoireText(overrideTopic)
+          )?.hint
+        : activeTargetTheme.hint;
+
+    setAutocompleteOpen(false);
     setAnalyzingRep(true);
     try {
       let res: CustomRepertoireAnalysis;
@@ -2456,17 +2751,24 @@ function Repertory({
           data: {
             repertoire: query,
             topic: targetTopic,
-            themeHint: currentTheme.hint,
+            themeHint: targetHint,
           },
         });
       } catch {
-        res = analyzeCustomRepertoireLocally(query, targetTopic, currentTheme.hint);
+        res = analyzeCustomRepertoireLocally(query, targetTopic, targetHint);
       }
       setRepAnalysis(res);
-      toast.success("Repertório analisado!");
+      setSelectedIntroIdx(0);
+      setCopiedKey(null);
+      toast.success("Análise concluída com variações de introdução!");
     } finally {
       setAnalyzingRep(false);
     }
+  };
+
+  const handleAnalyzeCustomRep = (e: React.FormEvent) => {
+    e.preventDefault();
+    void runRepertoireAnalysis();
   };
 
   const filters = ["Todos", "Leis", "Livros", "Filmes", "Séries", "Documentários", "Fatos Históricos", "Citações", "Músicas", "Conceitos"];
@@ -2492,31 +2794,38 @@ function Repertory({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const filteredRepertories = currentTheme.repertories.filter(
-    (item) => filter === "Todos" || item.category === filter
-  );
+  const filteredRepertories = useMemo(() => {
+    const q = normalizeRepertoireText(repertoireCardSearch);
+    return currentTheme.repertories.filter((item) => {
+      if (filter !== "Todos" && item.category !== filter) return false;
+      if (!q) return true;
+      return normalizeRepertoireText(
+        `${item.title} ${item.author} ${item.category} ${item.body}`
+      ).includes(q);
+    });
+  }, [currentTheme.repertories, filter, repertoireCardSearch]);
 
   return (
     <>
       <PageTitle
         eyebrow="Banco de ideias nota 1000"
         title="Repertório Sociocultural por Tema"
-        description="Imagens, referências legitimadas e direcionamento crítico estruturados para você brilhar na Competência 2 e 3 do ENEM."
+        description="Busque repertórios, visualize 4 estratégias reais de introdução e escolha com precisão cirúrgica o recorte temático para brilhar nas Competências 2 e 3."
       />
 
-      {/* Trilha de Temas com Miniaturas e Imagens */}
-      <div className="mb-8 rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm">
-        <div className="mb-3 flex items-center justify-between">
+      {/* Trilha de Temas com Busca e Filtro por Eixo */}
+      <div className="mb-8 rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="grid size-7 place-items-center rounded-lg bg-secondary text-primary">
               <Bookmark className="size-4" />
             </span>
             <div>
               <h3 className="text-sm font-bold text-foreground">
-                Selecione o Tema da Redação ({dailyThemes.length} temas disponíveis)
+                Selecione o Tema da Redação ({filteredTrailThemes.length} de {dailyThemes.length} temas)
               </h3>
               <p className="text-xs text-muted-foreground hidden sm:block">
-                Cada tema possui acervo visual exclusivo com leis, livros, filmes e teorias sociológicas
+                Filtre por eixo temático ou palavra-chave para encontrar exatamente o recorte que deseja treinar
               </p>
             </div>
           </div>
@@ -2525,53 +2834,116 @@ function Repertory({
           </span>
         </div>
 
-        <div className="flex gap-3 overflow-x-auto pb-2 pt-1">
-          {dailyThemes.map((theme, idx) => {
-            const media = getThemeMedia(theme.day);
-            const isSelected = selectedDay === idx;
-            return (
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="relative w-full lg:max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+            <Input
+              value={themeSearch}
+              onChange={(e) => setThemeSearch(e.target.value)}
+              placeholder="Buscar tema por assunto (ex: IA, saúde, cidades)..."
+              className="h-9 rounded-xl bg-background pl-8 pr-8 text-xs"
+            />
+            {themeSearch && (
               <button
-                key={theme.day}
                 type="button"
-                onClick={() => {
-                  setSelectedDay(idx);
-                  setFilter("Todos");
-                }}
-                className={`group relative flex-shrink-0 w-44 overflow-hidden rounded-xl border text-left transition-all ${
-                  isSelected
-                    ? "border-primary ring-2 ring-primary/50 shadow-md scale-[1.02] bg-accent/40"
-                    : "border-border hover:border-primary/50 bg-card opacity-85 hover:opacity-100"
-                }`}
+                onClick={() => setThemeSearch("")}
+                aria-label="Limpar busca de temas"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
               >
-                <div className="relative h-20 w-full overflow-hidden">
-                  <img
-                    src={media.themeImage}
-                    alt={theme.topic}
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    loading="lazy"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-                  <span className="absolute top-1.5 left-1.5 rounded-md bg-black/60 backdrop-blur-xs px-1.5 py-0.5 text-[10px] font-bold text-white">
-                    Dia {theme.day}
-                  </span>
-                  {theme.hot && (
-                    <span className="absolute top-1.5 right-1.5 rounded-md bg-amber-500 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-xs">
-                      🔥 Quente
-                    </span>
-                  )}
-                  <span className="absolute bottom-1.5 left-1.5 right-1.5 text-[10px] font-bold text-white truncate">
-                    {media.themeTag}
-                  </span>
-                </div>
-                <div className="p-2.5">
-                  <p className="text-[11px] font-semibold line-clamp-2 leading-snug text-foreground">
-                    {theme.topic}
-                  </p>
-                </div>
+                <X className="size-3.5" />
               </button>
-            );
-          })}
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {THEME_AXIS_FILTERS.map((axis) => {
+              const active = themeAxisFilter === axis;
+              return (
+                <button
+                  key={axis}
+                  type="button"
+                  onClick={() => setThemeAxisFilter(axis)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "border border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                  }`}
+                >
+                  {axis}
+                </button>
+              );
+            })}
+          </div>
         </div>
+
+        {filteredTrailThemes.length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-border bg-secondary/20 px-4 py-3 text-xs text-muted-foreground">
+            <span>Nenhum tema encontrado com "{themeSearch || themeAxisFilter}".</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setThemeSearch("");
+                setThemeAxisFilter("Todos");
+              }}
+              className="h-7 rounded-lg text-xs"
+            >
+              Limpar filtros
+            </Button>
+          </div>
+        ) : (
+          <div className="flex gap-3 overflow-x-auto pb-2 pt-1">
+            {filteredTrailThemes.map(({ theme, idx, media }) => {
+              const isSelected = selectedDay === idx;
+              return (
+                <button
+                  key={theme.day}
+                  type="button"
+                  onClick={() => {
+                    setSelectedDay(idx);
+                    setFilter("Todos");
+                    setRepertoireCardSearch("");
+                    if (targetThemeMode === "trail") {
+                      setSelectedCatalogKey(`day-${theme.day}`);
+                    }
+                  }}
+                  className={`group relative flex-shrink-0 w-48 overflow-hidden rounded-xl border text-left transition-all cursor-pointer ${
+                    isSelected
+                      ? "border-primary ring-2 ring-primary/50 shadow-md scale-[1.02] bg-accent/40"
+                      : "border-border hover:border-primary/50 bg-card opacity-85 hover:opacity-100"
+                  }`}
+                >
+                  <div className="relative h-20 w-full overflow-hidden">
+                    <img
+                      src={media.themeImage}
+                      alt={theme.topic}
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                    <span className="absolute top-1.5 left-1.5 rounded-md bg-black/60 backdrop-blur-xs px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      Dia {theme.day}
+                    </span>
+                    {theme.hot && (
+                      <span className="absolute top-1.5 right-1.5 rounded-md bg-amber-500 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-xs">
+                        🔥 Quente
+                      </span>
+                    )}
+                    <span className="absolute bottom-1.5 left-1.5 right-1.5 text-[10px] font-bold text-white truncate">
+                      {media.themeTag}
+                    </span>
+                  </div>
+                  <div className="p-2.5">
+                    <p className="text-[11px] font-semibold line-clamp-2 leading-snug text-foreground">
+                      {theme.topic}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Hero Banner do Tema Selecionado com Imagem de Destaque */}
@@ -2635,8 +3007,8 @@ function Repertory({
         </div>
       </div>
 
-      {/* Analisador e Pesquisador de Repertório Personalizado */}
-      <div className="mb-7 rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
+      {/* Analisador, Pesquisador Inteligente e Estúdio de Introdução */}
+      <div className="mb-7 rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-primary">
@@ -2647,76 +3019,471 @@ function Repertory({
                 Testar e pesquisar um repertório seu
               </h2>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Escreva qualquer filósofo, filme, livro, série, música ou lei. Nós analisamos se encaixa no tema e mostramos como dissertar.
+                Pesquise no catálogo inteligente ou digite qualquer pensador, obra, série, música ou lei. Geramos análise crítica e 4 variações de introdução nota 900+.
               </p>
             </div>
           </div>
-          <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
-            Tema alvo: #{currentTheme.day}
-          </span>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-semibold text-foreground">
+              {activeTargetTheme.label}
+            </span>
+          </div>
         </div>
 
-        <form onSubmit={handleAnalyzeCustomRep} className="grid gap-3 md:grid-cols-[1.3fr_1fr_auto]">
-          <Input
-            value={customRepInput}
-            onChange={(e) => setCustomRepInput(e.target.value)}
-            placeholder="Ex: Zygmunt Bauman, Filme Parasita, Foucault, Música Construção..."
-            className="h-11 rounded-xl bg-background"
-          />
-          <Input
-            value={customTopicOverride}
-            onChange={(e) => setCustomTopicOverride(e.target.value)}
-            placeholder={`Tema (padrão: ${currentTheme.topic.slice(0, 34)}...)`}
-            className="h-11 rounded-xl bg-background"
-          />
+        {/* Seletor preciso do modo de tema alvo */}
+        <div className="rounded-xl border border-border/80 bg-secondary/20 p-3 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+              <Target className="size-3.5 text-primary" />
+              Modo de escolha do tema alvo
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { id: "trail" as const, label: `Tema da trilha (#${currentTheme.day})` },
+                { id: "catalog" as const, label: `Catálogo completo (${allTargetThemes.length} temas)` },
+                { id: "custom" as const, label: "Digitar tema livre" },
+              ].map((mode) => (
+                <button
+                  key={mode.id}
+                  type="button"
+                  onClick={() => setTargetThemeMode(mode.id)}
+                  className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                    targetThemeMode === mode.id
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "border border-border bg-background text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {mode.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {targetThemeMode === "catalog" && (
+            <div className="space-y-2 pt-1">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                  <Input
+                    value={catalogSearch}
+                    onChange={(e) => setCatalogSearch(e.target.value)}
+                    placeholder="Filtrar entre os 14 temas da trilha + 6 temas oficiais do ENEM..."
+                    className="h-9 rounded-xl bg-background pl-8 pr-8 text-xs"
+                  />
+                  {catalogSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setCatalogSearch("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  )}
+                </div>
+                {activeTargetTheme.dayIndex !== null &&
+                  activeTargetTheme.dayIndex !== selectedDay && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setSelectedDay(activeTargetTheme.dayIndex!);
+                        setFilter("Todos");
+                      }}
+                      className="h-9 rounded-xl text-xs shrink-0"
+                    >
+                      Sincronizar com a trilha acima
+                    </Button>
+                  )}
+              </div>
+
+              <div className="grid max-h-44 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+                {filteredCatalogThemes.map((item) => {
+                  const selected = activeTargetTheme.key === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => setSelectedCatalogKey(item.key)}
+                      className={`rounded-xl border p-2.5 text-left transition-all cursor-pointer ${
+                        selected
+                          ? "border-primary bg-primary/10 shadow-xs"
+                          : "border-border bg-background hover:border-primary/40"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
+                          {item.label}
+                        </span>
+                        {selected && <CheckCircle2 className="size-3.5 text-primary shrink-0" />}
+                      </div>
+                      <p className="mt-1 text-xs font-medium text-foreground line-clamp-2">
+                        {item.topic}
+                      </p>
+                    </button>
+                  );
+                })}
+                {filteredCatalogThemes.length === 0 && (
+                  <p className="col-span-full py-2 text-center text-xs text-muted-foreground">
+                    Nenhum tema do catálogo corresponde à busca. Use "Digitar tema livre" se preferir um enunciado inédito.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {targetThemeMode === "custom" && (
+            <div className="space-y-1.5 pt-1">
+              <Input
+                value={customTopicOverride}
+                onChange={(e) => setCustomTopicOverride(e.target.value)}
+                placeholder="Cole ou digite exatamente o recorte temático (ex: Desafios para a segurança alimentar nas periferias do Brasil)"
+                className="h-10 rounded-xl bg-background text-xs sm:text-sm"
+              />
+              <p className="text-[11px] text-muted-foreground">
+                Dica de precisão: inclua o recorte completo (ex: "desafios", "no Brasil", grupo social) para evitar análise genérica.
+              </p>
+            </div>
+          )}
+
+          {/* Tema selecionado e núcleos obrigatórios */}
+          <div className="flex flex-col gap-1.5 border-t border-border/60 pt-2.5 text-xs">
+            <p className="font-semibold text-foreground leading-snug">
+              Tema em análise:{" "}
+              <span className="font-normal text-muted-foreground">“{activeTargetTheme.topic}”</span>
+            </p>
+            {activeThemeNuclei.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-semibold text-muted-foreground">
+                  Palavras-chave obrigatórias (evite tangenciar):
+                </span>
+                {activeThemeNuclei.map((nuc) => (
+                  <span
+                    key={nuc}
+                    className="rounded-md border border-primary/25 bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary"
+                  >
+                    {nuc}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Barra de busca do repertório com autocomplete inteligente */}
+        <form onSubmit={handleAnalyzeCustomRep} className="grid gap-3 md:grid-cols-[1fr_auto]">
+          <div ref={searchBoxRef} className="relative">
+            <Input
+              value={customRepInput}
+              onFocus={() => setAutocompleteOpen(true)}
+              onChange={(e) => {
+                setCustomRepInput(e.target.value);
+                setAutocompleteOpen(true);
+              }}
+              placeholder="Pesquise filósofo, filme, livro, série, lei ou conceito (ex: Simone de Beauvoir, Show de Truman, ECA...)"
+              className="h-11 rounded-xl bg-background pr-9"
+            />
+            {customRepInput && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomRepInput("");
+                  setAutocompleteOpen(true);
+                }}
+                aria-label="Limpar busca de repertório"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X className="size-4" />
+              </button>
+            )}
+
+            {autocompleteOpen && autocompleteMatches.length > 0 && (
+              <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-30 max-h-72 overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-xl">
+                <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  {customRepInput.trim()
+                    ? `Correspondências encontradas (${autocompleteMatches.length})`
+                    : "Repertórios populares do catálogo ENEM"}
+                </div>
+                {autocompleteMatches.map((item) => (
+                  <button
+                    key={`${item.label}-${item.source}`}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      void runRepertoireAnalysis(item.query);
+                    }}
+                    className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-xs hover:bg-secondary cursor-pointer"
+                  >
+                    <span className="font-semibold text-foreground truncate">{item.label}</span>
+                    <span className="flex items-center gap-1.5 shrink-0">
+                      <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                        {item.category}
+                      </span>
+                      <span className="text-[10px] text-primary font-semibold">{item.source}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
           <Button type="submit" disabled={analyzingRep} className="h-11 rounded-xl px-5 font-semibold gap-2">
             <Sparkles className="size-4" />
-            {analyzingRep ? "Pesquisando..." : "Analisar repertório"}
+            {analyzingRep ? "Analisando..." : "Analisar repertório"}
           </Button>
         </form>
 
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span className="text-muted-foreground font-medium mr-1">Sugestões rápidas:</span>
-          {["Byung-Chul Han", "Filme Parasita", "Michel Foucault", "Black Mirror", "Milton Santos"].map((ex) => (
+        {/* Sugestões rápidas categorizadas + rotação */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="text-muted-foreground font-semibold mr-1">Explorar base ({repertoireCatalog.length} referências):</span>
+              {SUGGESTION_CATEGORY_TABS.map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => {
+                    setSuggestionCategory(tab);
+                    setSuggestionPage(0);
+                  }}
+                  className={`rounded-full px-2 py-0.5 font-semibold transition-colors cursor-pointer ${
+                    suggestionCategory === tab
+                      ? "bg-foreground text-background"
+                      : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  }`}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
             <button
-              key={ex}
               type="button"
-              onClick={() => setCustomRepInput(ex)}
-              className="btn-tactile rounded-full border border-border bg-background px-2.5 py-0.5 font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground cursor-pointer"
+              onClick={() => setSuggestionPage((prev) => prev + 1)}
+              className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-0.5 font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
             >
-              {ex}
+              <RefreshCw className="size-3" />
+              Mais opções
             </button>
-          ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            {visibleSuggestions.map((item) => (
+              <button
+                key={`${item.label}-${item.source}`}
+                type="button"
+                onClick={() => void runRepertoireAnalysis(item.query)}
+                className="btn-tactile inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground cursor-pointer"
+              >
+                <span>{item.label}</span>
+                <span className="text-[9px] text-primary/80 font-bold">{item.category}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         {repAnalysis && (
-          <div className="animate-tab-in rounded-2xl border border-border/90 bg-secondary/25 p-5 space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 pb-3.5">
-              <div>
+          <div className="animate-tab-in rounded-2xl border border-border/90 bg-secondary/25 p-5 space-y-5">
+            {/* Cabeçalho e veredito honesto */}
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 pb-4">
+              <div className="space-y-1.5">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                   {repAnalysis.category}
                 </span>
-                <h3 className="font-heading text-lg font-extrabold text-foreground mt-0.5">
+                <h3 className="font-heading text-lg font-extrabold text-foreground">
                   {repAnalysis.recognizedName}
                 </h3>
-                <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-foreground/85 max-w-3xl">
+                <p className="text-xs sm:text-sm leading-relaxed text-foreground/85 max-w-3xl">
                   {repAnalysis.contextSummary}
                 </p>
               </div>
-              <div className="flex flex-col items-end gap-1 shrink-0">
+              <div className="flex flex-col items-end gap-1.5 shrink-0 min-w-[180px]">
                 <span
-                  className={`rounded-full px-3 py-1 text-xs font-bold ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
                     repAnalysis.fitVerdict === "Excelente encaixe"
                       ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                       : repAnalysis.fitVerdict === "Encaixe estratégico"
-                      ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                      : "bg-destructive/15 text-destructive"
+                      ? "bg-sky-500/15 text-sky-700 dark:text-sky-300"
+                      : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
                   }`}
                 >
+                  {repAnalysis.fitVerdict === "Cuidado com tangenciamento" ? (
+                    <AlertTriangle className="size-3.5" />
+                  ) : (
+                    <CheckCircle2 className="size-3.5" />
+                  )}
                   {repAnalysis.fitVerdict} · {repAnalysis.fitScore}%
                 </span>
+                <Progress value={repAnalysis.fitScore} className="h-1.5 w-full" />
               </div>
             </div>
+
+            {/* Precisão temática + Eixos sugeridos */}
+            {(repAnalysis.themeNuclei?.length || repAnalysis.suggestedAxes?.length) ? (
+              <div className="grid gap-3 md:grid-cols-2">
+                {repAnalysis.themeNuclei && repAnalysis.themeNuclei.length > 0 && (
+                  <div className="rounded-xl border border-border bg-card p-3.5 space-y-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                      Núcleos obrigatórios do recorte
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {repAnalysis.themeNuclei.map((n) => (
+                        <span
+                          key={n}
+                          className="rounded-md border border-border bg-secondary/50 px-2 py-0.5 text-[11px] font-semibold text-foreground"
+                        >
+                          {n}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {repAnalysis.suggestedAxes && repAnalysis.suggestedAxes.length > 0 && (
+                  <div className="rounded-xl border border-border bg-card p-3.5 space-y-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                      Eixos argumentativos (D1 e D2)
+                    </p>
+                    <ul className="space-y-1 text-xs text-foreground/90">
+                      {repAnalysis.suggestedAxes.map((axis, idx) => (
+                        <li key={idx} className="leading-snug">
+                          • {axis}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            ) : null}
+
+            {/* Estúdio de Introdução: 4 estratégias diferentes */}
+            {repAnalysis.introductionVariations && repAnalysis.introductionVariations.length > 0 && (
+              <div className="rounded-2xl border border-primary/25 bg-card p-4 sm:p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-extrabold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                      <PenLine className="size-3.5" />
+                      Estúdio de Introdução · {repAnalysis.introductionVariations.length} variações nota 900+
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Alterne entre diferentes aberturas (contraste, analogia, 2º período ou problematização) para variar sua escrita e evitar textos engessados.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCompareAllIntros((v) => !v)}
+                    className="h-8 rounded-lg text-xs"
+                  >
+                    {compareAllIntros ? "Ver em abas" : "Comparar todas (4)"}
+                  </Button>
+                </div>
+
+                {!compareAllIntros ? (
+                  <>
+                    <div className="flex flex-wrap gap-1.5">
+                      {repAnalysis.introductionVariations.map((variation, idx) => {
+                        const isActive = selectedIntroIdx === idx;
+                        return (
+                          <button
+                            key={variation.style}
+                            type="button"
+                            onClick={() => setSelectedIntroIdx(idx)}
+                            className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                              isActive
+                                ? "bg-primary text-primary-foreground shadow-xs"
+                                : "border border-border bg-secondary/40 text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            {idx + 1}. {variation.style}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {(() => {
+                      const activeVar =
+                        repAnalysis.introductionVariations[selectedIntroIdx] ||
+                        repAnalysis.introductionVariations[0]!;
+                      return (
+                        <div className="rounded-xl border border-border bg-secondary/20 p-4 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <span className="text-xs font-bold text-foreground">
+                                {activeVar.style}
+                              </span>
+                              <p className="text-[11px] text-muted-foreground">
+                                {activeVar.technique}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => triggerCopyFeedback(`intro-${selectedIntroIdx}`, activeVar.text)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-secondary cursor-pointer"
+                            >
+                              {copiedKey === `intro-${selectedIntroIdx}` ? (
+                                <Check className="size-3 text-emerald-500" />
+                              ) : (
+                                <Copy className="size-3" />
+                              )}
+                              {copiedKey === `intro-${selectedIntroIdx}` ? "Copiada!" : "Copiar introdução"}
+                            </button>
+                          </div>
+
+                          <p className="text-xs sm:text-sm leading-relaxed text-foreground italic">
+                            “{activeVar.text}”
+                          </p>
+
+                          <div className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-[11px] text-foreground/90">
+                            <strong className="text-primary">Gancho para D1 e D2:</strong> {activeVar.thesisHook}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </>
+                ) : (
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {repAnalysis.introductionVariations.map((variation, idx) => (
+                      <div
+                        key={variation.style}
+                        className="rounded-xl border border-border bg-secondary/20 p-3.5 flex flex-col justify-between gap-3"
+                      >
+                        <div className="space-y-2">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <p className="text-xs font-bold text-foreground">
+                                {idx + 1}. {variation.style}
+                              </p>
+                              <p className="text-[11px] text-muted-foreground">
+                                {variation.technique}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => triggerCopyFeedback(`intro-${idx}`, variation.text)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2 py-1 text-[10px] font-semibold text-foreground hover:bg-secondary shrink-0 cursor-pointer"
+                            >
+                              {copiedKey === `intro-${idx}` ? (
+                                <Check className="size-3 text-emerald-500" />
+                              ) : (
+                                <Copy className="size-3" />
+                              )}
+                              {copiedKey === `intro-${idx}` ? "Copiada!" : "Copiar"}
+                            </button>
+                          </div>
+                          <p className="text-xs leading-relaxed text-foreground/90 italic">
+                            “{variation.text}”
+                          </p>
+                        </div>
+                        <p className="border-t border-border/60 pt-2 text-[11px] text-muted-foreground">
+                          <strong className="text-foreground">Gancho de tese:</strong> {variation.thesisHook}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="grid gap-4 md:grid-cols-2">
               <div className="rounded-xl border border-border bg-card p-4 space-y-2">
@@ -2745,71 +3512,160 @@ function Repertory({
               </div>
             </div>
 
-            <div className="rounded-xl border border-primary/20 bg-card p-4 space-y-2">
+            <div className="rounded-xl border border-border bg-card p-4 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-foreground">
-                  Exemplo de como aplicar na redação
+                  Exemplo pronto no Desenvolvimento (D1 ou D2)
                 </span>
                 <button
                   type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(repAnalysis.exampleParagraph);
-                    setCopiedParagraph(true);
-                    setTimeout(() => setCopiedParagraph(false), 2000);
-                  }}
+                  onClick={() => triggerCopyFeedback("dev", repAnalysis.exampleParagraph)}
                   className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-secondary cursor-pointer"
                 >
-                  {copiedParagraph ? <Check className="size-3 text-emerald-500" /> : <Copy className="size-3" />}
-                  {copiedParagraph ? "Copiado!" : "Copiar parágrafo"}
+                  {copiedKey === "dev" ? <Check className="size-3 text-emerald-500" /> : <Copy className="size-3" />}
+                  {copiedKey === "dev" ? "Copiado!" : "Copiar desenvolvimento"}
                 </button>
               </div>
               <p className="text-xs sm:text-sm italic leading-relaxed text-foreground/90">
                 “{repAnalysis.exampleParagraph}”
               </p>
               <p className="pt-1 text-[11px] text-amber-700 dark:text-amber-400">
-                <strong>Cuidado:</strong> {repAnalysis.avoidPitfalls}
+                <strong>Atenção ao recorte:</strong> {repAnalysis.avoidPitfalls}
               </p>
             </div>
+
+            {repAnalysis.recommendedThemeMatches && repAnalysis.recommendedThemeMatches.length > 0 && (
+              <div className="rounded-xl border border-border bg-card p-4 space-y-2.5">
+                <p className="text-xs font-bold text-foreground">
+                  Outros temas em que “{repAnalysis.recognizedName}” encaixa muito bem
+                </p>
+                <div className="grid gap-2 md:grid-cols-3">
+                  {repAnalysis.recommendedThemeMatches.map((match) => {
+                    const matchedEntry = allTargetThemes.find(
+                      (t) => normalizeRepertoireText(t.topic) === normalizeRepertoireText(match.topic)
+                    );
+                    return (
+                      <button
+                        key={match.topic}
+                        type="button"
+                        onClick={() => {
+                          if (matchedEntry) {
+                            setTargetThemeMode("catalog");
+                            setSelectedCatalogKey(matchedEntry.key);
+                          } else {
+                            setTargetThemeMode("custom");
+                            setCustomTopicOverride(match.topic);
+                          }
+                          void runRepertoireAnalysis(
+                            repAnalysis.recognizedName,
+                            match.topic,
+                            matchedEntry?.hint
+                          );
+                        }}
+                        className="rounded-xl border border-border bg-secondary/25 p-3 text-left transition-colors hover:border-primary/50 hover:bg-secondary/50 cursor-pointer flex flex-col justify-between gap-2"
+                      >
+                        <div>
+                          <p className="text-xs font-semibold text-foreground line-clamp-2">
+                            {match.topic}
+                          </p>
+                          <p className="mt-1 text-[11px] text-muted-foreground line-clamp-2">
+                            {match.reason}
+                          </p>
+                        </div>
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-primary">
+                          Testar neste tema
+                          <ChevronRight className="size-3" />
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      {/* Filtros de Categorias com Contadores */}
-      <div className="mb-6 flex flex-wrap gap-2 items-center">
-        <span className="text-xs font-bold text-muted-foreground mr-1 uppercase tracking-wider">
-          Filtrar:
-        </span>
-        {filters.map((cat) => {
-          const count = cat === "Todos"
-            ? currentTheme.repertories.length
-            : currentTheme.repertories.filter((r) => r.category === cat).length;
-          if (cat !== "Todos" && count === 0) return null;
-          const Icon = getCategoryIcon(cat);
-          return (
-            <Button
-              key={cat}
-              variant={filter === cat ? "default" : "outline"}
-              size="sm"
-              onClick={() => setFilter(cat)}
-              className="rounded-full text-xs flex items-center gap-1.5 h-8 px-3"
-            >
-              <Icon className="size-3.5" />
-              {cat}
-              <span
-                className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
-                  filter === cat
-                    ? "bg-primary-foreground/25 text-primary-foreground"
-                    : "bg-muted text-muted-foreground"
-                }`}
+      {/* Filtros de Categorias + Busca rápida nos cards do tema */}
+      <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap gap-2 items-center">
+          <span className="text-xs font-bold text-muted-foreground mr-1 uppercase tracking-wider">
+            Filtrar:
+          </span>
+          {filters.map((cat) => {
+            const count = cat === "Todos"
+              ? currentTheme.repertories.length
+              : currentTheme.repertories.filter((r) => r.category === cat).length;
+            if (cat !== "Todos" && count === 0) return null;
+            const Icon = getCategoryIcon(cat);
+            return (
+              <Button
+                key={cat}
+                variant={filter === cat ? "default" : "outline"}
+                size="sm"
+                onClick={() => setFilter(cat)}
+                className="rounded-full text-xs flex items-center gap-1.5 h-8 px-3"
               >
-                {count}
-              </span>
-            </Button>
-          );
-        })}
+                <Icon className="size-3.5" />
+                {cat}
+                <span
+                  className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+                    filter === cat
+                      ? "bg-primary-foreground/25 text-primary-foreground"
+                      : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {count}
+                </span>
+              </Button>
+            );
+          })}
+        </div>
+
+        <div className="relative w-full lg:w-64 shrink-0">
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+          <Input
+            value={repertoireCardSearch}
+            onChange={(e) => setRepertoireCardSearch(e.target.value)}
+            placeholder="Filtrar repertórios deste tema..."
+            className="h-9 rounded-xl bg-background pl-8 pr-8 text-xs"
+          />
+          {repertoireCardSearch && (
+            <button
+              type="button"
+              onClick={() => setRepertoireCardSearch("")}
+              aria-label="Limpar busca de cards"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Grid de Cards de Repertório com Imagens Reais */}
+      {filteredRepertories.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center space-y-2">
+          <p className="text-sm font-semibold text-foreground">
+            Nenhum card do Tema #{currentTheme.day} corresponde a "{repertoireCardSearch || filter}".
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Experimente limpar os filtros ou pesquisar o repertório no buscador inteligente acima.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setFilter("Todos");
+              setRepertoireCardSearch("");
+            }}
+            className="mt-2 rounded-xl text-xs"
+          >
+            Mostrar todos do tema
+          </Button>
+        </div>
+      ) : (
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         {filteredRepertories.map((item, idx) => {
           const itemImage = getRepertoryImage(currentTheme.day, item.title, item.category);
@@ -2864,6 +3720,7 @@ function Repertory({
           );
         })}
       </div>
+      )}
 
       {/* Modal de Detalhes do Repertório */}
       <Dialog open={!!selectedItem} onOpenChange={(open) => !open && setSelectedItem(null)}>

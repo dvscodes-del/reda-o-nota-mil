@@ -2325,6 +2325,13 @@ export const analyzeHandwrittenEssay = createServerFn({ method: "POST" })
 // ANALISADOR E PESQUISADOR DE REPERTÓRIO SOCIOCULTURAL PERSONALIZADO
 // ──────────────────────────────────────────────────────────────────────────────
 
+const IntroductionVariationSchema = z.object({
+  style: z.string(),
+  technique: z.string(),
+  text: z.string(),
+  thesisHook: z.string(),
+});
+
 const CustomRepertoireAnalysisSchema = z.object({
   recognizedName: z.string(),
   category: z.string(),
@@ -2336,16 +2343,31 @@ const CustomRepertoireAnalysisSchema = z.object({
   howToConnect: z.array(z.string()),
   exampleParagraph: z.string(),
   avoidPitfalls: z.string(),
+  themeNuclei: z.array(z.string()).optional(),
+  suggestedAxes: z.array(z.string()).optional(),
+  introductionVariations: z.array(IntroductionVariationSchema).optional(),
+  recommendedThemeMatches: z
+    .array(
+      z.object({
+        topic: z.string(),
+        reason: z.string(),
+      }),
+    )
+    .optional(),
 });
 
 export type CustomRepertoireAnalysis = z.infer<typeof CustomRepertoireAnalysisSchema>;
+export type IntroductionVariation = z.infer<typeof IntroductionVariationSchema>;
 
 interface KnownRepertoireEntry {
   keywords: string[];
   recognizedName: string;
+  shortRef: string;
+  openingPhrase: string;
   category: string;
   contextSummary: string;
   affinityTags: string[];
+  universal?: boolean;
   coreThesis: string;
   pitfall: string;
 }
@@ -2354,96 +2376,121 @@ const KNOWN_REPERTOIRE_KB: KnownRepertoireEntry[] = [
   {
     keywords: ["bauman", "zygmunt", "modernidade liquida", "modernidade líquida", "amor liquido", "instituicoes zumbis"],
     recognizedName: "Zygmunt Bauman — Modernidade Líquida",
+    shortRef: "o sociólogo Zygmunt Bauman",
+    openingPhrase: "a fluidez dos vínculos humanos e a lógica do imediatismo na chamada 'modernidade líquida'",
     category: "Sociologia / Filosofia",
     contextSummary:
       "O sociólogo polonês Zygmunt Bauman analisa como as relações humanas, os vínculos comunitários e as instituições perderam solidez na era contemporânea, tornando-se fluidos, descartáveis e marcados pelo individualismo.",
-    affinityTags: ["ansiedade", "depressão", "redes", "influenciadores", "consumo", "tecnologia", "apostas", "violência", "solidão", "juventude", "moradia", "exclusão"],
+    affinityTags: ["ansiedade", "depressão", "redes", "influenciadores", "consumo", "tecnologia", "apostas", "violência", "solidão", "juventude", "moradia", "exclusão", "idoso", "trabalho"],
     coreThesis: "a fragilização dos laços sociais e a lógica do imediatismo individualista que invisibilizam o sofrimento coletivo",
     pitfall: "Evite jogar a expressão 'modernidade líquida' solta; explique qual vínculo ou instituição falhou especificamente no tema.",
   },
   {
-    keywords: ["byung", "han", "sociedade do cansaco", "sociedade do cansaço", "desempenho", "burnout"],
+    keywords: ["byung", "han", "sociedade do cansaco", "sociedade do cansaço", "desempenho", "burnout", "psicopolitica", "psicopolítica"],
     recognizedName: "Byung-Chul Han — A Sociedade do Cansaço",
+    shortRef: "o filósofo Byung-Chul Han",
+    openingPhrase: "a transição da sociedade disciplinar para a 'sociedade do desempenho', marcada pela autoexploração e pelo esgotamento psíquico",
     category: "Filosofia Contemporânea",
     contextSummary:
       "O filósofo sul-coreano Byung-Chul Han explica que o sujeito contemporâneo deixou de ser apenas explorado por chefes externos para se autoexplorar pela pressão por produtividade infinita, gerando esgotamento psíquico.",
-    affinityTags: ["ansiedade", "depressão", "saúde", "mental", "trabalho", "jovem", "tecnologia", "redes", "influenciadores", "apostas"],
+    affinityTags: ["ansiedade", "depressão", "saúde", "mental", "trabalho", "jovem", "tecnologia", "redes", "influenciadores", "apostas", "ia", "dados"],
     coreThesis: "a cultura da hiperprodutividade e da comparação constante que adoece o indivíduo e normaliza o esgotamento",
     pitfall: "Conecte o conceito de 'sociedade do desempenho' diretamente à causa do problema (ex.: pressão digital ou produtiva), não apenas cite o título do livro.",
   },
   {
-    keywords: ["foucault", "vigiar e punir", "biopoder", "microfisica", "panoptico", "panóptico"],
+    keywords: ["foucault", "vigiar e punir", "biopoder", "microfisica", "panoptico", "panóptico", "historia da loucura"],
     recognizedName: "Michel Foucault — Poder Disciplinar e Biopolítica",
+    shortRef: "o filósofo Michel Foucault",
+    openingPhrase: "a análise dos mecanismos institucionais de vigilância, disciplina e normalização que excluem determinados grupos sociais",
     category: "Filosofia / Sociologia",
     contextSummary:
       "O filósofo francês Michel Foucault investigou como instituições (prisões, escolas, Estado) moldam corpos e comportamentos por meio da vigilância e da normalização, além de analisar como o poder decide quem recebe proteção ou abandono.",
-    affinityTags: ["carcerário", "prisão", "ressocialização", "inteligência artificial", "vigilância", "dados", "tecnologia", "saúde", "pcd", "moradia", "política"],
+    affinityTags: ["carcerário", "prisão", "ressocialização", "inteligência artificial", "vigilância", "dados", "tecnologia", "saúde", "mental", "pcd", "moradia", "política"],
     coreThesis: "os mecanismos institucionais de controle e exclusão que disciplinam ou marginalizam determinados grupos sociais",
     pitfall: "Especifique qual obra ou conceito foucaultiano está usando ('Vigiar e Punir', 'panóptico' ou 'biopolítica') para evitar citação genérica.",
   },
   {
     keywords: ["durkheim", "fato social", "anomia", "emile durkheim", "émile durkheim"],
     recognizedName: "Émile Durkheim — Fato Social e Anomia",
+    shortRef: "o sociólogo Émile Durkheim",
+    openingPhrase: "o conceito de 'anomia social', que ocorre quando normas e instituições falham em garantir a coesão coletiva",
     category: "Sociologia Clássica",
     contextSummary:
       "Para o sociólogo francês Émile Durkheim, 'fatos sociais' são maneiras de agir e pensar externas ao indivíduo que exercem coerção coletiva; já a 'anomia' ocorre quando as normas sociais falham em regular e integrar a sociedade.",
-    affinityTags: ["corrupção", "impunidade", "apostas", "consumo", "influenciadores", "leitura", "ansiedade", "clima", "mobilidade", "carcerário", "inclusão"],
+    affinityTags: ["corrupção", "impunidade", "apostas", "consumo", "influenciadores", "leitura", "ansiedade", "clima", "mobilidade", "carcerário", "inclusão", "intolerância"],
+    universal: true,
     coreThesis: "a força coercitiva de hábitos coletivos naturalizados ou o estado de anomia causado pela ausência de regulação efetiva",
     pitfall: "Diferencie claramente se você usa 'fato social' (comportamento coletivo naturalizado) ou 'anomia' (falha de regras/leis).",
   },
   {
-    keywords: ["bourdieu", "violencia simbolica", "violência simbólica", "capital cultural", "habitus"],
+    keywords: ["bourdieu", "violencia simbolica", "violência simbólica", "capital cultural", "habitus", "dominacao masculina"],
     recognizedName: "Pierre Bourdieu — Capital Cultural e Violência Simbólica",
+    shortRef: "o sociólogo Pierre Bourdieu",
+    openingPhrase: "os mecanismos de 'violência simbólica' e a distribuição desigual do capital cultural na reprodução de exclusões",
     category: "Sociologia",
     contextSummary:
       "O sociólogo Pierre Bourdieu mostrou que desigualdades se reproduzem silenciosamente por meio do 'capital cultural' desigual (acesso à leitura, bens simbólicos) e da 'violência simbólica', quando preconceitos são naturalizados.",
-    affinityTags: ["leitura", "educação", "inclusão", "pcd", "moradia", "mobilidade", "obesidade", "alimentar", "envelhecimento", "influenciadores"],
+    affinityTags: ["leitura", "educação", "inclusão", "pcd", "moradia", "mobilidade", "obesidade", "alimentar", "envelhecimento", "influenciadores", "mulher", "cuidado"],
+    universal: true,
     coreThesis: "a reprodução silenciosa das desigualdades pelo acesso desigual ao capital cultural e pela naturalização de estigmas",
     pitfall: "Mostre exatamente qual grupo sofre a violência simbólica ou a falta de capital cultural no tema proposto.",
   },
   {
-    keywords: ["arendt", "hannah arendt", "banalidade do mal", "esfera publica"],
-    recognizedName: "Hannah Arendt — Banalidade do Mal / Esfera Pública",
+    keywords: ["arendt", "hannah arendt", "banalidade do mal", "esfera publica", "direito a ter direitos"],
+    recognizedName: "Hannah Arendt — Banalidade do Mal / Direito a Ter Direitos",
+    shortRef: "a filósofa Hannah Arendt",
+    openingPhrase: "a reflexão sobre a 'banalidade do mal' e a necessidade de assegurar 'o direito a ter direitos' pela atuação estatal",
     category: "Filosofia Política",
     contextSummary:
-      "A filósofa Hannah Arendt cunhou 'banalidade do mal' para descrever como indivíduos comuns passam a aceitar injustiças e violências como rotineiras quando deixam de exercer o pensamento crítico.",
-    affinityTags: ["corrupção", "impunidade", "moradia", "rua", "carcerário", "clima", "pcd", "inclusão", "idoso"],
+      "Hannah Arendt cunhou 'banalidade do mal' para descrever como injustiças se tornam rotineiras sem pensamento crítico, e defendeu que a cidadania plena exige o 'direito a ter direitos' reconhecido pelo Estado.",
+    affinityTags: ["corrupção", "impunidade", "moradia", "rua", "carcerário", "clima", "pcd", "inclusão", "idoso", "registro civil", "cidadania"],
+    universal: true,
     coreThesis: "a naturalização cotidiana de violações de direitos e a perda do senso crítico coletivo diante do sofrimento alheio",
     pitfall: "Não reduza a 'banalidade do mal' apenas a crimes extremos; mostre que se trata da ausência de reflexão crítica diante da injustiça cotidiana.",
   },
   {
     keywords: ["paulo freire", "pedagogia do oprimido", "educacao libertadora", "educação libertadora"],
     recognizedName: "Paulo Freire — Educação Crítica e Emancipadora",
+    shortRef: "o educador Paulo Freire",
+    openingPhrase: "a defesa de uma educação crítica e libertadora capaz de despertar consciência cidadã e transformar estruturas desiguais",
     category: "Educação / Filosofia",
     contextSummary:
       "O educador brasileiro Paulo Freire defendia uma educação problematizadora capaz de despertar consciência crítica e transformar a realidade social, opondo-se à mera memorização passiva ('educação bancária').",
-    affinityTags: ["leitura", "juventude", "educação", "inclusão", "influenciadores", "ia", "inteligência artificial", "clima", "alimentar", "idoso"],
+    affinityTags: ["leitura", "juventude", "educação", "inclusão", "influenciadores", "ia", "inteligência artificial", "clima", "alimentar", "idoso", "surdos"],
     coreThesis: "o papel da educação crítica como instrumento de emancipação cidadã para romper ciclos de alienação",
     pitfall: "Vá além da frase 'a educação transforma o mundo'; cite o conceito de educação crítica/libertadora e ligue-o ao seu argumento.",
   },
   {
     keywords: ["dimenstein", "cidadao de papel", "cidadão de papel"],
     recognizedName: "Gilberto Dimenstein — Cidadão de Papel",
+    shortRef: "o jornalista Gilberto Dimenstein",
+    openingPhrase: "a denúncia de uma 'cidadania de papel', em que direitos avançados existem na lei, mas falham na vida concreta",
     category: "Livro / Jornalismo",
     contextSummary:
       "Em 'O Cidadão de Papel', o jornalista brasileiro Gilberto Dimenstein denuncia a distância histórica no Brasil entre leis avançadas garantidas no texto e sua não efetivação para a população vulnerável.",
-    affinityTags: ["moradia", "pcd", "saúde", "mental", "mobilidade", "idoso", "previdência", "alimentar", "clima", "carcerário"],
+    affinityTags: ["moradia", "pcd", "saúde", "mental", "mobilidade", "idoso", "previdência", "alimentar", "clima", "carcerário", "registro civil"],
+    universal: true,
     coreThesis: "a lacuna entre direitos assegurados na legislação brasileira e sua real efetivação na vida cotidiana",
     pitfall: "Como esse repertório é bastante conhecido, combine-o com uma lei específica ou dado concreto do tema para ganhar força na C2/C3.",
   },
   {
-    keywords: ["aristoteles", "aristóteles", "justa medida", "etica a nicomaco", "ética a nicômaco", "politica"],
+    keywords: ["aristoteles", "aristóteles", "justa medida", "etica a nicomaco", "ética a nicômaco"],
     recognizedName: "Aristóteles — Ética, Política e Justa Medida",
+    shortRef: "o filósofo Aristóteles",
+    openingPhrase: "a concepção de que a finalidade da política é alcançar o bem comum, guiada pela virtude ética do equilíbrio ('justa medida')",
     category: "Filosofia Clássica",
     contextSummary:
       "Para Aristóteles, a finalidade da política (polis) é promover o bem comum e a felicidade coletiva (eudaimonia), enquanto a virtude ética reside no equilíbrio ('justa medida') entre o excesso e a falta.",
     affinityTags: ["apostas", "consumo", "obesidade", "alimentar", "corrupção", "política", "mobilidade", "clima", "ia", "inteligência artificial"],
+    universal: true,
     coreThesis: "o desvio da função pública de promover o bem comum ou a perda do equilíbrio ético frente a excessos modernos",
     pitfall: "Diga claramente se você está aplicando o conceito de 'bem comum' na Política ou o de 'justa medida' na Ética.",
   },
   {
     keywords: ["kant", "immanuel kant", "imperativo categorico", "menoridade", "esclarecimento"],
     recognizedName: "Immanuel Kant — Imperativo Categórico e Menoridade",
+    shortRef: "o filósofo Immanuel Kant",
+    openingPhrase: "o princípio moral de que o indivíduo deve ser tratado sempre como um fim em si mesmo, aliado à superação da menoridade crítica",
     category: "Filosofia Moderna",
     contextSummary:
       "Kant definiu que o ser humano deve ser tratado sempre como um fim em si mesmo, nunca como mero meio/objeto, e associou a 'menoridade' à falta de autonomia crítica para pensar por si próprio.",
@@ -2454,56 +2501,205 @@ const KNOWN_REPERTOIRE_KB: KnownRepertoireEntry[] = [
   {
     keywords: ["rawls", "john rawls", "veu da ignorancia", "véu da ignorância", "teoria da justica"],
     recognizedName: "John Rawls — Uma Teoria da Justiça (Véu da Ignorância)",
+    shortRef: "o filósofo John Rawls",
+    openingPhrase: "o princípio de justiça como equidade, segundo o qual a sociedade deve assegurar oportunidades iguais e proteger prioritariamente os vulneráveis",
     category: "Filosofia Política",
     contextSummary:
       "O filósofo John Rawls propõe que uma sociedade justa deve garantir liberdades básicas iguais e assegurar que desigualdades sociais beneficiem prioritariamente os mais vulneráveis.",
-    affinityTags: ["moradia", "pcd", "mobilidade", "previdência", "idoso", "clima", "alimentar", "carcerário", "saúde"],
+    affinityTags: ["moradia", "pcd", "mobilidade", "previdência", "idoso", "clima", "alimentar", "carcerário", "saúde", "educação"],
+    universal: true,
     coreThesis: "a necessidade de justiça distributiva e equidade institucional para proteger os grupos mais vulneráveis",
     pitfall: "Vincule o princípio da diferença/equidade à política pública específica que falta no tema.",
   },
   {
+    keywords: ["locke", "john locke", "contrato social", "tabula rasa"],
+    recognizedName: "John Locke — Contratualismo e Dever do Estado",
+    shortRef: "o filósofo John Locke",
+    openingPhrase: "a teoria contratualista segundo a qual o Estado existe para proteger direitos naturais e garantir o bem-estar coletivo",
+    category: "Filosofia Política",
+    contextSummary:
+      "Para o pensador iluminista John Locke, os cidadãos celebram um contrato social com o Estado esperando proteção à vida, liberdade e dignidade; quando o poder público se omite, rompe-se esse pacto.",
+    affinityTags: ["saúde", "moradia", "segurança", "carcerário", "clima", "mobilidade", "educação", "idoso", "previdência", "corrupção"],
+    universal: true,
+    coreThesis: "a quebra do contrato social quando o Estado falha em assegurar direitos básicos e proteção à população",
+    pitfall: "Não cite 'contrato social' de forma vaga; especifique qual dever estatal foi quebrado no recorte do tema.",
+  },
+  {
+    keywords: ["hobbes", "thomas hobbes", "leviata", "leviatã"],
+    recognizedName: "Thomas Hobbes — O Leviatã e Ordem Social",
+    shortRef: "o filósofo Thomas Hobbes",
+    openingPhrase: "a tese contratualista de que cabe ao Estado evitar o caos social e assegurar segurança e proteção mútua",
+    category: "Filosofia Política",
+    contextSummary:
+      "Em 'O Leviatã', Thomas Hobbes argumenta que, sem instituições fortes e leis eficazes, prevalece a insegurança do 'estado de natureza', cabendo ao poder público garantir estabilidade e paz.",
+    affinityTags: ["corrupção", "impunidade", "carcerário", "violência", "ia", "regulação", "apostas", "clima"],
+    coreThesis: "a volta da vulnerabilidade coletiva e da desordem quando o Estado deixa vácuos de regulação e segurança",
+    pitfall: "Contextualize que no debate atual o vácuo estatal gera insegurança jurídica ou social, evitando exageros absolutistas.",
+  },
+  {
+    keywords: ["rousseau", "jean-jacques", "vontade geral", "homem nasce livre"],
+    recognizedName: "Jean-Jacques Rousseau — O Contrato Social e Vontade Geral",
+    shortRef: "o filósofo Jean-Jacques Rousseau",
+    openingPhrase: "a defesa de que o pacto social deve servir ao interesse coletivo e combater desigualdades construídas historicamente",
+    category: "Filosofia Política",
+    contextSummary:
+      "Rousseau explicou que a desigualdade é uma construção social superável pela soberania popular e por leis orientadas à vontade geral, garantindo liberdade civil e equidade.",
+    affinityTags: ["corrupção", "educação", "desigualdade", "moradia", "cidadania", "mobilidade", "inclusão", "alimentar"],
+    universal: true,
+    coreThesis: "o desvio da vontade geral quando interesses privados ou privilégios sobrepõem-se ao bem coletivo",
+    pitfall: "Relacione o conceito de 'vontade geral' ou desigualdade social à falha concreta analisada na tese.",
+  },
+  {
+    keywords: ["habermas", "jurgen habermas", "esfera publica", "agir comunicativo"],
+    recognizedName: "Jürgen Habermas — Esfera Pública e Ação Comunicativa",
+    shortRef: "o filósofo Jürgen Habermas",
+    openingPhrase: "a importância de uma esfera pública plural, racional e transparente como pilar para deliberações democráticas saudáveis",
+    category: "Filosofia Contemporânea",
+    contextSummary:
+      "Jürgen Habermas defende que a democracia se sustenta na esfera pública: um espaço livre de manipulação econômica ou informacional onde cidadãos debatem problemas com argumentos racionais.",
+    affinityTags: ["inteligência artificial", "dados", "influenciadores", "redes", "leitura", "corrupção", "intolerância", "educação"],
+    coreThesis: "o esvaziamento do debate público racional diante da manipulação informacional e da exclusão de vozes",
+    pitfall: "Mostre o que está distorcendo a esfera pública no tema (ex.: algoritmos, desinformação, silenciamento).",
+  },
+  {
+    keywords: ["simone de beauvoir", "beauvoir", "segundo sexo", "nao se nasce mulher"],
+    recognizedName: "Simone de Beauvoir — O Segundo Sexo",
+    shortRef: "a filósofa Simone de Beauvoir",
+    openingPhrase: "a compreensão de que desigualdades de gênero e o apagamento de determinados papéis sociais são construções culturais modificáveis",
+    category: "Filosofia / Sociologia",
+    contextSummary:
+      "Na obra 'O Segundo Sexo', Simone de Beauvoir analisa como a sociedade constrói historicamente desigualdades e hierarquias de gênero, naturalizando papéis subalternos ou invisíveis.",
+    affinityTags: ["mulher", "cuidado", "violência", "trabalho", "inclusão", "desigualdade"],
+    coreThesis: "a construção cultural de papéis desiguais que naturalizam sobrecargas e violências estruturais",
+    pitfall: "Se o tema não envolver questões de gênero, desigualdade de papéis ou cuidado social, prefira um repertório mais aderente.",
+  },
+  {
+    keywords: ["djamila", "djamila ribeiro", "lugar de fala", "pequeno manual antirracista"],
+    recognizedName: "Djamila Ribeiro — O Que é Lugar de Fala?",
+    shortRef: "a filósofa brasileira Djamila Ribeiro",
+    openingPhrase: "a crítica aos processos históricos de silenciamento e à urgência de garantir visibilidade e voz a grupos marginalizados",
+    category: "Filosofia Brasileira Contemporânea",
+    contextSummary:
+      "A filósofa Djamila Ribeiro discute como estruturas históricas silenciam grupos vulnerabilizados e defende que enfrentar desigualdades exige reconhecer perspectivas diversas nos espaços de poder.",
+    affinityTags: ["inclusão", "povos tradicionais", "pcd", "moradia", "rua", "mulher", "intolerância", "racismo", "surdos", "leitura"],
+    coreThesis: "a invisibilização estrutural de grupos historicamente marginalizados e a necessidade de representatividade",
+    pitfall: "Explique que 'lugar de fala' trata de condições sociais de visibilidade e poder de voz, não de restrição individual de opinião.",
+  },
+  {
+    keywords: ["darcy ribeiro", "povo brasileiro", "crise na educacao"],
+    recognizedName: "Darcy Ribeiro — O Povo Brasileiro e Projeto Educacional",
+    shortRef: "o antropólogo Darcy Ribeiro",
+    openingPhrase: "o alerta de que as lacunas educacionais e culturais brasileiras não ocorrem por acaso, mas refletem escolhas históricas excludentes",
+    category: "Antropologia / Educação Brasileira",
+    contextSummary:
+      "Darcy Ribeiro analisou a formação plural do povo brasileiro (matrizes indígena, africana e europeia) e ficou célebre pela tese de que 'a crise na educação no Brasil não é uma crise; é um projeto'.",
+    affinityTags: ["leitura", "educação", "povos tradicionais", "cultura", "surdos", "desigualdade", "cinema", "corrupção", "juventude"],
+    coreThesis: "as raízes estruturais do atraso educacional e da marginalização cultural como fruto de projetos históricos desiguais",
+    pitfall: "Se citar a frase famosa sobre a crise na educação, conecte-a a dados ou falhas concretas de investimento/política.",
+  },
+  {
+    keywords: ["zuboff", "shoshana zuboff", "capitalismo de vigilancia", "capitalismo de vigilância"],
+    recognizedName: "Shoshana Zuboff — A Era do Capitalismo de Vigilância",
+    shortRef: "a pesquisadora Shoshana Zuboff",
+    openingPhrase: "a mercantilização dos dados pessoais e do comportamento humano por plataformas digitais em busca de lucro e previsibilidade",
+    category: "Sociologia Digital",
+    contextSummary:
+      "Shoshana Zuboff cunhou 'capitalismo de vigilância' para explicar o modelo econômico em que grandes empresas de tecnologia capturam dados pessoais para prever e influenciar escolhas de usuários.",
+    affinityTags: ["inteligência artificial", "ia", "dados", "influenciadores", "apostas", "consumo", "redes", "ansiedade"],
+    coreThesis: "a exploração algorítmica da atenção e da privacidade humana sem limites éticos nem regulação robusta",
+    pitfall: "Use principalmente em temas envolvendo tecnologia, algoritmos, consumo digital, privacidade ou redes.",
+  },
+  {
+    keywords: ["amartya sen", "desenvolvimento como liberdade"],
+    recognizedName: "Amartya Sen — Desenvolvimento como Liberdade",
+    shortRef: "o economista Amartya Sen",
+    openingPhrase: "a visão de que o verdadeiro desenvolvimento exige remover privações e ampliar liberdades reais de acesso a direitos",
+    category: "Economia / Filosofia Política",
+    contextSummary:
+      "Nobel de Economia, Amartya Sen demonstra que crescer economicamente não basta: um país só se desenvolve quando garante liberdades substantivas — saúde, educação, saneamento, moradia e participação social.",
+    affinityTags: ["alimentar", "obesidade", "moradia", "mobilidade", "saúde", "previdência", "pcd", "carbono", "desigualdade", "registro civil"],
+    universal: true,
+    coreThesis: "a incompatibilidade entre desenvolvimento nacional e a privação de capacidades e direitos básicos da população",
+    pitfall: "Conecte claramente qual liberdade ou privação básica está bloqueada no tema (saúde, mobilidade, renda, etc.).",
+  },
+  {
+    keywords: ["marx", "karl marx", "fetiche da mercadoria", "alienacao", "alienação"],
+    recognizedName: "Karl Marx — Alienação e Fetiche da Mercadoria",
+    shortRef: "o pensador Karl Marx",
+    openingPhrase: "a análise sobre como a lógica mercadológica e a alienação reduzem relações humanas e direitos básicos a mercadorias",
+    category: "Sociologia / Economia",
+    contextSummary:
+      "Karl Marx analisou como o modo de produção capitalista pode gerar alienação do trabalhador e transformar bens, relações e necessidades sociais em simples objetos de consumo e lucro ('fetiche da mercadoria').",
+    affinityTags: ["consumo", "influenciadores", "apostas", "trabalho", "moradia", "obesidade", "ia", "automação"],
+    coreThesis: "a subordinação de direitos humanos e da saúde coletiva à lógica do lucro e do consumo compulsivo",
+    pitfall: "Aplique conceitos precisos ('fetichismo da mercadoria', 'alienação do trabalho') em vez de jargão panfletário.",
+  },
+  {
+    keywords: ["thomas more", "utopia", "moros"],
+    recognizedName: "Thomas More — A Utopia",
+    shortRef: "o pensador Thomas More",
+    openingPhrase: "o contraste entre a organização social harmônica idealizada em 'Utopia' e os impasses persistentes na realidade brasileira",
+    category: "Literatura / Filosofia Política",
+    contextSummary:
+      "Publicada em 1516 por Thomas More, a obra 'Utopia' retrata uma ilha imaginária marcada por justiça social e igualdade, servindo de contraponto crítico às desigualdades reais.",
+    affinityTags: ["moradia", "educação", "saúde", "corrupção", "alimentar", "mobilidade", "inclusão", "cidadania"],
+    universal: true,
+    coreThesis: "a distância entre um modelo ideal de sociedade justa e a realidade brasileira excludente",
+    pitfall: "Atenção: Thomas More é um dos repertórios mais batidos do ENEM. Só use se conectar um elemento concreto da obra ao tema.",
+  },
+  {
     keywords: ["parasita", "bong joon-ho", "bong joon ho"],
     recognizedName: "Filme 'Parasita' (Bong Joon-ho, 2019)",
+    shortRef: "o longa 'Parasita' (Bong Joon-ho)",
+    openingPhrase: "o retrato da segregação socioespacial e da vulnerabilidade extrema exposta durante a enchente que destrói o lar da família pobre",
     category: "Cinema",
     contextSummary:
       "O longa sul-coreano retrata o abismo socioeconômico entre duas famílias — uma vivendo em um porão alagável na periferia e outra em uma mansão isolada — expondo como a arquitetura urbana e a desigualdade segregam os cidadãos.",
-    affinityTags: ["moradia", "clima", "eventos climáticos", "chuvas", "mobilidade", "trabalho", "consumo", "desigualdade"],
+    affinityTags: ["moradia", "clima", "eventos climáticos", "chuvas", "mobilidade", "trabalho", "consumo", "desigualdade", "rua"],
     coreThesis: "a segregação socioespacial e a vulnerabilidade desigual diante de crises urbanas e climáticas",
     pitfall: "Relacione uma cena concreta (como a enchente que destrói a casa do subsolo) ao argumento da redação.",
   },
   {
     keywords: ["black mirror", "charlie brooker", "nosedive", "queda livre"],
     recognizedName: "Série 'Black Mirror' (Charlie Brooker)",
+    shortRef: "a série 'Black Mirror'",
+    openingPhrase: "a distopia tecnológica que expõe como algoritmos e sistemas de validação digital aprisionam a autoestima e as relações",
     category: "Séries / Cultura Pop",
     contextSummary:
       "A série antológica britânica projeta futuros próximos em que algoritmos, redes sociais e sistemas de pontuação digital moldam a autoestima, o consumo e até os direitos básicos dos indivíduos.",
-    affinityTags: ["inteligência artificial", "ia", "redes", "influenciadores", "ansiedade", "depressão", "consumo", "apostas"],
+    affinityTags: ["inteligência artificial", "ia", "redes", "influenciadores", "ansiedade", "depressão", "consumo", "apostas", "dados"],
     coreThesis: "os riscos da dependência algorítmica e da validação digital sem freios éticos ou regulatórios",
     pitfall: "Cite um episódio específico (como 'Queda Livre' / 'Nosedive') para demonstrar domínio do repertório perante o corretor.",
   },
   {
     keywords: ["1984", "george orwell", "grande irmao", "big brother", "duplipensar"],
     recognizedName: "Livro '1984' (George Orwell)",
+    shortRef: "o romance '1984', de George Orwell",
+    openingPhrase: "o alerta sobre os perigos da vigilância incessante e da manipulação da informação sobre o comportamento coletivo",
     category: "Literatura",
     contextSummary:
       "O romance distópico retrata um regime que controla o pensamento, a linguagem e a informação da sociedade por meio de vigilância onipresente e manipulação midiática da verdade.",
-    affinityTags: ["inteligência artificial", "ia", "dados", "leitura", "corrupção", "influenciadores", "redes"],
+    affinityTags: ["inteligência artificial", "ia", "dados", "leitura", "corrupção", "influenciadores", "redes", "vigilância"],
     coreThesis: "o controle informacional e a redução do senso crítico quando falta transparência e educação leitora",
     pitfall: "Evite comparar o Brasil diretamente a uma ditadura totalitária; use o paralelo de vigilância de dados ou manipulação informacional.",
   },
   {
     keywords: ["admiravel mundo novo", "admirável mundo novo", "huxley", "aldous huxley"],
     recognizedName: "Livro 'Admirável Mundo Novo' (Aldous Huxley)",
+    shortRef: "o romance 'Admirável Mundo Novo', de Aldous Huxley",
+    openingPhrase: "a distopia em que indivíduos são anestesiados por prazeres imediatistas e consumo compulsivo, abrindo mão do senso crítico",
     category: "Literatura",
     contextSummary:
       "Na distopia de Huxley, a população é dominada não pela dor, mas pelo excesso de prazeres instantâneos, consumo e entretenimento anestesiante ('soma'), perdendo a capacidade de questionamento.",
-    affinityTags: ["apostas", "influenciadores", "consumo", "redes", "ansiedade", "leitura", "obesidade"],
+    affinityTags: ["apostas", "influenciadores", "consumo", "redes", "ansiedade", "leitura", "obesidade", "ultraprocessados"],
     coreThesis: "a anestesia crítica causada por estímulos imediatistas, consumo compulsivo e entretenimento viciante",
     pitfall: "Conecte o conceito da droga 'soma' ou da hiperestimulação ao vício/compulsão contemporânea do tema.",
   },
   {
     keywords: ["coringa", "joker", "todd phillips"],
     recognizedName: "Filme 'Coringa' (Todd Phillips, 2019)",
+    shortRef: "o filme 'Coringa' (Todd Phillips)",
+    openingPhrase: "o drama de Arthur Fleck ao perder o atendimento psiquiátrico público e enfrentar o estigma social sobre sua saúde mental",
     category: "Cinema",
     contextSummary:
       "O filme acompanha Arthur Fleck, um homem em sofrimento psíquico que tem seu acompanhamento público de saúde mental cortado pelo Estado, retratando o colapso provocado pela negligência institucional.",
@@ -2512,56 +2708,437 @@ const KNOWN_REPERTOIRE_KB: KnownRepertoireEntry[] = [
     pitfall: "Enfatize a crítica à falta de assistência estatal e ao estigma social, nunca romantizando violência.",
   },
   {
+    keywords: ["divertida mente", "inside out", "pixar"],
+    recognizedName: "Animação 'Divertida Mente' (Pixar, 2015/2024)",
+    shortRef: "o filme 'Divertida Mente' (Pixar)",
+    openingPhrase: "a necessidade de acolher e compreender emoções como a tristeza e a ansiedade, rompendo a imposição da felicidade constante",
+    category: "Cinema / Animação",
+    contextSummary:
+      "A animação retrata o funcionamento emocional da juventude (alegria, tristeza e ansiedade), mostrando que reprimir sentimentos legítimos em nome de uma felicidade artificial prejudica o equilíbrio psíquico.",
+    affinityTags: ["ansiedade", "depressão", "saúde", "mental", "jovem", "redes", "escolar", "bullying"],
+    coreThesis: "os efeitos nocivos da positividade tóxica e da falta de educação socioemocional para os jovens",
+    pitfall: "Bom especialmente para temas ligados à saúde mental, escola e juventude; evite forçar em eixos econômicos ou ambientais.",
+  },
+  {
+    keywords: ["show de truman", "truman", "peter weir"],
+    recognizedName: "Filme 'O Show de Truman' (Peter Weir, 1998)",
+    shortRef: "o filme 'O Show de Truman'",
+    openingPhrase: "a vida transformada em espetáculo midiático constante, expondo a perda de privacidade e a influência comercial sobre escolhas",
+    category: "Cinema",
+    contextSummary:
+      "No filme, Truman Burbank vive sem saber dentro de um cenário televisionado 24 horas para lucro da indústria midiática, simbolizando vigilância, publicidade oculta e manipulação comportamental.",
+    affinityTags: ["influenciadores", "redes", "consumo", "dados", "ia", "inteligência artificial", "apostas", "ansiedade"],
+    coreThesis: "a espetacularização da intimidade, a publicidade velada e o direcionamento algorítmico do comportamento",
+    pitfall: "Conecte o controle da rotina de Truman por anúncios e câmeras ao papel dos algoritmos ou influenciadores.",
+  },
+  {
+    keywords: ["wall-e", "walle"],
+    recognizedName: "Animação 'WALL-E' (Pixar, 2008)",
+    shortRef: "a animação 'WALL-E' (Pixar)",
+    openingPhrase: "o alerta sobre um futuro marcado por degradação ambiental, descarte desenfreado e sedentarismo induzido por telas e ultraprocessados",
+    category: "Cinema / Animação",
+    contextSummary:
+      "O filme retrata uma Terra soterrada por lixo em razão do consumo predatório e uma humanidade dependente de telas e alimentos industrializados no espaço, perdendo autonomia física e crítica.",
+    affinityTags: ["clima", "carbono", "eventos climáticos", "consumo", "obesidade", "alimentar", "tecnologia", "sustentabilidade"],
+    coreThesis: "as consequências ambientais e sanitárias do consumismo inconsciente e do estilo de vida hiperdigitalizado",
+    pitfall: "Deixe claro qual eixo do filme você mobiliza: a crise ecológica na Terra ou o sedentarismo/obesidade na nave.",
+  },
+  {
+    keywords: ["intocaveis", "intocáveis"],
+    recognizedName: "Filme 'Intocáveis' (Olivier Nakache, 2011)",
+    shortRef: "o filme 'Intocáveis'",
+    openingPhrase: "a desconstrução do capacitismo ao mostrar que dignidade e autonomia exigem inclusão social livre de paternalismo",
+    category: "Cinema",
+    contextSummary:
+      "Baseado em fatos reais, o filme narra a relação entre um homem tetraplégico e seu cuidador, rompendo estereótipos capacitistas e ressaltando a importância da convivência inclusiva e do respeito à autonomia.",
+    affinityTags: ["pcd", "deficiência", "inclusão", "acessibilidade", "trabalho", "idoso", "saúde"],
+    coreThesis: "a urgência de superar o capacitismo e garantir acessibilidade plena com respeito à autonomia",
+    pitfall: "Ligue o filme à necessidade de políticas estruturais e acessibilidade real no trabalho/cidade, não apenas solidariedade individual.",
+  },
+  {
+    keywords: ["bacurau", "kleber mendonca", "kleber mendonça"],
+    recognizedName: "Filme 'Bacurau' (Kleber Mendonça Filho, 2019)",
+    shortRef: "o longa brasileiro 'Bacurau'",
+    openingPhrase: "a metáfora do apagamento cartográfico e da negligência estatal frente a populações vulnerabilizadas",
+    category: "Cinema Nacional",
+    contextSummary:
+      "O filme acompanha um povoado no sertão que literalmente desaparece do mapa digital e sofre abandono de serviços básicos como água e saúde, simbolizando a invisibilização social de comunidades.",
+    affinityTags: ["moradia", "rua", "mobilidade", "clima", "povos tradicionais", "alimentar", "registro civil", "exclusão"],
+    coreThesis: "a invisibilidade geográfica e institucional de comunidades periféricas esquecidas pelo poder público",
+    pitfall: "Relacione o 'apagamento do mapa' em Bacurau à falta de infraestrutura e presença estatal no tema.",
+  },
+  {
+    keywords: ["que horas ela volta", "anna muylaert"],
+    recognizedName: "Filme 'Que Horas Ela Volta?' (Anna Muylaert, 2015)",
+    shortRef: "o filme brasileiro 'Que Horas Ela Volta?'",
+    openingPhrase: "o retrato das fronteiras invisíveis de classe e dos desafios de democratização do acesso ao ensino e ao trabalho digno",
+    category: "Cinema Nacional",
+    contextSummary:
+      "O filme acompanha Val, trabalhadora doméstica, e sua filha Jéssica, que rompe barreiras sociais ao buscar ingresso na universidade pública, evidenciando preconceitos estruturais e direitos negados.",
+    affinityTags: ["educação", "leitura", "trabalho", "moradia", "cuidado", "mulher", "desigualdade", "juventude"],
+    coreThesis: "a persistência de barreiras de classe e a luta pela democratização da educação e da mobilidade social",
+    pitfall: "Enfatize as barreiras institucionais e culturais retratadas entre os espaços da casa e a ascensão pelo estudo.",
+  },
+  {
+    keywords: ["carandiru", "estacao carandiru", "estação carandiru", "drauzio varella"],
+    recognizedName: "Livro/Filme 'Estação Carandiru' (Drauzio Varella)",
+    shortRef: "a obra 'Estação Carandiru', de Drauzio Varella",
+    openingPhrase: "a denúncia da superlotação, da violação de direitos básicos e do fracasso da ressocialização no sistema prisional",
+    category: "Literatura / Cinema Nacional",
+    contextSummary:
+      "Baseado na experiência médica de Drauzio Varella no maior presídio da América Latina, o livro expõe condições degradantes, violência institucional e ausência de políticas efetivas de reintegração.",
+    affinityTags: ["carcerário", "prisão", "ressocialização", "violência", "saúde", "direitos humanos"],
+    coreThesis: "o colapso da função ressocializadora das prisões brasileiras diante da superlotação e da falta de dignidade",
+    pitfall: "Repertório muito focado em sistema prisional e direitos humanos; evite tentar encaixá-lo em temas ambientais ou digitais.",
+  },
+  {
+    keywords: ["ilha das flores", "jorge furtado"],
+    recognizedName: "Curta 'Ilha das Flores' (Jorge Furtado, 1989)",
+    shortRef: "o documentário brasileiro 'Ilha das Flores'",
+    openingPhrase: "a crítica contundente à desigualdade extrema na cadeia de produção e consumo, em que seres humanos são colocados abaixo do lucro",
+    category: "Documentário Nacional",
+    contextSummary:
+      "O curta-metragem acompanha o trajeto de um tomate até um lixão, ironizando como o sistema econômico garante alimento aos porcos antes de cidadãos em extrema pobreza, denunciando a exclusão.",
+    affinityTags: ["alimentar", "obesidade", "fome", "consumo", "moradia", "rua", "clima", "carbono", "desigualdade"],
+    coreThesis: "a perversidade da desigualdade socioeconômica que nega alimentação e dignidade básicas apesar da abundância",
+    pitfall: "Excelente para temas de fome, desigualdade, consumo e descarte; ligue a cena do descarte à falha distributiva.",
+  },
+  {
+    keywords: ["quarto de despejo", "carolina maria de jesus"],
+    recognizedName: "Livro 'Quarto de Despejo' (Carolina Maria de Jesus, 1960)",
+    shortRef: "o diário 'Quarto de Despejo', de Carolina Maria de Jesus",
+    openingPhrase: "o testemunho literário sobre a invisibilidade periférica, a fome e a negação cotidiana do direito à moradia digna",
+    category: "Literatura Brasileira",
+    contextSummary:
+      "Publicado em 1960 pela catadora de papel Carolina Maria de Jesus, o livro relata o cotidiano duro da favela do Canindé, expondo a fome, a falta de saneamento e o descaso estatal com a população pobre.",
+    affinityTags: ["moradia", "rua", "alimentar", "fome", "desigualdade", "mulher", "cuidado", "leitura", "mobilidade", "clima"],
+    coreThesis: "a permanência histórica da exclusão urbana, da insegurança alimentar e da falta de acesso à moradia",
+    pitfall: "Mostre que, décadas após 1960, o Brasil ainda falha em garantir moradia, leitura e segurança alimentar aos mais pobres.",
+  },
+  {
+    keywords: ["vidas secas", "graciliano ramos", "fabiano"],
+    recognizedName: "Livro 'Vidas Secas' (Graciliano Ramos, 1938)",
+    shortRef: "o romance 'Vidas Secas', de Graciliano Ramos",
+    openingPhrase: "o retrato da vulnerabilidade socioambiental e da ausência do Estado frente a secas, miséria e negação da linguagem e cidadania",
+    category: "Literatura Brasileira",
+    contextSummary:
+      "O clássico regionalista retrata a família de retirantes nordestinos liderada por Fabiano, exposta à seca severa, à exploração e à falta de educação formal que os impede de reivindicar direitos.",
+    affinityTags: ["clima", "eventos climáticos", "moradia", "alimentar", "leitura", "educação", "exclusão", "registro civil"],
+    coreThesis: "a vulnerabilidade multiplicada quando crises climáticas e desamparo educacional/estatal atingem os mais pobres",
+    pitfall: "Relacione tanto o drama climático dos retirantes quanto a privação da palavra/educação ao problema debatido.",
+  },
+  {
+    keywords: ["ensaio sobre a cegueira", "saramago", "jose saramago"],
+    recognizedName: "Livro 'Ensaio sobre a Cegueira' (José Saramago, 1995)",
+    shortRef: "a obra 'Ensaio sobre a Cegueira', de José Saramago",
+    openingPhrase: "a metáfora da 'cegueira moral' que torna a sociedade indiferente ao sofrimento do outro e fragiliza instituições coletivas",
+    category: "Literatura",
+    contextSummary:
+      "José Saramago narra uma epidemia de cegueira branca que expõe o egoísmo humano e a incapacidade de enxergar o semelhante como sujeito de direitos, criticando a apatia social.",
+    affinityTags: ["moradia", "rua", "saúde", "pcd", "idoso", "corrupção", "intolerância", "carcerário", "desigualdade"],
+    universal: true,
+    coreThesis: "a indiferença coletiva ('cegueira moral') que normaliza a exclusão e paralisa a empatia social",
+    pitfall: "Use o sentido simbólico de indiferença moral/social — evite reduzir o livro a uma questão médica literal.",
+  },
+  {
+    keywords: ["revolucao dos bichos", "revolução dos bichos"],
+    recognizedName: "Livro 'A Revolução dos Bichos' (George Orwell, 1945)",
+    shortRef: "a fábula política 'A Revolução dos Bichos', de George Orwell",
+    openingPhrase: "a crítica à corrupção do poder e à concentração de privilégios quando falta fiscalização democrática e transparência",
+    category: "Literatura Política",
+    contextSummary:
+      "Orwell usa uma fazenda tomada pelos animais para alegorizar como lideranças sem freios nem fiscalização corrompem ideais coletivos, resumidos na máxima 'todos são iguais, mas alguns são mais iguais que outros'.",
+    affinityTags: ["corrupção", "impunidade", "política", "desigualdade", "dados", "leitura"],
+    coreThesis: "a captura do espaço público por privilégios e a impunidade quando não há controle institucional transparente",
+    pitfall: "Excelente para corrupção, política e desigualdade institucional; ligue diretamente à necessidade de transparência e fiscalização.",
+  },
+  {
     keywords: ["constituicao", "constituição", "1988", "carta magna", "art. 6", "artigo 6", "art. 196", "art. 225", "art. 205"],
     recognizedName: "Constituição Federal de 1988",
+    shortRef: "a Constituição Federal de 1988",
+    openingPhrase: "a consagração de direitos sociais fundamentais como saúde, educação, moradia, trabalho e meio ambiente equilibrado",
     category: "Legislação Brasileira",
     contextSummary:
       "A Carta Magna de 1988 assegura direitos fundamentais sociais como saúde (art. 196), educação (art. 205), moradia, alimentação, transporte e previdência (art. 6º) e meio ambiente equilibrado (art. 225).",
-    affinityTags: ["saúde", "moradia", "alimentar", "mobilidade", "idoso", "previdência", "clima", "carbono", "pcd", "carcerário", "leitura"],
+    affinityTags: ["saúde", "moradia", "alimentar", "mobilidade", "idoso", "previdência", "clima", "carbono", "pcd", "carcerário", "leitura", "trabalho"],
+    universal: true,
     coreThesis: "o descumprimento prático de garantias constitucionais fundamentais que deveriam ser asseguradas pelo Estado",
     pitfall: "Cite o artigo exato correspondente ao tema (ex.: art. 6º para moradia/alimentação/transporte, art. 196 para saúde, art. 225 para meio ambiente) para fugir do uso clichê.",
   },
   {
+    keywords: ["eca", "estatuto da crianca", "estatuto da criança"],
+    recognizedName: "ECA — Estatuto da Criança e do Adolescente (Lei 8.069/1990)",
+    shortRef: "o Estatuto da Criança e do Adolescente (ECA)",
+    openingPhrase: "o princípio constitucional da proteção integral, que obriga família, sociedade e Estado a resguardar crianças e jovens",
+    category: "Legislação Brasileira",
+    contextSummary:
+      "O ECA estabelece prioridade absoluta na proteção de crianças e adolescentes contra negligência, violência, exploração digital, bullying e evasão escolar.",
+    affinityTags: ["ansiedade", "depressão", "jovem", "juventude", "leitura", "educação", "influenciadores", "apostas", "redes", "obesidade"],
+    coreThesis: "a violação do dever de proteção integral a jovens diante de omissões digitais, escolares ou familiares",
+    pitfall: "Indicado especificamente quando o recorte envolve crianças, adolescentes, escolas ou público jovem.",
+  },
+  {
+    keywords: ["lgpd", "marco civil", "protecao de dados", "proteção de dados"],
+    recognizedName: "Marco Civil da Internet e LGPD (Lei 13.709/2018)",
+    shortRef: "a Lei Geral de Proteção de Dados (LGPD)",
+    openingPhrase: "os marcos legais brasileiros criados para assegurar privacidade, transparência e responsabilidade no ambiente digital",
+    category: "Legislação Digital",
+    contextSummary:
+      "O Marco Civil da Internet e a LGPD definem direitos do usuário à privacidade e consentimento claro no tratamento de dados pessoais, mas ainda carecem de fiscalização e aplicação eficaz.",
+    affinityTags: ["inteligência artificial", "ia", "dados", "influenciadores", "apostas", "redes", "tecnologia"],
+    coreThesis: "o descompasso entre a legislação digital existente e a velocidade dos algoritmos, fraudes e abusos online",
+    pitfall: "Específica para temas de tecnologia, IA, redes sociais, apostas online e privacidade.",
+  },
+  {
+    keywords: ["lbi", "lei brasileira de inclusao", "estatuto da pessoa com deficiencia"],
+    recognizedName: "Lei Brasileira de Inclusão — LBI (Lei 13.146/2015)",
+    shortRef: "o Estatuto da Pessoa com Deficiência (LBI)",
+    openingPhrase: "a garantia legal de acessibilidade, igualdade de oportunidades e combate à discriminação contra pessoas com deficiência",
+    category: "Legislação Brasileira",
+    contextSummary:
+      "A LBI assegura às pessoas com deficiência o direito ao trabalho em igualdade de condições, acessibilidade arquitetônica e digital e punição ao capacitismo.",
+    affinityTags: ["pcd", "deficiência", "inclusão", "acessibilidade", "trabalho", "mobilidade", "surdos", "educação"],
+    coreThesis: "a distância entre a proteção legal do Estatuto da Pessoa com Deficiência e as barreiras físicas e atitudinais reais",
+    pitfall: "Excelente em temas de inclusão, trabalho PCD, surdez e mobilidade urbana; cite barreiras físicas e atitudinais.",
+  },
+  {
+    keywords: ["acordo de paris", "cop", "agenda 2030", "ods", "onu"],
+    recognizedName: "Acordo de Paris e Agenda 2030 da ONU",
+    shortRef: "os compromissos da Agenda 2030 da ONU e do Acordo de Paris",
+    openingPhrase: "os pactos globais que estabelecem metas de sustentabilidade, transição energética e proteção a populações vulneráveis",
+    category: "Organismos Internacionais / Tratados",
+    contextSummary:
+      "O Acordo de Paris e os 17 Objetivos de Desenvolvimento Sustentável (ODS) da ONU propõem redução de emissões de carbono, erradicação da fome, cidades resilientes e justiça social até 2030.",
+    affinityTags: ["clima", "carbono", "eventos climáticos", "sustentabilidade", "alimentar", "obesidade", "moradia", "mobilidade", "saúde"],
+    universal: true,
+    coreThesis: "a urgência de cumprir metas internacionais de desenvolvimento sustentável e adaptação socioambiental",
+    pitfall: "Cite qual meta específica dialoga com seu tema (ex.: ODS 11 para cidades resilientes, ODS 2 para segurança alimentar).",
+  },
+  {
     keywords: ["chico buarque", "construcao", "construção"],
     recognizedName: "Música 'Construção' (Chico Buarque, 1971)",
+    shortRef: "a canção 'Construção', de Chico Buarque",
+    openingPhrase: "a denúncia da rotina mecanizada e da indiferença social diante da morte do trabalhador ('atrapalhou o tráfego')",
     category: "Música Brasileira",
     contextSummary:
       "A canção retrata a rotina mecânica e desumanizada de um operário que morre no trabalho e tem sua morte tratada como mero transtorno no trânsito ('atrapalhou o tráfego'), criticando a invisibilidade do trabalhador.",
-    affinityTags: ["trabalho", "mobilidade", "moradia", "ansiedade", "pcd", "previdência", "idoso"],
+    affinityTags: ["trabalho", "mobilidade", "moradia", "ansiedade", "pcd", "previdência", "idoso", "desigualdade"],
     coreThesis: "a desumanização do trabalhador e a indiferença social diante da precariedade urbana e laboral",
     pitfall: "Cite um verso ou a narrativa da canção e explique a crítica à invisibilidade social.",
   },
   {
+    keywords: ["legiao urbana", "renato russo", "pais e filhos"],
+    recognizedName: "Música 'Pais e Filhos' (Legião Urbana, 1989)",
+    shortRef: "a canção 'Pais e Filhos', da Legião Urbana",
+    openingPhrase: "o retrato da distância afetiva entre gerações e da solidão emocional que atravessa a juventude contemporânea",
+    category: "Música Brasileira",
+    contextSummary:
+      "A letra de Renato Russo evidencia conflitos familiares, solidão juvenil e necessidade urgente de diálogo e acolhimento emocional ('é preciso amar as pessoas como se não houvesse amanhã').",
+    affinityTags: ["ansiedade", "depressão", "saúde", "mental", "jovem", "juventude", "idoso", "redes"],
+    coreThesis: "a lacuna de escuta familiar e social que agrava o sofrimento emocional dos jovens",
+    pitfall: "Evite apenas reproduzir o refrão sentimentalmente; conecte-o à falta de acolhimento familiar e escolar.",
+  },
+  {
     keywords: ["milton santos", "espaco do cidadao", "espaço do cidadão", "cidadanias mutiladas", "por uma outra globalizacao"],
     recognizedName: "Milton Santos — Cidadanias Mutiladas e Espaço Urbano",
+    shortRef: "o geógrafo Milton Santos",
+    openingPhrase: "o conceito de 'cidadanias mutiladas', que descreve a negação de direitos básicos pela organização desigual do território",
     category: "Geografia / Sociologia Brasileira",
     contextSummary:
       "O geógrafo baiano Milton Santos mostrou como a cidade brasileira nega o direito pleno ao território aos mais pobres, criando 'cidadanias mutiladas' pela falta de transporte, moradia e infraestrutura.",
-    affinityTags: ["mobilidade", "moradia", "rua", "clima", "eventos climáticos", "desigualdade", "consumo", "alimentar"],
+    affinityTags: ["mobilidade", "moradia", "rua", "clima", "eventos climáticos", "desigualdade", "consumo", "alimentar", "saúde"],
     coreThesis: "a produção desigual do espaço urbano que restringe direitos básicos e produz 'cidadanias mutiladas'",
     pitfall: "Relacione o conceito de 'cidadanias mutiladas' à barreira física/territorial concreta presente no tema.",
   },
   {
     keywords: ["ailton krenak", "ideias para adiar o fim do mundo"],
     recognizedName: "Ailton Krenak — Ideias para Adiar o Fim do Mundo",
+    shortRef: "o pensador indígena Ailton Krenak",
+    openingPhrase: "a crítica à alienação da humanidade em relação à natureza e ao modelo econômico predatório que ameaça o futuro coletivo",
     category: "Pensamento Contemporâneo Brasileiro",
     contextSummary:
       "O líder indígena e ambientalista Ailton Krenak critica a desconexão da humanidade com a natureza e a lógica predatória de desenvolvimento que ameaça a própria sobrevivência coletiva.",
-    affinityTags: ["clima", "carbono", "eventos climáticos", "sustentabilidade", "consumo", "alimentar"],
+    affinityTags: ["clima", "carbono", "eventos climáticos", "sustentabilidade", "consumo", "alimentar", "povos tradicionais"],
     coreThesis: "a ruptura ética entre sociedade e natureza promovida pelo modelo econômico predatório",
     pitfall: "Conecte o pensamento de Krenak à urgência de transição ecológica e planejamento socioambiental.",
   },
   {
     keywords: ["dilema das redes", "jeff orlowski"],
     recognizedName: "Documentário 'O Dilema das Redes' (2020)",
+    shortRef: "o documentário 'O Dilema das Redes'",
+    openingPhrase: "a revelação de como algoritmos capturam a atenção humana explorando vulnerabilidades emocionais, compulsões e polarização",
     category: "Documentário",
     contextSummary:
       "O documentário reúne ex-executivos de grandes plataformas digitais para explicar como algoritmos de recomendação maximizam tempo de tela e engajamento explorando vulnerabilidades psicológicas e polarização.",
-    affinityTags: ["inteligência artificial", "ia", "influenciadores", "consumo", "ansiedade", "depressão", "apostas", "leitura"],
+    affinityTags: ["inteligência artificial", "ia", "influenciadores", "consumo", "ansiedade", "depressão", "apostas", "leitura", "redes"],
     coreThesis: "a arquitetura persuasiva dos algoritmos digitais que captura a atenção, estimula compulsões e demanda regulação",
     pitfall: "Ligue o funcionamento algorítmico (captura de atenção/dados) à causa específica do problema debatido.",
   },
+  {
+    keywords: ["revolucao industrial", "revolução industrial"],
+    recognizedName: "Revolução Industrial (Séculos XVIII–XIX)",
+    shortRef: "o processo histórico da Revolução Industrial",
+    openingPhrase: "o marco histórico em que avanços tecnológicos transformaram trabalho, consumo e urbanização sem planejamento social equivalente",
+    category: "Fato Histórico",
+    contextSummary:
+      "A Revolução Industrial acelerou a produção e o crescimento das cidades, mas trouxe poluição ambiental, precarização do trabalho e desigualdades urbanas que servem de paralelo histórico para desafios atuais.",
+    affinityTags: ["ia", "inteligência artificial", "trabalho", "carbono", "clima", "eventos climáticos", "mobilidade", "consumo"],
+    coreThesis: "o descompasso entre rápida inovação produtiva/tecnológica e a garantia de proteção social e ambiental",
+    pitfall: "Mostre que o paralelo histórico explica como avanços sem regulação geram exclusão ou impactos ambientais hoje.",
+  },
 ];
+
+export const REPERTOIRE_SUGGESTIONS: Array<{
+  label: string;
+  category: string;
+  query: string;
+}> = KNOWN_REPERTOIRE_KB.map((entry) => ({
+  label: entry.recognizedName,
+  category: entry.category,
+  query: entry.recognizedName.split("—")[0]?.trim() || entry.recognizedName,
+}));
+
+export function extractThemeNuclei(topic: string, themeHint?: string): string[] {
+  const genericWords = new Set([
+    "desafio", "desafios", "caminho", "caminhos", "impacto", "impactos",
+    "papel", "importancia", "brasil", "brasileiro", "brasileira", "brasileiros",
+    "sociedade", "populacao", "combate", "enfrentamento", "contemporaneo",
+    "questao", "perspectivas", "problema", "sobre", "frente", "garantia",
+    "acesso", "entre", "explore", "aborde", "analise", "relacione", "proponha",
+  ]);
+  const tokens = `${topic} ${themeHint || ""}`
+    .split(/[^A-Za-zÀ-ÖØ-öø-ÿ0-9]+/)
+    .map((t) => t.trim())
+    .filter((t) => {
+      const norm = normalizeForMatch(t);
+      return norm.length >= 4 && !PT_STOPWORDS.has(norm) && !genericWords.has(norm);
+    });
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (const t of tokens) {
+    const k = normalizeForMatch(t);
+    if (!seen.has(k)) {
+      seen.add(k);
+      unique.push(t.toLowerCase());
+    }
+  }
+  return unique.slice(0, 6);
+}
+
+const REFERENCE_THEME_CATALOG: Array<{ topic: string; tags: string[] }> = [
+  { topic: "O impacto da ansiedade e depressão na população jovem brasileira", tags: ["ansiedade", "depressão", "saúde", "mental", "jovem", "juventude", "redes"] },
+  { topic: "Desafios para a regulação da inteligência artificial no Brasil", tags: ["inteligência artificial", "ia", "dados", "tecnologia", "vigilância", "trabalho"] },
+  { topic: "Barreiras para a inclusão de pessoas com deficiência no mercado de trabalho brasileiro", tags: ["pcd", "deficiência", "inclusão", "acessibilidade", "trabalho"] },
+  { topic: "Desafios para o Brasil na transição para uma economia de baixo carbono", tags: ["clima", "carbono", "sustentabilidade", "consumo", "desmatamento"] },
+  { topic: "Desafios para garantir o direito à moradia digna à população em situação de rua no Brasil", tags: ["moradia", "rua", "desigualdade", "cidadania", "exclusão"] },
+  { topic: "O sistema carcerário brasileiro e a ressocialização do indivíduo", tags: ["carcerário", "prisão", "ressocialização", "violência", "segurança"] },
+  { topic: "A importância da leitura na formação crítica da juventude brasileira", tags: ["leitura", "educação", "juventude", "redes", "dados"] },
+  { topic: "O papel dos influenciadores digitais no comportamento de consumo dos jovens", tags: ["influenciadores", "consumo", "redes", "jovem", "dados", "ansiedade"] },
+  { topic: "O combate à obesidade e os desafios da segurança alimentar no Brasil", tags: ["obesidade", "alimentar", "fome", "ultraprocessados", "consumo", "saúde"] },
+  { topic: "Caminhos para combater a corrupção e a impunidade na política brasileira", tags: ["corrupção", "impunidade", "política", "cidadania"] },
+  { topic: "Os impactos das apostas esportivas e jogos de azar online na sociedade brasileira", tags: ["apostas", "redes", "dados", "consumo", "ansiedade", "tecnologia"] },
+  { topic: "Desafios da mobilidade urbana e o acesso à cidade no Brasil", tags: ["mobilidade", "moradia", "desigualdade", "clima", "trabalho"] },
+  { topic: "O envelhecimento populacional brasileiro e os desafios para a previdência e saúde pública", tags: ["idoso", "envelhecimento", "previdência", "saúde", "cuidado"] },
+  { topic: "A adaptação das cidades brasileiras frente aos eventos climáticos extremos", tags: ["clima", "eventos climáticos", "chuvas", "moradia", "mobilidade", "sustentabilidade"] },
+];
+
+function inferTopicAxes(normTopic: string): [string, string] {
+  if (/ia|inteligencia artificial|algoritmo|dados|redes|influenciador|aposta|bet|digital/.test(normTopic)) {
+    return [
+      "D1 (Causa estrutural): vácuo regulatório e busca por lucro/engajamento sem freios éticos nas plataformas.",
+      "D2 (Causa sociocultural): déficit de educação midiática crítica e vulnerabilidade comportamental dos usuários.",
+    ];
+  }
+  if (/ansiedade|depressao|saude|mental|obesidade|alimentar|envelhecimento|idoso|previdencia/.test(normTopic)) {
+    return [
+      "D1 (Causa estatal): subfinanciamento ou distribuição desigual da rede pública de atendimento preventivo (SUS/CAPS).",
+      "D2 (Causa sociocultural): estigma social, ritmo produtivista ou hábitos impostos pelo mercado.",
+    ];
+  }
+  if (/carbono|clima|climatico|enchente|ambiental|sustentab/.test(normTopic)) {
+    return [
+      "D1 (Causa estrutural/econômica): priorização de lucros imediatistas e déficit de infraestrutura resiliente.",
+      "D2 (Causa política/desigualdade): descumprimento de metas ambientais e maior exposição das periferias.",
+    ];
+  }
+  if (/leitura|educacao|surdo|pcd|inclusao|mulher|cuidado|tradicion/.test(normTopic)) {
+    return [
+      "D1 (Causa institucional): lacuna entre leis inclusivas no papel e investimentos reais nas escolas/mercado.",
+      "D2 (Causa histórica/cultural): reprodução de preconceitos, capacitismo ou invisibilização histórica.",
+    ];
+  }
+  if (/carcerario|prisao|corrupcao|impunidade|moradia|rua|mobilidade|registro/.test(normTopic)) {
+    return [
+      "D1 (Causa institucional): falhas de gestão pública, fiscalização insuficiente e desigualdade regional.",
+      "D2 (Causa social): naturalização da exclusão e quebra da isonomia cidadã.",
+    ];
+  }
+  return [
+    "D1 (Causa institucional): omissão ou ineficiência do poder público na fiscalização e garantia de direitos.",
+    "D2 (Causa sociocultural): naturalização coletiva do impasse e déficit de conscientização crítica.",
+  ];
+}
+
+function contractDe(ref: string): string {
+  const lower = ref.toLowerCase();
+  if (lower.startsWith("o ")) return `do ${ref.slice(2)}`;
+  if (lower.startsWith("a ")) return `da ${ref.slice(2)}`;
+  if (lower.startsWith("os ")) return `dos ${ref.slice(3)}`;
+  if (lower.startsWith("as ")) return `das ${ref.slice(3)}`;
+  return `de ${ref}`;
+}
+
+function contractA(ref: string): string {
+  const lower = ref.toLowerCase();
+  if (lower.startsWith("o ")) return `ao ${ref.slice(2)}`;
+  if (lower.startsWith("a ")) return `à ${ref.slice(2)}`;
+  if (lower.startsWith("os ")) return `aos ${ref.slice(3)}`;
+  if (lower.startsWith("as ")) return `às ${ref.slice(3)}`;
+  return `a ${ref}`;
+}
+
+function buildIntroductionVariations(
+  refAuthor: string,
+  recognizedName: string,
+  openingPhrase: string,
+  coreThesis: string,
+  topic: string,
+  axes: [string, string],
+): Array<z.infer<typeof IntroductionVariationSchema>> {
+  const cleanTopicQuote = topic.trim();
+  const axis1Short = axes[0].replace(/^D1\s*\([^)]*\):\s*/i, "").replace(/\.$/, "");
+  const axis2Short = axes[1].replace(/^D2\s*\([^)]*\):\s*/i, "").replace(/\.$/, "");
+  const lcFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+  const deRef = contractDe(refAuthor);
+  const ligadosThesis = contractA(coreThesis);
+
+  return [
+    {
+      style: "Contraste Crítico (Ideal × Realidade)",
+      technique: "Abre apresentando o ideal/conceito do repertório e rompe com conectivo adversativo para expor o problema no Brasil.",
+      text: `Ao examinar ${openingPhrase}, ${refAuthor} oferece uma chave importante para refletir sobre direitos e organização social. Entretanto, ao analisar o debate acerca de "${cleanTopicQuote}" no Brasil contemporâneo, nota-se um cenário oposto ao ideal defendido na referência. Dessa forma, evidenciam-se dois impasses centrais: ${lcFirst(axis1Short)}, bem como ${lcFirst(axis2Short)}.`,
+      thesisHook: `Defende que o contraste ocorre por: (1) ${axis1Short} e (2) ${axis2Short}.`,
+    },
+    {
+      style: "Paralelo / Analogia Direta",
+      technique: "Ideal para obras literárias, filmes, séries ou conceitos: aproxima a referência diretamente da realidade brasileira atual.",
+      text: `A referência a ${recognizedName} evidencia ${coreThesis}. De modo análogo, quando se analisa a realidade relativa a "${cleanTopicQuote}", percebe-se um paralelo preocupante: a persistência de falhas institucionais somada à apatia coletiva impede avanços concretos. Sob essa ótica, a superação desse desafio exige enfrentar suas raízes estruturais e culturais.`,
+      thesisHook: "Estabelece analogia clara logo na 2ª frase e prepara D1 (estrutural) e D2 (cultural).",
+    },
+    {
+      style: "Contextualização + Repertório no 2º Período",
+      technique: "Foge do começo engessado: abre problematizando o tema no Brasil e usa o repertório para explicar a causa profunda.",
+      text: `Na contemporaneidade, o debate acerca de "${cleanTopicQuote}" revela um gargalo urgente para a consolidação da cidadania no país. Essa problemática encontra respaldo na perspectiva ${deRef}, visto que ${openingPhrase} ajuda a explicar por que o impasse persiste. Assim, a combinação entre falhas de políticas públicas e desinformação demanda intervenção imediata.`,
+      thesisHook: "Técnica anti-clichê: contextualiza primeiro o tema e ancora o repertório dentro da problematização.",
+    },
+    {
+      style: "Problematização Histórica / Conceitual",
+      technique: "Parte de uma tese conceitual ampla e converge de forma progressiva para o recorte exato da frase temática.",
+      text: `A partir das reflexões associadas a ${recognizedName}, compreende-se que fenômenos ligados ${ligadosThesis} comprometem o equilíbrio do corpo social. No cenário brasileiro atual, essa constatação manifesta-se com nitidez no debate sobre "${cleanTopicQuote}", uma vez que os direitos formalmente previstos não alcançam todos os cidadãos de maneira equânime. Diante disso, urge investigar como a omissão estatal e entraves socioculturais alimentam tal realidade.`,
+      thesisHook: "Funil argumentativo clássico: sai do conceito geral, aplica ao recorte no Brasil e fecha com 2 causas.",
+    },
+  ];
+}
 
 function normalizeForMatch(str: string): string {
   return str
@@ -2580,6 +3157,9 @@ export function analyzeCustomRepertoireLocally(
   const normRep = normalizeForMatch(cleanRep);
   const normTopic = normalizeForMatch(`${cleanTopic} ${themeHint || ""}`);
 
+  const themeNuclei = extractThemeNuclei(cleanTopic, themeHint);
+  const suggestedAxes = inferTopicAxes(normTopic);
+
   const matched = KNOWN_REPERTOIRE_KB.find((entry) =>
     entry.keywords.some((kw) => normRep.includes(normalizeForMatch(kw))),
   );
@@ -2590,17 +3170,53 @@ export function analyzeCustomRepertoireLocally(
     );
     const hasDirectAffinity = tagHits.length >= 2;
     const hasModerateAffinity = tagHits.length === 1;
+    const needsCaution = !hasDirectAffinity && !hasModerateAffinity && !matched.universal;
 
-    const fitScore = hasDirectAffinity ? 92 : hasModerateAffinity ? 81 : 68;
+    const fitScore = hasDirectAffinity
+      ? 94
+      : hasModerateAffinity
+      ? 82
+      : matched.universal
+      ? 72
+      : 48;
+
     const fitVerdict: CustomRepertoireAnalysis["fitVerdict"] = hasDirectAffinity
       ? "Excelente encaixe"
+      : needsCaution
+      ? "Cuidado com tangenciamento"
       : "Encaixe estratégico";
 
     const fitExplanation = hasDirectAffinity
-      ? `Encaixe direto com "${cleanTopic}". O repertório dialoga naturalmente com eixos centrais do tema (${tagHits.slice(0, 3).join(", ")}), fortalecendo tanto a Competência 2 quanto o projeto de texto (C3).`
+      ? `Encaixe direto e altamente produtivo com "${cleanTopic}". O repertório dialoga naturalmente com eixos centrais do tema (${tagHits.slice(0, 3).join(", ")}), fortalecendo C2 e C3 sem risco de parecer forçado.`
       : hasModerateAffinity
-      ? `Bom encaixe estratégico em "${cleanTopic}" (conexão com "${tagHits[0]}"). Exige uma frase de mediação explicando claramente como ${matched.coreThesis} ajuda a explicar esse problema.`
-      : `Encaixe indireto/transversal com "${cleanTopic}". Ele pode funcionar muito bem para contextualizar ${matched.coreThesis}, desde que você faça uma ponte explícita com a realidade brasileira do recorte temático para evitar tangenciamento.`;
+      ? `Bom encaixe estratégico com "${cleanTopic}" (afinidade direta com "${tagHits[0]}"). Exige apenas uma frase clara de mediação ligando ${matched.coreThesis} ao recorte brasileiro.`
+      : matched.universal
+      ? `Encaixe transversal válido com "${cleanTopic}". Por ser uma referência estrutural ampla, pode contextualizar bem o tema desde que você conecte explicitamente ${matched.coreThesis} às palavras-chave: ${themeNuclei.slice(0, 3).join(", ")}.`
+      : `Atenção: ${matched.recognizedName} costuma tratar de outro eixo (${matched.affinityTags.slice(0, 4).join(", ")}), sem ligação imediata com "${cleanTopic}". Usar sem mediação forte pode gerar tangenciamento; veja os temas mais compatíveis abaixo ou construa uma ponte explícita.`;
+
+    const introductionVariations = buildIntroductionVariations(
+      matched.shortRef,
+      matched.recognizedName,
+      matched.openingPhrase,
+      matched.coreThesis,
+      cleanTopic,
+      suggestedAxes,
+    );
+
+    const recommendedThemeMatches = REFERENCE_THEME_CATALOG.map((t) => {
+      const overlap = matched.affinityTags.filter((tag) =>
+        normalizeForMatch(t.topic).includes(normalizeForMatch(tag)) ||
+        t.tags.some((tt) => normalizeForMatch(tt) === normalizeForMatch(tag)),
+      );
+      return { topic: t.topic, count: overlap.length, matchedTags: overlap };
+    })
+      .filter((x) => x.count > 0 && normalizeForMatch(x.topic) !== normalizeForMatch(cleanTopic))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 3)
+      .map((x) => ({
+        topic: x.topic,
+        reason: `Afinidade forte com: ${x.matchedTags.slice(0, 3).join(", ")}`,
+      }));
 
     return {
       recognizedName: matched.recognizedName,
@@ -2610,15 +3226,21 @@ export function analyzeCustomRepertoireLocally(
       fitScore,
       fitExplanation,
       whereToUse: hasDirectAffinity
-        ? "Ideal para o Desenvolvimento 1 (como fundamento da causa principal) ou na abertura da Introdução para problematizar o tema."
-        : "Mais seguro no Desenvolvimento 1 ou Desenvolvimento 2, logo após apresentar seu argumento principal.",
+        ? "Brilha tanto na Introdução (como abertura problematizadora) quanto no Desenvolvimento 1 (sustentando a causa principal)."
+        : needsCaution
+        ? "Se decidir manter este repertório, prefira o Desenvolvimento 2 com analogia breve — ou troque por uma referência mais direta ao eixo do tema."
+        : "Mais seguro na abertura da Introdução ou no Desenvolvimento 1, seguido de análise da realidade brasileira.",
       howToConnect: [
-        `1. Apresente a referência com precisão: contextualize ${matched.recognizedName} em 1 frase curta e objetiva.`,
-        `2. Faça a ponte com o tema ("Sob essa ótica..." / "De modo análogo..."): relacione ${matched.coreThesis} ao recorte "${cleanTopic}".`,
-        "3. Comprove o argumento: mostre uma consequência prática desse problema no cotidiano brasileiro atual (C3).",
+        `1. Apresente ${matched.recognizedName} com precisão em 1 período objetivo (sem resumir demais).`,
+        `2. Retome os núcleos do tema (${themeNuclei.slice(0, 3).join(", ") || cleanTopic}) usando um conector de ponte ("Nesse cenário", "De modo análogo").`,
+        "3. Comprove o argumento na prática brasileira (C3): mostre qual causa ou consequência social concreta confirma essa relação.",
       ],
-      exampleParagraph: `Sob essa ótica, cabe retomar a reflexão de ${matched.recognizedName.split("—")[0]?.trim() || matched.recognizedName}, que evidencia ${matched.coreThesis}. Ao observar a realidade referente a "${cleanTopic}", percebe-se cenário semelhante, visto que a combinação entre falhas institucionais e naturalização social perpetua o impasse. Desse modo, a ausência de ações efetivas agrava a vulnerabilidade dos cidadãos diretamente afetados.`,
+      exampleParagraph: `Sob essa ótica, cabe retomar ${matched.shortRef}, cuja reflexão explicita ${matched.coreThesis}. Ao observar a realidade referente a "${cleanTopic}", verifica-se dinâmica semelhante, visto que a combinação entre omissão institucional e naturalização social perpetua o impasse. Desse modo, a ausência de ações contínuas compromete a garantia de direitos e aprofunda a vulnerabilidade dos grupos diretamente atingidos.`,
       avoidPitfalls: matched.pitfall,
+      themeNuclei,
+      suggestedAxes,
+      introductionVariations,
+      recommendedThemeMatches,
     };
   }
 
@@ -2642,25 +3264,37 @@ export function analyzeCustomRepertoireLocally(
     .filter((w) => w.length >= 5);
   const overlap = topicWords.some((w) => normRep.includes(w));
 
+  const introductionVariations = buildIntroductionVariations(
+    `a referência a "${cleanRep}"`,
+    cleanRep,
+    `o debate central presente em "${cleanRep}"`,
+    "mecanismos históricos e sociais que explicam a persistência de desigualdades estruturais",
+    cleanTopic,
+    suggestedAxes,
+  );
+
   return {
     recognizedName: cleanRep,
     category: guessedCategory,
     contextSummary: `Repertório informado na área de ${guessedCategory}. Para ser legitimado pela banca do ENEM (Competência 2), deve trazer nome completo do autor, obra, legislação ou contexto histórico verificável — nunca de forma vaga.`,
     fitVerdict: overlap ? "Excelente encaixe" : "Encaixe estratégico",
-    fitScore: overlap ? 85 : 74,
+    fitScore: overlap ? 86 : 75,
     fitExplanation: overlap
       ? `A referência "${cleanRep}" possui relação temática direta com "${cleanTopic}", permitindo articulação produtiva desde que você explique o conceito/enredo em uma frase antes de ligá-lo à sua tese.`
-      : `Você pode articular "${cleanRep}" com "${cleanTopic}" de forma estratégica, usando-a como analogia histórica, crítica social ou contraste entre o ideal e a realidade brasileira atual.`,
+      : `Você pode articular "${cleanRep}" com "${cleanTopic}" usando os núcleos obrigatórios (${themeNuclei.slice(0, 3).join(", ")}) como ponte analítica entre a referência e a realidade brasileira.`,
     whereToUse:
       "Recomendado no início da Introdução (contextualização) ou no meio do Desenvolvimento 1/2 (para comprovar a tese).",
     howToConnect: [
       `1. Legitimação (C2): apresente quem criou "${cleanRep}" (autor, diretor, período ou órgão oficial) e sua ideia central.`,
-      `2. Pertinência ao tema: use um conector explicativo ("Sob essa perspectiva", "De forma análoga") ligando a referência ao tema "${cleanTopic}".`,
+      `2. Pertinência ao tema: ligue diretamente aos núcleos "${themeNuclei.slice(0, 3).join(", ") || cleanTopic}".`,
       "3. Produtividade (200 pts na C2): não encerre o parágrafo na citação — desenvolva por que isso comprova a causa ou consequência do problema.",
     ],
     exampleParagraph: `Nesse sentido, a referência a "${cleanRep}" oferece um paralelo esclarecedor para compreender o debate sobre "${cleanTopic}". Isso ocorre porque, assim como evidenciado nesse repertório, a manutenção de estruturas sociais excludentes e a fragilidade de políticas públicas contínuas dificultam a superação do problema no Brasil contemporâneo, exigindo postura crítica do Estado e da sociedade.`,
     avoidPitfalls:
       "Na Competência 2 do INEP, citar apenas o nome sem explicar a ideia ou sem ligá-la às palavras-chave do tema trava a nota em 120–160 pontos. Sempre explique o elo entre o repertório e o problema brasileiro.",
+    themeNuclei,
+    suggestedAxes,
+    introductionVariations,
   };
 }
 
@@ -2683,27 +3317,53 @@ export const analyzeCustomRepertoire = createServerFn({ method: "POST" })
         const result = await generateObject({
           model: google("gemini-2.5-flash"),
           schema: CustomRepertoireAnalysisSchema,
-          prompt: `Você é um especialista sênior em Repertório Sociocultural para a redação do ENEM (Competências 2 e 3 do INEP).
+          prompt: `Você é um especialista sênior em Repertório Sociocultural e Introdução Nota 1000 para a redação do ENEM (Competências 2 e 3 do INEP).
 
 O estudante digitou o seguinte repertório específico que quer usar:
 REPERTÓRIO DO ALUNO: "${cleanRep}"
 TEMA DA REDAÇÃO: "${cleanTopic}"${data.themeHint ? `\nORIENTAÇÃO DO TEMA: ${data.themeHint}` : ""}
 
-Pesquise na sua base de conhecimento sobre esse filósofo, sociólogo, livro, filme, série, lei, música, dado ou fato histórico e responda em português claro e didático:
+Pesquise na sua base de conhecimento sobre esse filósofo, sociólogo, livro, filme, série, lei, música, dado ou fato histórico e responda em português claro, preciso e didático:
 1. 'recognizedName': nome completo e oficial da referência (ex.: "Zygmunt Bauman — Modernidade Líquida" ou "Filme 'Parasita' (Bong Joon-ho, 2019)"). Se houver erro de digitação leve do aluno, corrija gentilmente. Se for fictício ou impossível verificar, alerte claramente.
 2. 'category': categoria (ex.: "Filosofia", "Sociologia", "Cinema", "Literatura", "Legislação", "Fato Histórico", "Música", etc.).
 3. 'contextSummary': resumo fiel (2 a 3 frases) explicando a obra, teoria ou fato histórico real — sem inventar citações nem datas falsas.
-4. 'fitVerdict': avalie honestamente se encaixa no tema: "Excelente encaixe", "Encaixe estratégico" (precisa de ponte argumentativa) ou "Cuidado com tangenciamento" (não recomenda usar forçado).
+4. 'fitVerdict': avalie honestamente se encaixa no tema: "Excelente encaixe", "Encaixe estratégico" (precisa de ponte argumentativa) ou "Cuidado com tangenciamento" (se o vínculo for forçado/arriscado).
 5. 'fitScore': nota de 0 a 100 de aderência ao tema.
 6. 'fitExplanation': explique objetivamente POR QUE encaixa (ou não) com "${cleanTopic}".
 7. 'whereToUse': onde funciona melhor na redação (Introdução, D1 ou D2) e por quê.
 8. 'howToConnect': lista de 3 passos práticos ensinando como dissertar e articular esse repertório para ganhar 200 pontos na C2/C3.
-9. 'exampleParagraph': escreva 1 parágrafo modelo completo (4 a 5 linhas) conectando esse repertório específico ao tema "${cleanTopic}", no padrão ENEM.
-10. 'avoidPitfalls': 1 alerta curto sobre o erro mais comum ao usar esse repertório (ou como evitar citação solta / "modelo enlatado").`,
+9. 'exampleParagraph': escreva 1 parágrafo modelo completo de DESENVOLVIMENTO (D1 ou D2, 4 a 5 linhas) conectando esse repertório ao tema "${cleanTopic}", no padrão ENEM.
+10. 'avoidPitfalls': 1 alerta curto sobre o erro mais comum ao usar esse repertório.
+11. 'themeNuclei': lista de 4 a 6 palavras-chave/núcleos obrigatórios extraídos de "${cleanTopic}" que o estudante precisa manter no texto para não tangenciar.
+12. 'suggestedAxes': lista com exatamente 2 sugestões concretas de argumentos para D1 e D2 ligados a "${cleanTopic}".
+13. 'introductionVariations': gere EXATAMENTE 4 variações DISTINTAS de como começar a Introdução com "${cleanRep}" sobre "${cleanTopic}" (não repita a mesma fórmula nem o mesmo conectivo inicial!):
+    - Variação 1: Contraste Crítico (Ideal × Realidade no Brasil)
+    - Variação 2: Paralelo / Analogia Direta
+    - Variação 3: Contextualização Direta do Problema + Repertório no 2º período (anti-clichê)
+    - Variação 4: Problematização Conceitual / Histórica em Funil
+    Em cada variação preencha 'style', 'technique', 'text' (introdução completa de 4 a 6 linhas com tese no final) e 'thesisHook'.`,
         });
 
         if (result?.object) {
-          return CustomRepertoireAnalysisSchema.parse(result.object);
+          const parsed = CustomRepertoireAnalysisSchema.parse(result.object);
+          const localFallback = analyzeCustomRepertoireLocally(cleanRep, cleanTopic, data.themeHint);
+          return {
+            ...localFallback,
+            ...parsed,
+            themeNuclei:
+              parsed.themeNuclei && parsed.themeNuclei.length > 0
+                ? parsed.themeNuclei
+                : localFallback.themeNuclei,
+            suggestedAxes:
+              parsed.suggestedAxes && parsed.suggestedAxes.length > 0
+                ? parsed.suggestedAxes
+                : localFallback.suggestedAxes,
+            introductionVariations:
+              parsed.introductionVariations && parsed.introductionVariations.length >= 2
+                ? parsed.introductionVariations
+                : localFallback.introductionVariations,
+            recommendedThemeMatches: localFallback.recommendedThemeMatches,
+          };
         }
       } catch (err: unknown) {
         console.warn(
