@@ -118,6 +118,12 @@ import constituicaoImage from "@/assets/repertorio-constituicao.jpg";
 import geografiaImage from "@/assets/repertorio-geografia.jpg";
 import cinemaImage from "@/assets/repertorio-cinema.jpg";
 import { getThemeMedia, getRepertoryImage } from "@/data/theme-media";
+import {
+  REPERTOIRE_WATCHLIST,
+  WATCHLIST_AXIS_FILTERS,
+  WATCHLIST_FORMAT_FILTERS,
+  type RepertoireWatchItem,
+} from "@/data/repertoire-watchlist";
 
 type Section = "dashboard" | "feed" | "mural" | "competencias" | "repertorio" | "laboratorio" | "curso" | "perfil" | "mensagens" | "notificacoes" | "treinamento" | "configuracoes";
 type Correction = Awaited<ReturnType<typeof correctEssay>>;
@@ -2545,6 +2551,29 @@ function Repertory({
   const [selectedItem, setSelectedItem] = useState<typeof currentTheme.repertories[number] | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const [repertoryTab, setRepertoryTab] = useState<"themes" | "watchlist">("themes");
+  const [watchFormat, setWatchFormat] = useState<string>("Todos");
+  const [watchAxis, setWatchAxis] = useState<string>("Todos");
+  const [watchSearch, setWatchSearch] = useState("");
+  const [watchStatusFilter, setWatchStatusFilter] = useState<"all" | "saved" | "watched">("all");
+  const [selectedWatchItem, setSelectedWatchItem] = useState<RepertoireWatchItem | null>(null);
+  const [watchedIds, setWatchedIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem("redamil_watched_repertoires_v1");
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [savedWatchIds, setSavedWatchIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem("redamil_saved_repertoires_v1");
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
   // Precisão na escolha do tema (Trilha superior)
   const [themeSearch, setThemeSearch] = useState("");
   const [themeAxisFilter, setThemeAxisFilter] = useState<string>("Todos");
@@ -2565,6 +2594,7 @@ function Repertory({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [repertoireCardSearch, setRepertoireCardSearch] = useState("");
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
+  const analyzerCardRef = useRef<HTMLDivElement | null>(null);
 
   const filteredTrailThemes = useMemo(() => {
     const q = normalizeRepertoireText(themeSearch);
@@ -2794,6 +2824,75 @@ function Repertory({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const toggleWatchStatus = (id: string, kind: "watched" | "saved") => {
+    const updater = (prev: string[], storageKey: string, addedMsg: string, removedMsg: string) => {
+      const exists = prev.includes(id);
+      const next = exists ? prev.filter((item) => item !== id) : [...prev, id];
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+      toast.success(exists ? removedMsg : addedMsg);
+      return next;
+    };
+
+    if (kind === "watched") {
+      setWatchedIds((prev) =>
+        updater(prev, "redamil_watched_repertoires_v1", "Marcado como já assistido!", "Removido de já assistidos.")
+      );
+      return;
+    }
+    setSavedWatchIds((prev) =>
+      updater(prev, "redamil_saved_repertoires_v1", "Salvo na sua lista para assistir!", "Removido da sua lista para assistir.")
+    );
+  };
+
+  const useWatchItemInAnalyzer = (item: RepertoireWatchItem) => {
+    setSelectedWatchItem(null);
+    setRepertoryTab("themes");
+    void runRepertoireAnalysis(item.analyzerQuery);
+    requestAnimationFrame(() => {
+      analyzerCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
+
+  const themeWatchRecommendations = useMemo(() => {
+    const direct = REPERTOIRE_WATCHLIST.filter((item) =>
+      item.dayMatches.includes(currentTheme.day)
+    );
+    return (direct.length > 0 ? direct : REPERTOIRE_WATCHLIST).slice(0, 3);
+  }, [currentTheme.day]);
+
+  const formatToWatchSingular: Record<string, string> = {
+    Filmes: "Filme",
+    Séries: "Série",
+    Documentários: "Documentário",
+    Animações: "Animação",
+  };
+
+  const filteredWatchlist = useMemo(() => {
+    const q = normalizeRepertoireText(watchSearch);
+    return REPERTOIRE_WATCHLIST.filter((item) => {
+      if (watchFormat !== "Todos" && item.format !== formatToWatchSingular[watchFormat]) {
+        return false;
+      }
+      if (watchAxis !== "Todos" && !item.axes.includes(watchAxis)) {
+        return false;
+      }
+      if (watchStatusFilter === "watched" && !watchedIds.includes(item.id)) {
+        return false;
+      }
+      if (watchStatusFilter === "saved" && !savedWatchIds.includes(item.id)) {
+        return false;
+      }
+      if (!q) return true;
+      return normalizeRepertoireText(
+        `${item.title} ${item.creator} ${item.genre} ${item.country} ${item.whyWatch} ${item.keyMomentToCite} ${item.bestThemes.join(" ")} ${item.axes.join(" ")}`
+      ).includes(q);
+    });
+  }, [watchFormat, watchAxis, watchSearch, watchStatusFilter, watchedIds, savedWatchIds]);
+
   const filteredRepertories = useMemo(() => {
     const q = normalizeRepertoireText(repertoireCardSearch);
     return currentTheme.repertories.filter((item) => {
@@ -2810,8 +2909,374 @@ function Repertory({
       <PageTitle
         eyebrow="Banco de ideias nota 1000"
         title="Repertório Sociocultural por Tema"
-        description="Busque repertórios, visualize 4 estratégias reais de introdução e escolha com precisão cirúrgica o recorte temático para brilhar nas Competências 2 e 3."
+        description="Busque repertórios, descubra filmes e séries para assistir com gancho de redação e gere 4 estratégias de introdução para as Competências 2 e 3."
       />
+
+      {/* Navegação interna da aba Repertórios */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-2 shadow-xs">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setRepertoryTab("themes")}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+              repertoryTab === "themes"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+            }`}
+          >
+            <BookOpen className="size-4" />
+            <span>Buscador & Repertórios por Tema</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setRepertoryTab("watchlist")}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+              repertoryTab === "watchlist"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+            }`}
+          >
+            <Film className="size-4" />
+            <span>Filmes & Séries para Assistir</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                repertoryTab === "watchlist"
+                  ? "bg-primary-foreground/20 text-primary-foreground"
+                  : "bg-secondary text-foreground"
+              }`}
+            >
+              {REPERTOIRE_WATCHLIST.length}
+            </span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2 px-2 text-[11px] font-semibold text-muted-foreground">
+          <span className="inline-flex items-center gap-1 rounded-full bg-secondary/70 px-2.5 py-1 text-foreground">
+            <CheckCircle2 className="size-3.5 text-emerald-500" />
+            Assistidos: {watchedIds.length}/{REPERTOIRE_WATCHLIST.length}
+          </span>
+          {savedWatchIds.length > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-secondary/70 px-2.5 py-1 text-foreground">
+              <Bookmark className="size-3.5 text-primary" />
+              Lista: {savedWatchIds.length}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {repertoryTab === "watchlist" ? (
+        <div className="animate-tab-in space-y-6">
+          {/* Painel introdutório do Guia Cine & Séries */}
+          <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex items-start gap-3">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                  <Tv className="size-5" />
+                </span>
+                <div>
+                  <h2 className="font-heading text-lg font-extrabold text-foreground">
+                    Cine & Séries para Assistir e Citar no ENEM
+                  </h2>
+                  <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 max-w-2xl">
+                    Obras curadas que realmente ajudam na Competência 2. Marque o que já assistiu, veja a cena exata para fundamentar sem tangenciar e gere 4 introduções prontas.
+                  </p>
+                </div>
+              </div>
+
+              <div className="w-full lg:w-64 space-y-1.5 rounded-xl border border-border bg-secondary/30 p-3">
+                <div className="flex items-center justify-between text-xs font-semibold">
+                  <span className="text-muted-foreground">Maratona de repertório</span>
+                  <span className="text-foreground">
+                    {watchedIds.length} / {REPERTOIRE_WATCHLIST.length}
+                  </span>
+                </div>
+                <Progress
+                  value={(watchedIds.length / REPERTOIRE_WATCHLIST.length) * 100}
+                  className="h-2"
+                />
+              </div>
+            </div>
+
+            {/* Busca + Status pessoal */}
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="relative w-full lg:max-w-md">
+                <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                <Input
+                  value={watchSearch}
+                  onChange={(e) => setWatchSearch(e.target.value)}
+                  placeholder="Buscar por filme, série, diretor ou tema (ex: IA, Brasil, desigualdade)..."
+                  className="h-10 rounded-xl bg-background pl-9 pr-9 text-xs sm:text-sm"
+                />
+                {watchSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setWatchSearch("")}
+                    aria-label="Limpar busca de filmes e séries"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <X className="size-4" />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: "all" as const, label: `Todas (${REPERTOIRE_WATCHLIST.length})` },
+                  { id: "saved" as const, label: `Minha lista (${savedWatchIds.length})` },
+                  { id: "watched" as const, label: `Já assisti (${watchedIds.length})` },
+                ].map((status) => (
+                  <button
+                    key={status.id}
+                    type="button"
+                    onClick={() => setWatchStatusFilter(status.id)}
+                    className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      watchStatusFilter === status.id
+                        ? "bg-foreground text-background shadow-xs"
+                        : "border border-border bg-background text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {status.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Filtros por formato + eixo temático */}
+            <div className="space-y-2.5 border-t border-border/60 pt-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mr-1">
+                  Formato:
+                </span>
+                {WATCHLIST_FORMAT_FILTERS.map((fmt) => {
+                  const count =
+                    fmt === "Todos"
+                      ? REPERTOIRE_WATCHLIST.length
+                      : REPERTOIRE_WATCHLIST.filter((i) => i.format === formatToWatchSingular[fmt]).length;
+                  const active = watchFormat === fmt;
+                  return (
+                    <button
+                      key={fmt}
+                      type="button"
+                      onClick={() => setWatchFormat(fmt)}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                        active
+                          ? "bg-primary text-primary-foreground shadow-xs"
+                          : "border border-border bg-background text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      <span>{fmt}</span>
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                          active ? "bg-primary-foreground/20" : "bg-secondary text-muted-foreground"
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mr-1">
+                  Eixo ENEM:
+                </span>
+                {WATCHLIST_AXIS_FILTERS.map((axis) => (
+                  <button
+                    key={axis}
+                    type="button"
+                    onClick={() => setWatchAxis(axis)}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                      watchAxis === axis
+                        ? "bg-accent text-primary border border-primary/40"
+                        : "border border-border bg-background text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {axis}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Grid de recomendações de Séries e Filmes */}
+          {filteredWatchlist.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center space-y-3">
+              <p className="text-sm font-semibold text-foreground">
+                Nenhuma obra encontrada com esses filtros.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setWatchFormat("Todos");
+                  setWatchAxis("Todos");
+                  setWatchStatusFilter("all");
+                  setWatchSearch("");
+                }}
+                className="rounded-xl text-xs"
+              >
+                Limpar todos os filtros
+              </Button>
+            </div>
+          ) : (
+            <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+              {filteredWatchlist.map((item, idx) => {
+                const isWatched = watchedIds.includes(item.id);
+                const isSaved = savedWatchIds.includes(item.id);
+                const FormatIcon =
+                  item.format === "Série"
+                    ? Tv
+                    : item.format === "Documentário"
+                    ? Video
+                    : item.format === "Animação"
+                    ? Sparkles
+                    : Film;
+
+                return (
+                  <article
+                    key={item.id}
+                    onClick={() => setSelectedWatchItem(item)}
+                    style={{ "--stagger": Math.min(idx, 8) } as React.CSSProperties}
+                    className="animate-card-rise card-interactive group overflow-hidden rounded-2xl border border-border bg-card hover:border-primary/50 cursor-pointer flex flex-col"
+                  >
+                    <div className="relative h-48 w-full overflow-hidden bg-muted">
+                      <img
+                        src={item.image}
+                        alt={item.title}
+                        onError={(e) => {
+                          e.currentTarget.src = item.fallbackImage;
+                        }}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        loading="lazy"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/20" />
+
+                      <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-black/70 backdrop-blur-md px-2.5 py-1 text-[11px] font-bold text-white border border-white/15">
+                            <FormatIcon className="size-3 text-primary" />
+                            {item.format}
+                          </span>
+                          {item.country === "Brasil" && (
+                            <span className="rounded-lg bg-emerald-500/85 px-2 py-1 text-[10px] font-bold text-white shadow-xs">
+                              Brasil
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleWatchStatus(item.id, "saved");
+                            }}
+                            title={isSaved ? "Remover da lista para assistir" : "Salvar para assistir depois"}
+                            aria-label="Salvar na lista para assistir"
+                            className={`grid size-8 place-items-center rounded-lg backdrop-blur-md border transition-colors cursor-pointer ${
+                              isSaved
+                                ? "bg-primary text-primary-foreground border-primary"
+                                : "bg-black/60 text-white border-white/20 hover:bg-black/80"
+                            }`}
+                          >
+                            <Bookmark className="size-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleWatchStatus(item.id, "watched");
+                            }}
+                            title={isWatched ? "Já assisti (clique para desmarcar)" : "Marcar como já assisti"}
+                            aria-label="Marcar como assistido"
+                            className={`grid size-8 place-items-center rounded-lg backdrop-blur-md border transition-colors cursor-pointer ${
+                              isWatched
+                                ? "bg-emerald-500 text-white border-emerald-400"
+                                : "bg-black/60 text-white border-white/20 hover:bg-black/80"
+                            }`}
+                          >
+                            <Check className="size-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="absolute bottom-3 left-3 right-3 text-white">
+                        <div className="flex items-center gap-2 text-[11px] text-white/85">
+                          <span className="font-semibold">{item.year}</span>
+                          <span>•</span>
+                          <span className="truncate">{item.durationOrEpisodes}</span>
+                        </div>
+                        <h3 className="text-lg font-extrabold leading-tight line-clamp-1 mt-0.5">
+                          {item.title}
+                        </h3>
+                        <p className="text-[11px] text-white/80 truncate">{item.creator}</p>
+                      </div>
+                    </div>
+
+                    <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+                      <div className="space-y-3">
+                        <div className="flex flex-wrap gap-1">
+                          {item.axes.slice(0, 3).map((axis) => (
+                            <span
+                              key={axis}
+                              className="rounded-md bg-secondary px-2 py-0.5 text-[10px] font-semibold text-foreground"
+                            >
+                              {axis}
+                            </span>
+                          ))}
+                        </div>
+
+                        <p className="text-xs leading-relaxed text-muted-foreground line-clamp-2">
+                          {item.whyWatch}
+                        </p>
+
+                        <div className="rounded-xl border border-border/80 bg-secondary/25 p-2.5 space-y-1">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-primary">
+                            Gancho para citar na redação
+                          </p>
+                          <p className="text-xs leading-snug text-foreground/90 line-clamp-2">
+                            {item.keyMomentToCite}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedWatchItem(item);
+                          }}
+                          className="h-9 rounded-xl text-xs font-semibold"
+                        >
+                          Como citar
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            useWatchItemInAnalyzer(item);
+                          }}
+                          className="h-9 rounded-xl text-xs font-semibold gap-1"
+                        >
+                          <Sparkles className="size-3.5" />
+                          Gerar introdução
+                        </Button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
 
       {/* Trilha de Temas com Busca e Filtro por Eixo */}
       <div className="mb-8 rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-4">
@@ -3008,7 +3473,7 @@ function Repertory({
       </div>
 
       {/* Analisador, Pesquisador Inteligente e Estúdio de Introdução */}
-      <div className="mb-7 rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-5">
+      <div ref={analyzerCardRef} className="mb-7 rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-5 scroll-mt-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-primary">
@@ -3586,6 +4051,85 @@ function Repertory({
         )}
       </div>
 
+      {/* Vitrine rápida: Séries e Filmes recomendados para assistir sobre este tema */}
+      <div className="mb-7 rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-xs space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-8 place-items-center rounded-xl bg-primary/10 text-primary">
+              <Film className="size-4" />
+            </span>
+            <div>
+              <h3 className="text-sm font-bold text-foreground">
+                Filmes & Séries para assistir sobre o Tema #{currentTheme.day}
+              </h3>
+              <p className="text-[11px] text-muted-foreground">
+                Recomendações prontas para maratonar com gancho real de argumentação no ENEM
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setRepertoryTab("watchlist")}
+            className="h-8 rounded-xl text-xs font-semibold gap-1"
+          >
+            Ver todos os {REPERTOIRE_WATCHLIST.length} títulos
+            <ChevronRight className="size-3.5" />
+          </Button>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-3">
+          {themeWatchRecommendations.map((item) => (
+            <div
+              key={item.id}
+              onClick={() => setSelectedWatchItem(item)}
+              className="group rounded-xl border border-border bg-secondary/20 p-3 hover:border-primary/50 hover:bg-secondary/40 transition-all cursor-pointer flex flex-col justify-between gap-2.5"
+            >
+              <div className="flex items-start gap-3">
+                <img
+                  src={item.image}
+                  alt={item.title}
+                  onError={(e) => {
+                    e.currentTarget.src = item.fallbackImage;
+                  }}
+                  className="size-14 shrink-0 rounded-lg object-cover bg-muted"
+                  loading="lazy"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-primary">
+                    <span>{item.format}</span>
+                    <span>•</span>
+                    <span>{item.year}</span>
+                  </div>
+                  <p className="text-xs font-bold text-foreground line-clamp-1 group-hover:text-primary transition-colors">
+                    {item.title}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground line-clamp-2 leading-snug">
+                    {item.keyMomentToCite}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2">
+                <span className="text-[10px] font-medium text-muted-foreground truncate">
+                  {item.durationOrEpisodes}
+                </span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    useWatchItemInAnalyzer(item);
+                  }}
+                  className="text-[11px] font-bold text-primary hover:underline shrink-0 cursor-pointer"
+                >
+                  Usar no tema →
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Filtros de Categorias + Busca rápida nos cards do tema */}
       <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-2 items-center">
@@ -3721,6 +4265,128 @@ function Repertory({
         })}
       </div>
       )}
+        </>
+      )}
+
+      {/* Modal de Detalhes: Filme ou Série recomendada */}
+      <Dialog open={!!selectedWatchItem} onOpenChange={(open) => !open && setSelectedWatchItem(null)}>
+        <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto p-0">
+          {selectedWatchItem && (
+            <div>
+              <div className="relative h-56 w-full overflow-hidden bg-muted">
+                <img
+                  src={selectedWatchItem.image}
+                  alt={selectedWatchItem.title}
+                  onError={(e) => {
+                    e.currentTarget.src = selectedWatchItem.fallbackImage;
+                  }}
+                  className="h-full w-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-black/20" />
+                <div className="absolute bottom-4 left-5 right-5 text-white space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-md bg-primary px-2.5 py-0.5 text-xs font-bold text-primary-foreground">
+                      {selectedWatchItem.format}
+                    </span>
+                    <span className="rounded-md bg-white/20 backdrop-blur-md px-2.5 py-0.5 text-xs font-medium">
+                      {selectedWatchItem.year} · {selectedWatchItem.durationOrEpisodes}
+                    </span>
+                    <span className="rounded-md bg-white/20 backdrop-blur-md px-2.5 py-0.5 text-xs font-medium">
+                      {selectedWatchItem.country}
+                    </span>
+                  </div>
+                  <DialogTitle className="text-xl sm:text-2xl font-extrabold text-white leading-tight">
+                    {selectedWatchItem.title}
+                  </DialogTitle>
+                  <DialogDescription className="text-xs text-white/85">
+                    {selectedWatchItem.creator} · {selectedWatchItem.genre}
+                  </DialogDescription>
+                </div>
+              </div>
+
+              <div className="p-6 space-y-4">
+                <div>
+                  <h4 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
+                    Por que vale assistir pensando no ENEM
+                  </h4>
+                  <p className="text-sm leading-relaxed text-foreground">
+                    {selectedWatchItem.whyWatch}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 space-y-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                    <Film className="size-3.5" />
+                    Cena ou elemento concreto para citar
+                  </p>
+                  <p className="text-xs sm:text-sm leading-relaxed text-foreground/95">
+                    {selectedWatchItem.keyMomentToCite}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-border bg-secondary/25 p-4 space-y-1.5">
+                  <p className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                    <Lightbulb className="size-3.5 text-amber-500" />
+                    Como conectar na argumentação (C2 e C3)
+                  </p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    {selectedWatchItem.howToApply}
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    Temas onde esta obra brilha
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedWatchItem.bestThemes.map((theme) => (
+                      <span
+                        key={theme}
+                        className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground"
+                      >
+                        {theme}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2.5 pt-2 border-t border-border">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => toggleWatchStatus(selectedWatchItem.id, "saved")}
+                    className="rounded-xl gap-1.5 text-xs"
+                  >
+                    <Bookmark className="size-3.5" />
+                    {savedWatchIds.includes(selectedWatchItem.id)
+                      ? "Na minha lista"
+                      : "Quero assistir"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => toggleWatchStatus(selectedWatchItem.id, "watched")}
+                    className="rounded-xl gap-1.5 text-xs"
+                  >
+                    <Check className="size-3.5" />
+                    {watchedIds.includes(selectedWatchItem.id)
+                      ? "Já assisti ✓"
+                      : "Marcar assistido"}
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => useWatchItemInAnalyzer(selectedWatchItem)}
+                    className="flex-1 rounded-xl gap-1.5 text-xs font-semibold shadow-sm"
+                  >
+                    <Sparkles className="size-3.5" />
+                    Gerar 4 introduções com esta obra
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Modal de Detalhes do Repertório */}
       <Dialog open={!!selectedItem} onOpenChange={(open) => !open && setSelectedItem(null)}>
