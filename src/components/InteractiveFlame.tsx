@@ -1,29 +1,38 @@
-import React from "react";
+import React, { useId } from "react";
 import { cn } from "@/lib/utils";
 
 interface InteractiveFlameProps {
   size?: "sm" | "md" | "lg" | undefined;
   active?: boolean | undefined;
+  animated?: boolean | undefined;
   className?: string | undefined;
 }
 
 /**
- * Ícone de chama minimalista e refinado, com movimento orgânico sutil e silencioso.
+ * Ícone de chama com geometria orgânica em camadas.
+ * A animação viva só é ativada quando `animated` e `active` são verdadeiros.
  */
 export function InteractiveFlame({
   size = "sm",
   active = true,
+  animated = false,
   className,
 }: InteractiveFlameProps) {
+  const uid = useId().replace(/:/g, "");
+  const outerGradId = `flameOuter-${uid}`;
+  const midGradId = `flameMid-${uid}`;
+  const coreGradId = `flameCore-${uid}`;
+  const shouldAnimate = active && animated;
+
   const containerSizes = {
-    sm: "size-7 rounded-lg",
+    sm: "size-8 rounded-full",
     md: "size-9 rounded-xl",
     lg: "size-11 rounded-2xl",
   };
 
   const svgSizes = {
-    sm: "size-3.5",
-    md: "size-4.5",
+    sm: "size-5",
+    md: "size-5",
     lg: "size-6",
   };
 
@@ -31,39 +40,83 @@ export function InteractiveFlame({
     <span
       aria-hidden="true"
       className={cn(
-        "relative inline-grid shrink-0 place-items-center select-none transition-all duration-300",
+        "relative inline-grid shrink-0 place-items-center select-none transition-colors duration-300",
         active
-          ? "bg-amber-500/12 text-amber-600 dark:bg-amber-400/14 dark:text-amber-400 ring-1 ring-amber-500/20"
+          ? "bg-amber-500/15 text-amber-500 dark:bg-amber-500/16 dark:text-amber-400 ring-1 ring-amber-500/25"
           : "bg-muted text-muted-foreground/75 ring-1 ring-border/70",
         containerSizes[size],
         className
       )}
     >
+      {shouldAnimate && (
+        <span
+          className="pointer-events-none absolute inset-0 rounded-inherit bg-gradient-to-t from-orange-500/25 via-amber-400/15 to-transparent blur-[3px] animate-streak-flame-glow"
+        />
+      )}
+
       <svg
         viewBox="0 0 24 24"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className={cn("relative z-10 overflow-visible", svgSizes[size])}
       >
+        {/* Camada externa da chama */}
         <path
-          d="M12.3 2.6C12.5 5.4 10.3 7.1 9.9 9.4C9.7 10.8 10.5 11.8 11.4 12.1C11.2 10.9 12.1 9.5 13.3 8.6C15.5 10.4 16.9 12.8 16.6 15.6C16.2 18.6 13.9 20.8 11.1 20.8C8.1 20.8 5.8 18.5 5.8 15.2C5.8 11.8 8.1 9.3 9.6 7.1C10.7 5.5 11.6 4.1 12.3 2.6Z"
-          fill={active ? "url(#refinedFlameOuter)" : "currentColor"}
-          fillOpacity={active ? 1 : 0.3}
-          className={active ? "animate-flame-outer" : ""}
+          d="M12 21.6C7.7 21.6 4.9 18.6 4.9 14.5C4.9 11.7 6.2 9.4 7.5 7.9C7.8 9 8.2 9.7 8.9 10.1C9 6.7 10.7 4 12.5 2.1C15.9 5.5 19.1 9.8 19.1 14.4C19.1 18.5 16.2 21.6 12 21.6Z"
+          fill={active ? `url(#${outerGradId})` : "currentColor"}
+          fillOpacity={active ? 1 : 0.32}
+          className={shouldAnimate ? "animate-streak-flame-outer" : ""}
         />
+
+        {/* Camada intermediária quente */}
         <path
-          d="M11.6 10.2C12.6 11.5 13.7 13.2 13.4 15.3C13.1 17.1 12 18.3 10.8 18.3C9.5 18.3 8.5 17.2 8.5 15.6C8.5 13.7 10.1 11.9 11.6 10.2Z"
-          fill={active ? "url(#refinedFlameInner)" : "currentColor"}
-          fillOpacity={active ? 0.92 : 0.45}
-          className={active ? "animate-flame-inner" : ""}
+          d="M12 20.5C9 20.5 7.1 18.3 7.1 15.2C7.1 12.3 9.3 9.6 12.2 6.3C14.8 9.3 16.9 12.2 16.9 15.2C16.9 18.3 15 20.5 12 20.5Z"
+          fill={active ? `url(#${midGradId})` : "currentColor"}
+          fillOpacity={active ? 0.95 : 0.25}
+          className={shouldAnimate ? "animate-streak-flame-mid" : ""}
         />
+
+        {/* Núcleo luminoso interno */}
+        <path
+          d="M12 19.5C10.2 19.5 8.9 18 8.9 15.9C8.9 13.9 10.3 12 12.1 10C13.8 12 15.1 13.9 15.1 15.9C15.1 18 13.8 19.5 12 19.5Z"
+          fill={active ? `url(#${coreGradId})` : "currentColor"}
+          fillOpacity={active ? 0.98 : 0.4}
+          className={shouldAnimate ? "animate-streak-flame-core" : ""}
+        />
+
+        {/* Fagulhas sutis exclusivas do modo animado */}
+        {shouldAnimate && (
+          <>
+            <circle
+              cx="9.4"
+              cy="6.6"
+              r="0.85"
+              fill="#FDE047"
+              className="animate-streak-ember-1"
+            />
+            <circle
+              cx="15.2"
+              cy="7.4"
+              r="0.7"
+              fill="#FDBA74"
+              className="animate-streak-ember-2"
+            />
+          </>
+        )}
+
         <defs>
-          <linearGradient id="refinedFlameOuter" x1="11.2" y1="2.6" x2="11.2" y2="20.8" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#F59E0B" />
+          <linearGradient id={outerGradId} x1="12" y1="2.1" x2="12" y2="21.6" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#FB923C" />
+            <stop offset="0.55" stopColor="#F97316" />
+            <stop offset="1" stopColor="#DC2626" />
+          </linearGradient>
+          <linearGradient id={midGradId} x1="12" y1="6.3" x2="12" y2="20.5" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#FBBF24" />
             <stop offset="1" stopColor="#EA580C" />
           </linearGradient>
-          <linearGradient id="refinedFlameInner" x1="11" y1="10.2" x2="11" y2="18.3" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#FDE68A" />
+          <linearGradient id={coreGradId} x1="12" y1="10" x2="12" y2="19.5" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#FEF9C3" />
+            <stop offset="0.6" stopColor="#FDE047" />
             <stop offset="1" stopColor="#F59E0B" />
           </linearGradient>
         </defs>

@@ -1035,7 +1035,7 @@ export function EssayApp() {
             <div className="rounded-2xl border border-border/75 bg-secondary/35 p-3.5 transition-colors hover:border-border">
               <div className="mb-2.5 flex items-center justify-between">
                 <div className="flex items-center gap-2.5 text-xs font-semibold text-foreground">
-                  <InteractiveFlame size="sm" active={streakDays > 0} />
+                  <InteractiveFlame size="sm" active={streakDays > 0} animated />
                   <span className="tabular-nums">{streakDays} {streakDays === 1 ? "dia" : "dias"}</span>
                   <span className="text-muted-foreground font-normal">seguidos</span>
                 </div>
@@ -3431,7 +3431,7 @@ function Repertory({
               </span>
               {currentTheme.hot && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 backdrop-blur-md px-3 py-1 text-xs font-semibold text-white">
-                  <Flame className="size-3.5 text-amber-300 animate-flame-outer" />
+                  <Flame className="size-3.5 text-amber-300" />
                   Alta relevância ENEM
                 </span>
               )}

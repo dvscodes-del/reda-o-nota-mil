@@ -268,35 +268,117 @@ html.theme-transitioning *::after {
   }
 }
 
-/* Movimento sutil e silencioso da chama */
-@keyframes flameDanceOuter {
+/* Animação viva exclusiva do fogo de sequência (streak) */
+@keyframes streakFlameOuter {
   0%, 100% {
-    transform: scaleY(1) scaleX(1) rotate(-0.8deg);
+    transform: scaleY(1) scaleX(1) rotate(-2deg);
+  }
+  25% {
+    transform: scaleY(1.11) scaleX(0.93) rotate(2.6deg);
   }
   50% {
-    transform: scaleY(1.045) scaleX(0.975) rotate(0.8deg);
+    transform: scaleY(0.96) scaleX(1.05) rotate(-1.4deg);
+  }
+  75% {
+    transform: scaleY(1.08) scaleX(0.95) rotate(2.2deg);
   }
 }
 
-@keyframes flameDanceInner {
+@keyframes streakFlameMid {
   0%, 100% {
-    transform: scaleY(1) scaleX(1);
-    opacity: 0.9;
+    transform: scaleY(1) scaleX(1) rotate(1.6deg);
+  }
+  33% {
+    transform: scaleY(1.09) scaleX(0.94) rotate(-2.4deg);
+  }
+  66% {
+    transform: scaleY(0.95) scaleX(1.05) rotate(1.8deg);
+  }
+}
+
+@keyframes streakFlameCore {
+  0%, 100% {
+    transform: scale(1) translateY(0);
+    opacity: 0.92;
   }
   50% {
-    transform: scaleY(1.06) scaleX(0.96);
+    transform: scale(1.12, 1.16) translateY(-0.4px);
     opacity: 1;
   }
 }
 
-.animate-flame-outer {
-  transform-origin: 50% 88%;
-  animation: flameDanceOuter 2.8s ease-in-out infinite;
+@keyframes streakFlameGlow {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
 }
 
-.animate-flame-inner {
-  transform-origin: 50% 90%;
-  animation: flameDanceInner 2.2s ease-in-out infinite;
+@keyframes streakEmberRise1 {
+  0% {
+    opacity: 0;
+    transform: translate(0, 1.5px) scale(0.6);
+  }
+  35% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-1.6px, -4.8px) scale(0.2);
+  }
+}
+
+@keyframes streakEmberRise2 {
+  0% {
+    opacity: 0;
+    transform: translate(0, 1.5px) scale(0.5);
+  }
+  40% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(1.5px, -4.5px) scale(0.2);
+  }
+}
+
+.animate-streak-flame-outer {
+  transform-box: fill-box;
+  transform-origin: 50% 92%;
+  animation: streakFlameOuter 1.35s ease-in-out infinite;
+}
+
+.animate-streak-flame-mid {
+  transform-box: fill-box;
+  transform-origin: 50% 92%;
+  animation: streakFlameMid 1.05s ease-in-out infinite;
+}
+
+.animate-streak-flame-core {
+  transform-box: fill-box;
+  transform-origin: 50% 94%;
+  animation: streakFlameCore 0.85s ease-in-out infinite;
+}
+
+.animate-streak-flame-glow {
+  border-radius: inherit;
+  animation: streakFlameGlow 1.6s ease-in-out infinite;
+}
+
+.animate-streak-ember-1 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: streakEmberRise1 1.5s ease-out infinite;
+}
+
+.animate-streak-ember-2 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: streakEmberRise2 1.7s ease-out 0.65s infinite;
 }
 
 @keyframes cardRise {
