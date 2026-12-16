@@ -119,11 +119,13 @@ import geografiaImage from "@/assets/repertorio-geografia.jpg";
 import cinemaImage from "@/assets/repertorio-cinema.jpg";
 import { getThemeMedia, getRepertoryImage } from "@/data/theme-media";
 import {
+  BOOK_SUBCATEGORY_FILTERS,
   REPERTOIRE_WATCHLIST,
   WATCHLIST_AXIS_FILTERS,
   WATCHLIST_FORMAT_FILTERS,
   type RepertoireWatchItem,
 } from "@/data/repertoire-watchlist";
+import { BOOK_REPERTOIRE_CATALOG } from "@/data/repertoire-books";
 
 type Section = "dashboard" | "feed" | "mural" | "competencias" | "repertorio" | "laboratorio" | "curso" | "perfil" | "mensagens" | "notificacoes" | "treinamento" | "configuracoes";
 type Correction = Awaited<ReturnType<typeof correctEssay>>;
@@ -2553,6 +2555,7 @@ function Repertory({
 
   const [repertoryTab, setRepertoryTab] = useState<"themes" | "watchlist">("themes");
   const [watchFormat, setWatchFormat] = useState<string>("Todos");
+  const [watchBookSubcategory, setWatchBookSubcategory] = useState<string>("Todos");
   const [watchAxis, setWatchAxis] = useState<string>("Todos");
   const [watchSearch, setWatchSearch] = useState("");
   const [watchStatusFilter, setWatchStatusFilter] = useState<"all" | "saved" | "watched">("all");
@@ -2852,19 +2855,33 @@ function Repertory({
     setSelectedWatchItem(null);
     setRepertoryTab("themes");
     void runRepertoireAnalysis(item.analyzerQuery);
-    requestAnimationFrame(() => {
+    setTimeout(() => {
       analyzerCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+    }, 60);
   };
 
+  const fullMediaAndBookLibrary = useMemo(
+    () => [...REPERTOIRE_WATCHLIST, ...BOOK_REPERTOIRE_CATALOG],
+    []
+  );
+
   const themeWatchRecommendations = useMemo(() => {
-    const direct = REPERTOIRE_WATCHLIST.filter((item) =>
+    const books = BOOK_REPERTOIRE_CATALOG.filter((item) =>
       item.dayMatches.includes(currentTheme.day)
     );
-    return (direct.length > 0 ? direct : REPERTOIRE_WATCHLIST).slice(0, 3);
-  }, [currentTheme.day]);
+    const media = REPERTOIRE_WATCHLIST.filter((item) =>
+      item.dayMatches.includes(currentTheme.day)
+    );
+    const mixed = [...books.slice(0, 2), ...media.slice(0, 2)];
+    if (mixed.length >= 4) return mixed;
+    const fallback = fullMediaAndBookLibrary.filter(
+      (item) => !mixed.some((existing) => existing.id === item.id)
+    );
+    return [...mixed, ...fallback].slice(0, 4);
+  }, [currentTheme.day, fullMediaAndBookLibrary]);
 
   const formatToWatchSingular: Record<string, string> = {
+    Livros: "Livro",
     Filmes: "Filme",
     Séries: "Série",
     Documentários: "Documentário",
@@ -2873,8 +2890,15 @@ function Repertory({
 
   const filteredWatchlist = useMemo(() => {
     const q = normalizeRepertoireText(watchSearch);
-    return REPERTOIRE_WATCHLIST.filter((item) => {
+    return fullMediaAndBookLibrary.filter((item) => {
       if (watchFormat !== "Todos" && item.format !== formatToWatchSingular[watchFormat]) {
+        return false;
+      }
+      if (
+        watchFormat === "Livros" &&
+        watchBookSubcategory !== "Todos" &&
+        item.bookCategory !== watchBookSubcategory
+      ) {
         return false;
       }
       if (watchAxis !== "Todos" && !item.axes.includes(watchAxis)) {
@@ -2888,10 +2912,10 @@ function Repertory({
       }
       if (!q) return true;
       return normalizeRepertoireText(
-        `${item.title} ${item.creator} ${item.genre} ${item.country} ${item.whyWatch} ${item.keyMomentToCite} ${item.bestThemes.join(" ")} ${item.axes.join(" ")}`
+        `${item.title} ${item.creator} ${item.genre} ${item.bookCategory ?? ""} ${item.country} ${item.whyWatch} ${item.keyMomentToCite} ${item.bestThemes.join(" ")} ${item.axes.join(" ")}`
       ).includes(q);
     });
-  }, [watchFormat, watchAxis, watchSearch, watchStatusFilter, watchedIds, savedWatchIds]);
+  }, [fullMediaAndBookLibrary, watchFormat, watchBookSubcategory, watchAxis, watchSearch, watchStatusFilter, watchedIds, savedWatchIds]);
 
   const filteredRepertories = useMemo(() => {
     const q = normalizeRepertoireText(repertoireCardSearch);
@@ -2909,7 +2933,7 @@ function Repertory({
       <PageTitle
         eyebrow="Banco de ideias nota 1000"
         title="Repertório Sociocultural por Tema"
-        description="Busque repertórios, descubra filmes e séries para assistir com gancho de redação e gere 4 estratégias de introdução para as Competências 2 e 3."
+        description="Busque repertórios, explore recomendações curadas de filmes, séries e livros e gere 4 estratégias de introdução para as Competências 2 e 3."
       />
 
       {/* Navegação interna da aba Repertórios */}
@@ -2924,7 +2948,7 @@ function Repertory({
                 : "text-muted-foreground hover:bg-secondary hover:text-foreground"
             }`}
           >
-            <BookOpen className="size-4" />
+            <Search className="size-4" />
             <span>Buscador & Repertórios por Tema</span>
           </button>
           <button
@@ -2936,8 +2960,8 @@ function Repertory({
                 : "text-muted-foreground hover:bg-secondary hover:text-foreground"
             }`}
           >
-            <Film className="size-4" />
-            <span>Filmes & Séries para Assistir</span>
+            <BookOpen className="size-4" />
+            <span>Filmes, Séries & Livros</span>
             <span
               className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                 repertoryTab === "watchlist"
@@ -2945,7 +2969,7 @@ function Repertory({
                   : "bg-secondary text-foreground"
               }`}
             >
-              {REPERTOIRE_WATCHLIST.length}
+              {fullMediaAndBookLibrary.length}
             </span>
           </button>
         </div>
@@ -2953,7 +2977,7 @@ function Repertory({
         <div className="flex items-center gap-2 px-2 text-[11px] font-semibold text-muted-foreground">
           <span className="inline-flex items-center gap-1 rounded-full bg-secondary/70 px-2.5 py-1 text-foreground">
             <CheckCircle2 className="size-3.5 text-emerald-500" />
-            Assistidos: {watchedIds.length}/{REPERTOIRE_WATCHLIST.length}
+            Concluídos: {watchedIds.length}/{fullMediaAndBookLibrary.length}
           </span>
           {savedWatchIds.length > 0 && (
             <span className="inline-flex items-center gap-1 rounded-full bg-secondary/70 px-2.5 py-1 text-foreground">
@@ -2966,32 +2990,32 @@ function Repertory({
 
       {repertoryTab === "watchlist" ? (
         <div className="animate-tab-in space-y-6">
-          {/* Painel introdutório do Guia Cine & Séries */}
+          {/* Painel introdutório do Guia Cine, Séries & Livros */}
           <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm space-y-4">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex items-start gap-3">
                 <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-                  <Tv className="size-5" />
+                  <BookOpen className="size-5" />
                 </span>
                 <div>
                   <h2 className="font-heading text-lg font-extrabold text-foreground">
-                    Cine & Séries para Assistir e Citar no ENEM
+                    Cine, Séries & Livros para Assistir, Ler e Citar no ENEM
                   </h2>
                   <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 max-w-2xl">
-                    Obras curadas que realmente ajudam na Competência 2. Marque o que já assistiu, veja a cena exata para fundamentar sem tangenciar e gere 4 introduções prontas.
+                    Acervo profundo com {BOOK_REPERTOIRE_CATALOG.length} livros indispensáveis e {REPERTOIRE_WATCHLIST.length} filmes, séries e documentários. Veja o conceito ou cena exata para citar sem tangenciar e gere 4 introduções prontas.
                   </p>
                 </div>
               </div>
 
               <div className="w-full lg:w-64 space-y-1.5 rounded-xl border border-border bg-secondary/30 p-3">
                 <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="text-muted-foreground">Maratona de repertório</span>
+                  <span className="text-muted-foreground">Acervo concluído</span>
                   <span className="text-foreground">
-                    {watchedIds.length} / {REPERTOIRE_WATCHLIST.length}
+                    {watchedIds.length} / {fullMediaAndBookLibrary.length}
                   </span>
                 </div>
                 <Progress
-                  value={(watchedIds.length / REPERTOIRE_WATCHLIST.length) * 100}
+                  value={(watchedIds.length / fullMediaAndBookLibrary.length) * 100}
                   className="h-2"
                 />
               </div>
@@ -3004,14 +3028,14 @@ function Repertory({
                 <Input
                   value={watchSearch}
                   onChange={(e) => setWatchSearch(e.target.value)}
-                  placeholder="Buscar por filme, série, diretor ou tema (ex: IA, Brasil, desigualdade)..."
+                  placeholder="Buscar por livro, filme, série, autor ou tema (ex: Torto Arado, IA, saúde)..."
                   className="h-10 rounded-xl bg-background pl-9 pr-9 text-xs sm:text-sm"
                 />
                 {watchSearch && (
                   <button
                     type="button"
                     onClick={() => setWatchSearch("")}
-                    aria-label="Limpar busca de filmes e séries"
+                    aria-label="Limpar busca do acervo"
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                   >
                     <X className="size-4" />
@@ -3021,9 +3045,9 @@ function Repertory({
 
               <div className="flex flex-wrap items-center gap-1.5">
                 {[
-                  { id: "all" as const, label: `Todas (${REPERTOIRE_WATCHLIST.length})` },
+                  { id: "all" as const, label: `Todas (${fullMediaAndBookLibrary.length})` },
                   { id: "saved" as const, label: `Minha lista (${savedWatchIds.length})` },
-                  { id: "watched" as const, label: `Já assisti (${watchedIds.length})` },
+                  { id: "watched" as const, label: `Já li / assisti (${watchedIds.length})` },
                 ].map((status) => (
                   <button
                     key={status.id}
@@ -3041,7 +3065,7 @@ function Repertory({
               </div>
             </div>
 
-            {/* Filtros por formato + eixo temático */}
+            {/* Filtros por formato + subgênero de livros + eixo temático */}
             <div className="space-y-2.5 border-t border-border/60 pt-3">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mr-1">
@@ -3050,14 +3074,17 @@ function Repertory({
                 {WATCHLIST_FORMAT_FILTERS.map((fmt) => {
                   const count =
                     fmt === "Todos"
-                      ? REPERTOIRE_WATCHLIST.length
-                      : REPERTOIRE_WATCHLIST.filter((i) => i.format === formatToWatchSingular[fmt]).length;
+                      ? fullMediaAndBookLibrary.length
+                      : fullMediaAndBookLibrary.filter((i) => i.format === formatToWatchSingular[fmt]).length;
                   const active = watchFormat === fmt;
                   return (
                     <button
                       key={fmt}
                       type="button"
-                      onClick={() => setWatchFormat(fmt)}
+                      onClick={() => {
+                        setWatchFormat(fmt);
+                        if (fmt !== "Livros") setWatchBookSubcategory("Todos");
+                      }}
                       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                         active
                           ? "bg-primary text-primary-foreground shadow-xs"
@@ -3076,6 +3103,36 @@ function Repertory({
                   );
                 })}
               </div>
+
+              {watchFormat === "Livros" && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mr-1">
+                    Área dos Livros:
+                  </span>
+                  {BOOK_SUBCATEGORY_FILTERS.map((sub) => {
+                    const subCount =
+                      sub === "Todos"
+                        ? BOOK_REPERTOIRE_CATALOG.length
+                        : BOOK_REPERTOIRE_CATALOG.filter((b) => b.bookCategory === sub).length;
+                    const active = watchBookSubcategory === sub;
+                    return (
+                      <button
+                        key={sub}
+                        type="button"
+                        onClick={() => setWatchBookSubcategory(sub)}
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                          active
+                            ? "bg-foreground text-background shadow-xs"
+                            : "border border-border bg-background text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        <span>{sub}</span>
+                        <span className="text-[10px] opacity-75">({subCount})</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mr-1">
@@ -3099,7 +3156,7 @@ function Repertory({
             </div>
           </div>
 
-          {/* Grid de recomendações de Séries e Filmes */}
+          {/* Grid de recomendações de Livros, Séries e Filmes */}
           {filteredWatchlist.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center space-y-3">
               <p className="text-sm font-semibold text-foreground">
@@ -3111,6 +3168,7 @@ function Repertory({
                 size="sm"
                 onClick={() => {
                   setWatchFormat("Todos");
+                  setWatchBookSubcategory("Todos");
                   setWatchAxis("Todos");
                   setWatchStatusFilter("all");
                   setWatchSearch("");
@@ -3125,14 +3183,16 @@ function Repertory({
               {filteredWatchlist.map((item, idx) => {
                 const isWatched = watchedIds.includes(item.id);
                 const isSaved = savedWatchIds.includes(item.id);
-                const FormatIcon =
-                  item.format === "Série"
-                    ? Tv
-                    : item.format === "Documentário"
-                    ? Video
-                    : item.format === "Animação"
-                    ? Sparkles
-                    : Film;
+                const isBook = item.format === "Livro";
+                const FormatIcon = isBook
+                  ? BookOpen
+                  : item.format === "Série"
+                  ? Tv
+                  : item.format === "Documentário"
+                  ? Video
+                  : item.format === "Animação"
+                  ? Sparkles
+                  : Film;
 
                 return (
                   <article
@@ -3173,8 +3233,16 @@ function Repertory({
                               e.stopPropagation();
                               toggleWatchStatus(item.id, "saved");
                             }}
-                            title={isSaved ? "Remover da lista para assistir" : "Salvar para assistir depois"}
-                            aria-label="Salvar na lista para assistir"
+                            title={
+                              isSaved
+                                ? isBook
+                                  ? "Remover da lista de leitura"
+                                  : "Remover da lista para assistir"
+                                : isBook
+                                ? "Salvar para ler depois"
+                                : "Salvar para assistir depois"
+                            }
+                            aria-label={isBook ? "Salvar na lista de leitura" : "Salvar na lista para assistir"}
                             className={`grid size-8 place-items-center rounded-lg backdrop-blur-md border transition-colors cursor-pointer ${
                               isSaved
                                 ? "bg-primary text-primary-foreground border-primary"
@@ -3189,8 +3257,16 @@ function Repertory({
                               e.stopPropagation();
                               toggleWatchStatus(item.id, "watched");
                             }}
-                            title={isWatched ? "Já assisti (clique para desmarcar)" : "Marcar como já assisti"}
-                            aria-label="Marcar como assistido"
+                            title={
+                              isWatched
+                                ? isBook
+                                  ? "Já li / estudei (clique para desmarcar)"
+                                  : "Já assisti (clique para desmarcar)"
+                                : isBook
+                                ? "Marcar como já lido"
+                                : "Marcar como já assisti"
+                            }
+                            aria-label={isBook ? "Marcar como lido" : "Marcar como assistido"}
                             className={`grid size-8 place-items-center rounded-lg backdrop-blur-md border transition-colors cursor-pointer ${
                               isWatched
                                 ? "bg-emerald-500 text-white border-emerald-400"
@@ -4051,19 +4127,19 @@ function Repertory({
         )}
       </div>
 
-      {/* Vitrine rápida: Séries e Filmes recomendados para assistir sobre este tema */}
+      {/* Vitrine rápida: Livros, Séries e Filmes recomendados para este tema */}
       <div className="mb-7 rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-xs space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <span className="grid size-8 place-items-center rounded-xl bg-primary/10 text-primary">
-              <Film className="size-4" />
+              <BookOpen className="size-4" />
             </span>
             <div>
               <h3 className="text-sm font-bold text-foreground">
-                Filmes & Séries para assistir sobre o Tema #{currentTheme.day}
+                Livros, Filmes & Séries recomendados para o Tema #{currentTheme.day}
               </h3>
               <p className="text-[11px] text-muted-foreground">
-                Recomendações prontas para maratonar com gancho real de argumentação no ENEM
+                Leituras e produções audiovisuais curadas com gancho real de argumentação no ENEM
               </p>
             </div>
           </div>
@@ -4074,12 +4150,12 @@ function Repertory({
             onClick={() => setRepertoryTab("watchlist")}
             className="h-8 rounded-xl text-xs font-semibold gap-1"
           >
-            Ver todos os {REPERTOIRE_WATCHLIST.length} títulos
+            Ver acervo completo ({fullMediaAndBookLibrary.length} obras)
             <ChevronRight className="size-3.5" />
           </Button>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {themeWatchRecommendations.map((item) => (
             <div
               key={item.id}
@@ -4307,7 +4383,9 @@ function Repertory({
               <div className="p-6 space-y-4">
                 <div>
                   <h4 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
-                    Por que vale assistir pensando no ENEM
+                    {selectedWatchItem.format === "Livro"
+                      ? "Por que vale ler ou estudar pensando no ENEM"
+                      : "Por que vale assistir pensando no ENEM"}
                   </h4>
                   <p className="text-sm leading-relaxed text-foreground">
                     {selectedWatchItem.whyWatch}
@@ -4316,8 +4394,14 @@ function Repertory({
 
                 <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 space-y-2">
                   <p className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-                    <Film className="size-3.5" />
-                    Cena ou elemento concreto para citar
+                    {selectedWatchItem.format === "Livro" ? (
+                      <BookOpen className="size-3.5" />
+                    ) : (
+                      <Film className="size-3.5" />
+                    )}
+                    {selectedWatchItem.format === "Livro"
+                      ? "Conceito, trecho ou episódio da obra para citar"
+                      : "Cena ou elemento concreto para citar"}
                   </p>
                   <p className="text-xs sm:text-sm leading-relaxed text-foreground/95">
                     {selectedWatchItem.keyMomentToCite}
@@ -4360,6 +4444,8 @@ function Repertory({
                     <Bookmark className="size-3.5" />
                     {savedWatchIds.includes(selectedWatchItem.id)
                       ? "Na minha lista"
+                      : selectedWatchItem.format === "Livro"
+                      ? "Quero ler"
                       : "Quero assistir"}
                   </Button>
                   <Button
@@ -4370,7 +4456,11 @@ function Repertory({
                   >
                     <Check className="size-3.5" />
                     {watchedIds.includes(selectedWatchItem.id)
-                      ? "Já assisti ✓"
+                      ? selectedWatchItem.format === "Livro"
+                        ? "Já li ✓"
+                        : "Já assisti ✓"
+                      : selectedWatchItem.format === "Livro"
+                      ? "Marcar como lido"
                       : "Marcar assistido"}
                   </Button>
                   <Button

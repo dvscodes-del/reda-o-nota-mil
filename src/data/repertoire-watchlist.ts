@@ -3,12 +3,20 @@ import estacaoCarandiruImage from "@/assets/repertorio-estacao-carandiru.jpg";
 import geografiaImage from "@/assets/repertorio-geografia.jpg";
 import massacreCarandiruImage from "@/assets/repertorio-massacre-carandiru.jpg";
 
-export type WatchlistFormat = "Filme" | "Série" | "Documentário" | "Animação";
+export type WatchlistFormat = "Filme" | "Série" | "Documentário" | "Animação" | "Livro";
+
+export type BookSubcategory =
+  | "Literatura Brasileira"
+  | "Distopias & Clássicos"
+  | "Sociologia & Brasil"
+  | "Filosofia & Política"
+  | "Tecnologia, Saúde & Ciência";
 
 export interface RepertoireWatchItem {
   id: string;
   title: string;
   format: WatchlistFormat;
+  bookCategory?: BookSubcategory | undefined;
   year: string;
   creator: string;
   durationOrEpisodes: string;
@@ -27,10 +35,20 @@ export interface RepertoireWatchItem {
 
 export const WATCHLIST_FORMAT_FILTERS = [
   "Todos",
+  "Livros",
   "Filmes",
   "Séries",
   "Documentários",
   "Animações",
+] as const;
+
+export const BOOK_SUBCATEGORY_FILTERS = [
+  "Todos",
+  "Literatura Brasileira",
+  "Distopias & Clássicos",
+  "Sociologia & Brasil",
+  "Filosofia & Política",
+  "Tecnologia, Saúde & Ciência",
 ] as const;
 
 export const WATCHLIST_AXIS_FILTERS = [
