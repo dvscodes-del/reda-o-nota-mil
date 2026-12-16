@@ -194,11 +194,58 @@ export const CATEGORY_FALLBACK_IMAGES: Record<string, string> = {
   "Conceitos": "https://images.unsplash.com/photo-1507413245164-6160d8298b31?auto=format&fit=crop&w=800&q=80",
 };
 
+export const TITLE_COVER_OVERRIDES: Record<string, string> = {
+  "A Sociedade do Cansaço": "/covers/book-sociedade-do-cansaco.jpg",
+  "Divertida Mente": "/covers/divertida-mente.jpg",
+  "13 Reasons Why": "/covers/13-reasons-why.jpg",
+  "Coringa (Joker)": "/covers/coringa.jpg",
+  "Armas de Destruição Matemática": "/covers/book-armas-destruicao-matematica.jpg",
+  "O Dilema das Redes": "/covers/dilema-das-redes.jpg",
+  "1984": "/covers/book-1984.jpg",
+  "Black Mirror (Episódio 'Queda Livre')": "/covers/black-mirror.jpg",
+  "Black Mirror (Episódio 'Quinze Milhões de Méritos')": "/covers/black-mirror.jpg",
+  "Intocáveis": "/covers/intocaveis.jpg",
+  "Ensaio sobre a Cegueira": "/covers/book-ensaio-sobre-a-cegueira.jpg",
+  "CODA — No Ritmo do Coração": "/covers/coda.jpg",
+  "Ideias para Adiar o Fim do Mundo": "/covers/book-ideias-adiar-fim-mundo.jpg",
+  "Ilha das Flores": "/covers/ilha-das-flores.png",
+  "Primavera Silenciosa": "/covers/book-primavera-silenciosa.jpg",
+  "Quarto de Despejo": "/covers/book-quarto-de-despejo.jpg",
+  "Parasita": "/covers/parasita.jpg",
+  "O Espaço do Cidadão": "/covers/extra-espaco-cidadao.jpg",
+  "Estação Carandiru": "/covers/book-estacao-carandiru.jpg",
+  "Vigiar e Punir": "/covers/book-vigiar-e-punir.jpg",
+  "A 13ª Emenda": "/covers/a-13a-emenda.png",
+  "Fahrenheit 451": "/covers/book-fahrenheit-451.jpg",
+  "Escritores da Liberdade": "/covers/escritores-da-liberdade.jpg",
+  "Sociedade dos Poetas Mortos": "/covers/extra-sociedade-poetas-mortos.png",
+  "A Sociedade do Espetáculo": "/covers/extra-sociedade-espetaculo.jpg",
+  "Modernidade Líquida": "/covers/book-modernidade-liquida.jpg",
+  "O Show de Truman": "/covers/show-de-truman.jpg",
+  "Geografia da Fome": "/covers/book-geografia-da-fome.jpg",
+  "Muito Além do Peso": "/covers/muito-alem-do-peso.jpg",
+  "Raízes do Brasil": "/covers/book-raizes-do-brasil.jpg",
+  "Raízes do Brasil (O Homem Cordial)": "/covers/book-raizes-do-brasil.jpg",
+  "O Príncipe": "/covers/extra-o-principe.jpg",
+  "Capitalismo Manipulatório": "/covers/book-capitalismo-manipulatorio.jpg",
+  "O Jogador": "/covers/book-o-jogador.jpg",
+  "Admirável Mundo Novo": "/covers/book-admiravel-mundo-novo.jpg",
+  "O Direito à Cidade": "/covers/book-cidades-rebeldes.jpg",
+  "Cidades para Pessoas": "/covers/book-cidades-para-pessoas.jpg",
+  "A Velhice": "/covers/extra-a-velhice.jpg",
+  "Meu Pai": "/covers/meu-pai.jpg",
+  "Um Senhor Estagiário": "/covers/extra-um-senhor-estagiario.jpg",
+  "O Dia Depois de Amanhã": "/covers/extra-dia-depois-amanha.jpg",
+};
+
 export function getThemeMedia(day: number): ThemeMediaInfo {
   return THEME_MEDIA[day] || THEME_MEDIA[1]!;
 }
 
 export function getRepertoryImage(day: number, title: string, category: string): string {
+  if (TITLE_COVER_OVERRIDES[title]) {
+    return TITLE_COVER_OVERRIDES[title]!;
+  }
   const theme = THEME_MEDIA[day];
   if (theme && theme.repertoryImages[title]) {
     return theme.repertoryImages[title]!;

@@ -2535,6 +2535,47 @@ const matchesSuggestionTab = (category: string, tab: string) => {
   }
 };
 
+function MediaCoverArtwork({
+  src,
+  fallback,
+  alt,
+  className = "",
+  imgClassName = "",
+}: {
+  src: string;
+  fallback: string;
+  alt: string;
+  className?: string;
+  imgClassName?: string;
+}) {
+  return (
+    <div
+      className={`relative overflow-hidden bg-zinc-950/90 border border-border/80 shadow-md ${className}`}
+    >
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        onError={(e) => {
+          e.currentTarget.src = fallback;
+        }}
+        className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-35 blur-md"
+        loading="lazy"
+      />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/15" />
+      <img
+        src={src}
+        alt={alt}
+        onError={(e) => {
+          e.currentTarget.src = fallback;
+        }}
+        className={`relative z-10 h-full w-full object-contain transition-transform duration-500 ${imgClassName}`}
+        loading="lazy"
+      />
+    </div>
+  );
+}
+
 function Repertory({
   filter,
   setFilter,
@@ -3201,93 +3242,100 @@ function Repertory({
                     style={{ "--stagger": Math.min(idx, 8) } as React.CSSProperties}
                     className="animate-card-rise card-interactive group overflow-hidden rounded-2xl border border-border bg-card hover:border-primary/50 cursor-pointer flex flex-col"
                   >
-                    <div className="relative h-48 w-full overflow-hidden bg-muted">
-                      <img
+                    <div className="flex gap-4 p-4 sm:p-5 bg-gradient-to-b from-secondary/35 to-card border-b border-border/60">
+                      <MediaCoverArtwork
                         src={item.image}
-                        alt={item.title}
-                        onError={(e) => {
-                          e.currentTarget.src = item.fallbackImage;
-                        }}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        loading="lazy"
+                        fallback={item.fallbackImage}
+                        alt={`Capa de ${item.title}`}
+                        className="w-24 sm:w-28 aspect-[2/3] shrink-0 rounded-xl"
+                        imgClassName="group-hover:scale-[1.03]"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/20" />
 
-                      <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 rounded-lg bg-black/70 backdrop-blur-md px-2.5 py-1 text-[11px] font-bold text-white border border-white/15">
-                            <FormatIcon className="size-3 text-primary" />
-                            {item.format}
-                          </span>
-                          {item.country === "Brasil" && (
-                            <span className="rounded-lg bg-emerald-500/85 px-2 py-1 text-[10px] font-bold text-white shadow-xs">
-                              Brasil
+                      <div className="min-w-0 flex-1 flex flex-col justify-between gap-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="inline-flex items-center gap-1 rounded-lg bg-secondary px-2 py-0.5 text-[11px] font-bold text-foreground border border-border">
+                              <FormatIcon className="size-3 text-primary" />
+                              {item.format}
+                            </span>
+                            {item.country === "Brasil" && (
+                              <span className="rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                                Brasil
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleWatchStatus(item.id, "saved");
+                              }}
+                              title={
+                                isSaved
+                                  ? isBook
+                                    ? "Remover da lista de leitura"
+                                    : "Remover da lista para assistir"
+                                  : isBook
+                                  ? "Salvar para ler depois"
+                                  : "Salvar para assistir depois"
+                              }
+                              aria-label={isBook ? "Salvar na lista de leitura" : "Salvar na lista para assistir"}
+                              className={`grid size-7 place-items-center rounded-lg border transition-colors cursor-pointer ${
+                                isSaved
+                                  ? "bg-primary text-primary-foreground border-primary"
+                                  : "bg-background text-muted-foreground border-border hover:text-foreground"
+                              }`}
+                            >
+                              <Bookmark className="size-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleWatchStatus(item.id, "watched");
+                              }}
+                              title={
+                                isWatched
+                                  ? isBook
+                                    ? "Já li / estudei (clique para desmarcar)"
+                                    : "Já assisti (clique para desmarcar)"
+                                  : isBook
+                                  ? "Marcar como já lido"
+                                  : "Marcar como já assisti"
+                              }
+                              aria-label={isBook ? "Marcar como lido" : "Marcar como assistido"}
+                              className={`grid size-7 place-items-center rounded-lg border transition-colors cursor-pointer ${
+                                isWatched
+                                  ? "bg-emerald-500 text-white border-emerald-500"
+                                  : "bg-background text-muted-foreground border-border hover:text-foreground"
+                              }`}
+                            >
+                              <Check className="size-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <h3 className="text-base sm:text-lg font-extrabold leading-snug line-clamp-2 text-foreground group-hover:text-primary transition-colors">
+                            {item.title}
+                          </h3>
+                          <p className="text-xs font-semibold text-muted-foreground truncate">
+                            {item.creator}
+                          </p>
+                        </div>
+
+                        <div className="space-y-1">
+                          {item.bookCategory && (
+                            <span className="inline-block rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+                              {item.bookCategory}
                             </span>
                           )}
+                          <p className="text-[11px] text-muted-foreground truncate">
+                            {item.year} • {item.durationOrEpisodes}
+                          </p>
                         </div>
-
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleWatchStatus(item.id, "saved");
-                            }}
-                            title={
-                              isSaved
-                                ? isBook
-                                  ? "Remover da lista de leitura"
-                                  : "Remover da lista para assistir"
-                                : isBook
-                                ? "Salvar para ler depois"
-                                : "Salvar para assistir depois"
-                            }
-                            aria-label={isBook ? "Salvar na lista de leitura" : "Salvar na lista para assistir"}
-                            className={`grid size-8 place-items-center rounded-lg backdrop-blur-md border transition-colors cursor-pointer ${
-                              isSaved
-                                ? "bg-primary text-primary-foreground border-primary"
-                                : "bg-black/60 text-white border-white/20 hover:bg-black/80"
-                            }`}
-                          >
-                            <Bookmark className="size-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleWatchStatus(item.id, "watched");
-                            }}
-                            title={
-                              isWatched
-                                ? isBook
-                                  ? "Já li / estudei (clique para desmarcar)"
-                                  : "Já assisti (clique para desmarcar)"
-                                : isBook
-                                ? "Marcar como já lido"
-                                : "Marcar como já assisti"
-                            }
-                            aria-label={isBook ? "Marcar como lido" : "Marcar como assistido"}
-                            className={`grid size-8 place-items-center rounded-lg backdrop-blur-md border transition-colors cursor-pointer ${
-                              isWatched
-                                ? "bg-emerald-500 text-white border-emerald-400"
-                                : "bg-black/60 text-white border-white/20 hover:bg-black/80"
-                            }`}
-                          >
-                            <Check className="size-3.5" />
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="absolute bottom-3 left-3 right-3 text-white">
-                        <div className="flex items-center gap-2 text-[11px] text-white/85">
-                          <span className="font-semibold">{item.year}</span>
-                          <span>•</span>
-                          <span className="truncate">{item.durationOrEpisodes}</span>
-                        </div>
-                        <h3 className="text-lg font-extrabold leading-tight line-clamp-1 mt-0.5">
-                          {item.title}
-                        </h3>
-                        <p className="text-[11px] text-white/80 truncate">{item.creator}</p>
                       </div>
                     </div>
 
@@ -4163,14 +4211,11 @@ function Repertory({
               className="group rounded-xl border border-border bg-secondary/20 p-3 hover:border-primary/50 hover:bg-secondary/40 transition-all cursor-pointer flex flex-col justify-between gap-2.5"
             >
               <div className="flex items-start gap-3">
-                <img
+                <MediaCoverArtwork
                   src={item.image}
-                  alt={item.title}
-                  onError={(e) => {
-                    e.currentTarget.src = item.fallbackImage;
-                  }}
-                  className="size-14 shrink-0 rounded-lg object-cover bg-muted"
-                  loading="lazy"
+                  fallback={item.fallbackImage}
+                  alt={`Capa de ${item.title}`}
+                  className="w-12 aspect-[2/3] shrink-0 rounded-lg"
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-primary">
@@ -4289,6 +4334,7 @@ function Repertory({
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         {filteredRepertories.map((item, idx) => {
           const itemImage = getRepertoryImage(currentTheme.day, item.title, item.category);
+          const isRealCover = itemImage.startsWith("/covers/");
           const CategoryIcon = getCategoryIcon(item.category);
           return (
             <article
@@ -4297,6 +4343,31 @@ function Repertory({
               style={{ "--stagger": Math.min(idx, 8) } as React.CSSProperties}
               className="animate-card-rise card-interactive group overflow-hidden rounded-2xl border border-border bg-card hover:border-primary/50 cursor-pointer flex flex-col"
             >
+              {isRealCover ? (
+                <div className="flex gap-3.5 p-4 bg-gradient-to-b from-secondary/35 to-card border-b border-border/60">
+                  <MediaCoverArtwork
+                    src={itemImage}
+                    fallback={cinemaImage}
+                    alt={`Capa de ${item.title}`}
+                    className="w-20 aspect-[2/3] shrink-0 rounded-xl"
+                    imgClassName="group-hover:scale-[1.03]"
+                  />
+                  <div className="min-w-0 flex-1 flex flex-col justify-between gap-2">
+                    <span className="inline-flex w-fit items-center gap-1 rounded-lg bg-secondary px-2 py-0.5 text-[11px] font-bold text-foreground border border-border">
+                      <CategoryIcon className="size-3 text-primary" />
+                      {item.category}
+                    </span>
+                    <div className="space-y-0.5">
+                      <h2 className="text-base font-extrabold group-hover:text-primary transition-colors line-clamp-2 text-foreground leading-snug">
+                        {item.title}
+                      </h2>
+                      <p className="text-xs font-medium text-muted-foreground truncate">
+                        Por <strong className="text-foreground/90">{item.author}</strong>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
               <div className="relative h-48 w-full overflow-hidden bg-muted">
                 <img
                   src={itemImage}
@@ -4317,13 +4388,16 @@ function Repertory({
                   </p>
                 </div>
               </div>
+              )}
 
               <div className="p-5 flex-1 flex flex-col justify-between">
                 <div>
-                  <h2 className="text-lg font-bold group-hover:text-primary transition-colors line-clamp-1 text-foreground">
-                    {item.title}
-                  </h2>
-                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground line-clamp-3">
+                  {!isRealCover && (
+                    <h2 className="text-lg font-bold group-hover:text-primary transition-colors line-clamp-1 text-foreground">
+                      {item.title}
+                    </h2>
+                  )}
+                  <p className={`${isRealCover ? "" : "mt-2 "}text-xs leading-relaxed text-muted-foreground line-clamp-3`}>
                     {item.body}
                   </p>
                 </div>
@@ -4349,34 +4423,48 @@ function Repertory({
         <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto p-0">
           {selectedWatchItem && (
             <div>
-              <div className="relative h-56 w-full overflow-hidden bg-muted">
+              <div className="relative overflow-hidden bg-zinc-950 p-5 sm:p-6">
                 <img
                   src={selectedWatchItem.image}
-                  alt={selectedWatchItem.title}
+                  alt=""
+                  aria-hidden="true"
                   onError={(e) => {
                     e.currentTarget.src = selectedWatchItem.fallbackImage;
                   }}
-                  className="h-full w-full object-cover"
+                  className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-35 blur-xl"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-black/20" />
-                <div className="absolute bottom-4 left-5 right-5 text-white space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md bg-primary px-2.5 py-0.5 text-xs font-bold text-primary-foreground">
-                      {selectedWatchItem.format}
-                    </span>
-                    <span className="rounded-md bg-white/20 backdrop-blur-md px-2.5 py-0.5 text-xs font-medium">
-                      {selectedWatchItem.year} · {selectedWatchItem.durationOrEpisodes}
-                    </span>
-                    <span className="rounded-md bg-white/20 backdrop-blur-md px-2.5 py-0.5 text-xs font-medium">
-                      {selectedWatchItem.country}
-                    </span>
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/75 to-black/55" />
+
+                <div className="relative z-10 flex items-end gap-4 sm:gap-5 text-white">
+                  <MediaCoverArtwork
+                    src={selectedWatchItem.image}
+                    fallback={selectedWatchItem.fallbackImage}
+                    alt={`Capa de ${selectedWatchItem.title}`}
+                    className="w-24 sm:w-28 aspect-[2/3] shrink-0 rounded-xl border-white/20 shadow-2xl"
+                  />
+
+                  <div className="min-w-0 flex-1 space-y-2 pb-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="rounded-md bg-primary px-2.5 py-0.5 text-xs font-bold text-primary-foreground">
+                        {selectedWatchItem.format}
+                      </span>
+                      <span className="rounded-md bg-white/15 backdrop-blur-md px-2 py-0.5 text-[11px] font-medium">
+                        {selectedWatchItem.year}
+                      </span>
+                      <span className="rounded-md bg-white/15 backdrop-blur-md px-2 py-0.5 text-[11px] font-medium">
+                        {selectedWatchItem.country}
+                      </span>
+                    </div>
+                    <DialogTitle className="text-lg sm:text-2xl font-extrabold text-white leading-tight">
+                      {selectedWatchItem.title}
+                    </DialogTitle>
+                    <DialogDescription className="text-xs text-white/85">
+                      {selectedWatchItem.creator} · {selectedWatchItem.genre}
+                    </DialogDescription>
+                    <p className="text-[11px] text-white/75">
+                      {selectedWatchItem.durationOrEpisodes}
+                    </p>
                   </div>
-                  <DialogTitle className="text-xl sm:text-2xl font-extrabold text-white leading-tight">
-                    {selectedWatchItem.title}
-                  </DialogTitle>
-                  <DialogDescription className="text-xs text-white/85">
-                    {selectedWatchItem.creator} · {selectedWatchItem.genre}
-                  </DialogDescription>
                 </div>
               </div>
 
@@ -4484,27 +4572,66 @@ function Repertory({
           {selectedItem && (
             <div>
               {/* Header com Imagem */}
-              <div className="relative h-56 w-full overflow-hidden bg-muted">
-                <img
-                  src={getRepertoryImage(currentTheme.day, selectedItem.title, selectedItem.category)}
-                  alt={selectedItem.title}
-                  className="h-full w-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
-                <div className="absolute bottom-4 left-5 right-5 text-white">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="rounded-md bg-primary px-2.5 py-0.5 text-xs font-bold text-primary-foreground">
-                      {selectedItem.category}
-                    </span>
-                    <span className="rounded-md bg-white/20 backdrop-blur-md px-2.5 py-0.5 text-xs font-medium text-white">
-                      {selectedItem.author}
-                    </span>
+              {(() => {
+                const modalImage = getRepertoryImage(currentTheme.day, selectedItem.title, selectedItem.category);
+                if (modalImage.startsWith("/covers/")) {
+                  return (
+                    <div className="relative overflow-hidden bg-zinc-950 p-5 sm:p-6">
+                      <img
+                        src={modalImage}
+                        alt=""
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-35 blur-xl"
+                      />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/75 to-black/55" />
+                      <div className="relative z-10 flex items-end gap-4 text-white">
+                        <MediaCoverArtwork
+                          src={modalImage}
+                          fallback={cinemaImage}
+                          alt={`Capa de ${selectedItem.title}`}
+                          className="w-24 aspect-[2/3] shrink-0 rounded-xl border-white/20 shadow-2xl"
+                        />
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded-md bg-primary px-2.5 py-0.5 text-xs font-bold text-primary-foreground">
+                              {selectedItem.category}
+                            </span>
+                            <span className="rounded-md bg-white/20 backdrop-blur-md px-2.5 py-0.5 text-xs font-medium text-white">
+                              {selectedItem.author}
+                            </span>
+                          </div>
+                          <DialogTitle className="text-xl sm:text-2xl font-extrabold text-white leading-tight">
+                            {selectedItem.title}
+                          </DialogTitle>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
+                return (
+                  <div className="relative h-56 w-full overflow-hidden bg-muted">
+                    <img
+                      src={modalImage}
+                      alt={selectedItem.title}
+                      className="h-full w-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
+                    <div className="absolute bottom-4 left-5 right-5 text-white">
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="rounded-md bg-primary px-2.5 py-0.5 text-xs font-bold text-primary-foreground">
+                          {selectedItem.category}
+                        </span>
+                        <span className="rounded-md bg-white/20 backdrop-blur-md px-2.5 py-0.5 text-xs font-medium text-white">
+                          {selectedItem.author}
+                        </span>
+                      </div>
+                      <DialogTitle className="text-xl sm:text-2xl font-extrabold text-white leading-tight">
+                        {selectedItem.title}
+                      </DialogTitle>
+                    </div>
                   </div>
-                  <DialogTitle className="text-xl sm:text-2xl font-extrabold text-white leading-tight">
-                    {selectedItem.title}
-                  </DialogTitle>
-                </div>
-              </div>
+                );
+              })()}
 
               <div className="p-6 space-y-5">
                 <div>

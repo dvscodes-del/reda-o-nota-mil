@@ -3,26 +3,6 @@ import estacaoCarandiruImage from "@/assets/repertorio-estacao-carandiru.jpg";
 import geografiaImage from "@/assets/repertorio-geografia.jpg";
 import type { RepertoireWatchItem } from "./repertoire-watchlist";
 
-const BOOK_IMG_SHELF =
-  "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=900&q=80";
-const BOOK_IMG_PAGES =
-  "https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&w=900&q=80";
-const BOOK_IMG_STUDY =
-  "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=900&q=80";
-const BOOK_IMG_OPEN =
-  "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=900&q=80";
-const BOOK_IMG_WRITING =
-  "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=80";
-const BOOK_IMG_STACK =
-  "https://images.unsplash.com/photo-1495640388908-05fa85288e61?auto=format&fit=crop&w=900&q=80";
-const BOOK_IMG_MIND =
-  "https://images.unsplash.com/photo-1499209974431-9dddcece7f88?auto=format&fit=crop&w=900&q=80";
-const BOOK_IMG_TECH =
-  "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=900&q=80";
-const BOOK_IMG_GREEN =
-  "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=900&q=80";
-const BOOK_IMG_CITY =
-  "https://images.unsplash.com/photo-1477959858617-67f30bc75b82?auto=format&fit=crop&w=900&q=80";
 
 export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
   // =========================================================================
@@ -52,7 +32,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Desigualdade urbana e mobilidade",
     ],
     analyzerQuery: "Quarto de Despejo",
-    image: BOOK_IMG_OPEN,
+    image: "/covers/book-quarto-de-despejo.jpg",
     fallbackImage: geografiaImage,
   },
   {
@@ -79,7 +59,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Invisibilidade social e trabalho precário",
     ],
     analyzerQuery: "Vidas Secas",
-    image: BOOK_IMG_PAGES,
+    image: "/covers/book-vidas-secas.jpg",
     fallbackImage: geografiaImage,
   },
   {
@@ -106,7 +86,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Direitos trabalhistas e cidadania rural",
     ],
     analyzerQuery: "Torto Arado",
-    image: BOOK_IMG_GREEN,
+    image: "/covers/book-torto-arado.jpg",
     fallbackImage: geografiaImage,
   },
   {
@@ -133,7 +113,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Proteção à infância e educação básica",
     ],
     analyzerQuery: "Capitães da Areia",
-    image: BOOK_IMG_CITY,
+    image: "/covers/book-capitaes-da-areia.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -160,7 +140,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Adaptação das cidades a eventos climáticos",
     ],
     analyzerQuery: "O Cortiço",
-    image: BOOK_IMG_CITY,
+    image: "/covers/book-o-cortico.jpg",
     fallbackImage: geografiaImage,
   },
   {
@@ -187,7 +167,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Desigualdade estrutural no Brasil",
     ],
     analyzerQuery: "Memórias Póstumas de Brás Cubas",
-    image: BOOK_IMG_SHELF,
+    image: "/covers/book-memorias-postumas.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -214,7 +194,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Desafios da mobilidade e acolhimento urbano",
     ],
     analyzerQuery: "A Hora da Estrela",
-    image: BOOK_IMG_OPEN,
+    image: "/covers/book-hora-da-estrela.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -241,7 +221,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Papel emancipador da escola pública",
     ],
     analyzerQuery: "O Avesso da Pele",
-    image: BOOK_IMG_PAGES,
+    image: "/covers/book-avesso-da-pele.jpg",
     fallbackImage: estacaoCarandiruImage,
   },
   {
@@ -268,7 +248,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Leitura e representatividade cultural",
     ],
     analyzerQuery: "Conceição Evaristo",
-    image: BOOK_IMG_WRITING,
+    image: "/covers/book-olhos-dagua.jpg",
     fallbackImage: geografiaImage,
   },
   {
@@ -295,7 +275,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Direitos humanos e igualdade racial",
     ],
     analyzerQuery: "Maria Firmina dos Reis",
-    image: BOOK_IMG_STACK,
+    image: "/covers/book-ursula.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -322,7 +302,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Estigma das doenças mentais",
     ],
     analyzerQuery: "Policarpo Quaresma",
-    image: BOOK_IMG_SHELF,
+    image: "/covers/book-policarpo-quaresma.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -349,7 +329,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Saúde pública em populações vulneráveis",
     ],
     analyzerQuery: "Estação Carandiru",
-    image: estacaoCarandiruImage,
+    image: "/covers/book-estacao-carandiru.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -376,7 +356,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Desigualdade regional e moradia",
     ],
     analyzerQuery: "O Quinze",
-    image: BOOK_IMG_GREEN,
+    image: "/covers/book-o-quinze.jpg",
     fallbackImage: geografiaImage,
   },
   {
@@ -403,7 +383,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Valorização da cultura e língua brasileira",
     ],
     analyzerQuery: "Grande Sertão: Veredas",
-    image: BOOK_IMG_PAGES,
+    image: "/covers/book-grande-sertao.jpg",
     fallbackImage: geografiaImage,
   },
 
@@ -434,7 +414,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Desinformação e manipulação política",
     ],
     analyzerQuery: "1984",
-    image: BOOK_IMG_TECH,
+    image: "/covers/book-1984.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -461,7 +441,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Importância da leitura na juventude",
     ],
     analyzerQuery: "Admirável Mundo Novo",
-    image: BOOK_IMG_MIND,
+    image: "/covers/book-admiravel-mundo-novo.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -488,7 +468,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Educação crítica e combate à desinformação",
     ],
     analyzerQuery: "Fahrenheit 451",
-    image: BOOK_IMG_OPEN,
+    image: "/covers/book-fahrenheit-451.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -515,7 +495,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Transparência pública e democracia",
     ],
     analyzerQuery: "Revolução dos Bichos",
-    image: BOOK_IMG_STACK,
+    image: "/covers/book-revolucao-dos-bichos.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -542,7 +522,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Solidariedade e direitos humanos",
     ],
     analyzerQuery: "Ensaio sobre a Cegueira",
-    image: BOOK_IMG_MIND,
+    image: "/covers/book-ensaio-sobre-a-cegueira.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -569,7 +549,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Inclusão de pessoas com deficiência",
     ],
     analyzerQuery: "A Metamorfose",
-    image: BOOK_IMG_PAGES,
+    image: "/covers/book-a-metamorfose.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -596,7 +576,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Saúde mental e compulsões comportamentais",
     ],
     analyzerQuery: "O Jogador",
-    image: BOOK_IMG_MIND,
+    image: "/covers/book-o-jogador.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -623,7 +603,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Responsabilidade social das empresas de tecnologia",
     ],
     analyzerQuery: "Frankenstein",
-    image: BOOK_IMG_TECH,
+    image: "/covers/book-frankenstein.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -650,7 +630,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Direitos humanos e justiça social",
     ],
     analyzerQuery: "Os Miseráveis",
-    image: estacaoCarandiruImage,
+    image: "/covers/book-os-miseraveis.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -677,7 +657,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Inclusão social e cidadania",
     ],
     analyzerQuery: "Thomas More",
-    image: BOOK_IMG_SHELF,
+    image: "/covers/book-utopia.jpg",
     fallbackImage: constituicaoImage,
   },
 
@@ -708,8 +688,8 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Sistema prisional e Lei de Execução Penal",
     ],
     analyzerQuery: "Gilberto Dimenstein",
-    image: constituicaoImage,
-    fallbackImage: BOOK_IMG_STUDY,
+    image: "/covers/book-cidadao-de-papel.jpg",
+    fallbackImage: constituicaoImage,
   },
   {
     id: "book-o-povo-brasileiro",
@@ -735,7 +715,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Desigualdade estrutural no Brasil",
     ],
     analyzerQuery: "Darcy Ribeiro",
-    image: geografiaImage,
+    image: "/covers/book-o-povo-brasileiro.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -762,8 +742,8 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Cultura patrimonialista no Brasil",
     ],
     analyzerQuery: "Raízes do Brasil",
-    image: constituicaoImage,
-    fallbackImage: BOOK_IMG_STACK,
+    image: "/covers/book-raizes-do-brasil.jpg",
+    fallbackImage: constituicaoImage,
   },
   {
     id: "book-pedagogia-do-oprimido",
@@ -789,7 +769,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Inclusão educacional e cidadania",
     ],
     analyzerQuery: "Pedagogia do Oprimido",
-    image: BOOK_IMG_STUDY,
+    image: "/covers/book-pedagogia-do-oprimido.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -816,7 +796,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Seletividade penal e direitos humanos",
     ],
     analyzerQuery: "Pequeno Manual Antirracista",
-    image: BOOK_IMG_WRITING,
+    image: "/covers/book-pequeno-manual-antirracista.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -843,7 +823,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Mercado de trabalho e inclusão social",
     ],
     analyzerQuery: "Sueli Carneiro",
-    image: BOOK_IMG_STACK,
+    image: "/covers/book-racismo-sexismo-sueli.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -870,7 +850,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Economia sustentável e produção de alimentos",
     ],
     analyzerQuery: "Geografia da Fome",
-    image: geografiaImage,
+    image: "/covers/book-geografia-da-fome.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -897,7 +877,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Adaptação das cidades frente a eventos climáticos",
     ],
     analyzerQuery: "Ailton Krenak",
-    image: BOOK_IMG_GREEN,
+    image: "/covers/book-ideias-adiar-fim-mundo.jpg",
     fallbackImage: geografiaImage,
   },
   {
@@ -924,7 +904,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Crise climática e consumismo",
     ],
     analyzerQuery: "A Queda do Céu",
-    image: BOOK_IMG_GREEN,
+    image: "/covers/book-a-queda-do-ceu.jpg",
     fallbackImage: geografiaImage,
   },
 
@@ -955,7 +935,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Saúde mental e cobrança produtivista",
     ],
     analyzerQuery: "Byung-Chul Han",
-    image: BOOK_IMG_MIND,
+    image: "/covers/book-sociedade-do-cansaco.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -982,7 +962,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Apostas online e imediatismo",
     ],
     analyzerQuery: "Modernidade Líquida",
-    image: BOOK_IMG_MIND,
+    image: "/covers/book-modernidade-liquida.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1009,7 +989,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Normalização e exclusão institucional",
     ],
     analyzerQuery: "Vigiar e Punir",
-    image: estacaoCarandiruImage,
+    image: "/covers/book-vigiar-e-punir.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1036,8 +1016,8 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Saúde pública e previdência social",
     ],
     analyzerQuery: "Rousseau",
-    image: constituicaoImage,
-    fallbackImage: BOOK_IMG_SHELF,
+    image: "/covers/book-o-contrato-social.jpg",
+    fallbackImage: constituicaoImage,
   },
   {
     id: "book-o-segundo-sexo",
@@ -1063,7 +1043,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Desigualdade de gênero e direitos",
     ],
     analyzerQuery: "Simone de Beauvoir",
-    image: BOOK_IMG_WRITING,
+    image: "/covers/book-o-segundo-sexo.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1090,7 +1070,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Invisibilidade civil e garantia de direitos",
     ],
     analyzerQuery: "Hannah Arendt",
-    image: BOOK_IMG_STACK,
+    image: "/covers/book-eichmann-banalidade-do-mal.png",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1117,7 +1097,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Economia sustentável com justiça social",
     ],
     analyzerQuery: "Amartya Sen",
-    image: geografiaImage,
+    image: "/covers/book-desenvolvimento-como-liberdade.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1144,7 +1124,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Herança racial e seletividade penal",
     ],
     analyzerQuery: "Angela Davis",
-    image: estacaoCarandiruImage,
+    image: "/covers/book-estarao-as-prisoes-obsoletas.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1171,7 +1151,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Valorização docente e escola pública",
     ],
     analyzerQuery: "bell hooks",
-    image: BOOK_IMG_STUDY,
+    image: "/covers/book-ensinando-a-transgredir.jpg",
     fallbackImage: constituicaoImage,
   },
 
@@ -1202,7 +1182,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Apostas esportivas online e algoritmos",
     ],
     analyzerQuery: "Shoshana Zuboff",
-    image: BOOK_IMG_TECH,
+    image: "/covers/book-capitalismo-de-vigilancia.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1229,7 +1209,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Transparência digital e cidadania",
     ],
     analyzerQuery: "Armas de Destruição Matemática",
-    image: BOOK_IMG_TECH,
+    image: "/covers/book-armas-destruicao-matematica.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1256,7 +1236,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Educação midiática e democracia",
     ],
     analyzerQuery: "Cultura da Convergência",
-    image: BOOK_IMG_TECH,
+    image: "/covers/book-cultura-da-convergencia.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1283,7 +1263,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Regulação de plataformas digitais e infância",
     ],
     analyzerQuery: "A Geração Ansiosa",
-    image: BOOK_IMG_MIND,
+    image: "/covers/book-a-geracao-ansiosa.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1310,7 +1290,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Cidades resilientes frente a eventos climáticos",
     ],
     analyzerQuery: "Direito à Cidade",
-    image: BOOK_IMG_CITY,
+    image: "/covers/book-cidades-rebeldes.jpg",
     fallbackImage: geografiaImage,
   },
   {
@@ -1337,7 +1317,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Adaptação climática e proteção ambiental",
     ],
     analyzerQuery: "Primavera Silenciosa",
-    image: BOOK_IMG_GREEN,
+    image: "/covers/book-primavera-silenciosa.jpg",
     fallbackImage: geografiaImage,
   },
   {
@@ -1364,7 +1344,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Consumo juvenil e marketing digital",
     ],
     analyzerQuery: "Capitalismo Manipulatório",
-    image: BOOK_IMG_TECH,
+    image: "/covers/book-capitalismo-manipulatorio.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1391,7 +1371,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Desigualdade tecnológica e climática",
     ],
     analyzerQuery: "Milton Santos",
-    image: geografiaImage,
+    image: "/covers/book-por-uma-outra-globalizacao.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1418,7 +1398,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Sistema penal e direitos humanos",
     ],
     analyzerQuery: "Lilia Schwarcz",
-    image: BOOK_IMG_STACK,
+    image: "/covers/book-sobre-o-autoritarismo-brasileiro.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1445,7 +1425,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Desigualdade educacional e inclusão",
     ],
     analyzerQuery: "Pierre Bourdieu",
-    image: BOOK_IMG_SHELF,
+    image: "/covers/book-a-extincao-dos-dinossauros-cuidado-nao-usar.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1472,7 +1452,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Combate ao racismo institucional",
     ],
     analyzerQuery: "Abdias do Nascimento",
-    image: BOOK_IMG_OPEN,
+    image: "/covers/book-o-genocidio-negro-abdias.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1499,7 +1479,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Economia de baixo carbono nas cidades",
     ],
     analyzerQuery: "Jan Gehl",
-    image: BOOK_IMG_CITY,
+    image: "/covers/book-cidades-para-pessoas.jpg",
     fallbackImage: geografiaImage,
   },
   {
@@ -1526,7 +1506,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Impacto das apostas online e falta de regulação",
     ],
     analyzerQuery: "Émile Durkheim",
-    image: BOOK_IMG_SHELF,
+    image: "/covers/book-o-suicidio-durkheim.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1553,7 +1533,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Equilíbrio alimentar e consumo consciente",
     ],
     analyzerQuery: "Aristóteles",
-    image: BOOK_IMG_STACK,
+    image: "/covers/book-discurso-sobre-a-desigualdade.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1580,7 +1560,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Automação por IA e precarização laboral",
     ],
     analyzerQuery: "Karl Marx",
-    image: BOOK_IMG_STUDY,
+    image: "/covers/book-sobre-o-trabalho-e-capital-marx.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1607,7 +1587,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Desigualdade racial e cidadania",
     ],
     analyzerQuery: "Lélia Gonzalez",
-    image: BOOK_IMG_WRITING,
+    image: "/covers/book-racismo-estrutural-silvio-ou-lelia.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1634,7 +1614,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Regulação de IA e desinformação digital",
     ],
     analyzerQuery: "Carl Sagan",
-    image: BOOK_IMG_STUDY,
+    image: "/covers/book-o-mundo-assombrado-pelos-demonios.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1661,8 +1641,8 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Ética pública e justiça distributiva",
     ],
     analyzerQuery: "John Rawls",
-    image: constituicaoImage,
-    fallbackImage: BOOK_IMG_SHELF,
+    image: "/covers/book-teoria-da-justica-rawls.jpg",
+    fallbackImage: constituicaoImage,
   },
   {
     id: "book-a-fome-na-era-do-excesso-ou-hobbes-locke",
@@ -1688,8 +1668,8 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Segurança e garantias constitucionais",
     ],
     analyzerQuery: "John Locke",
-    image: constituicaoImage,
-    fallbackImage: BOOK_IMG_SHELF,
+    image: "/covers/book-a-fome-na-era-do-excesso-ou-hobbes-locke.jpg",
+    fallbackImage: constituicaoImage,
   },
   {
     id: "book-o-livro-das-emoes-nise",
@@ -1715,7 +1695,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Acolhimento humanizado na saúde pública",
     ],
     analyzerQuery: "Nise da Silveira",
-    image: BOOK_IMG_MIND,
+    image: "/covers/book-o-livro-das-emoes-nise.jpg",
     fallbackImage: constituicaoImage,
   },
   {
@@ -1742,7 +1722,7 @@ export const BOOK_REPERTOIRE_CATALOG: RepertoireWatchItem[] = [
       "Economia de baixo carbono e crise climática",
     ],
     analyzerQuery: "Yuval Noah Harari",
-    image: BOOK_IMG_TECH,
+    image: "/covers/book-21-licoes-harari.jpg",
     fallbackImage: constituicaoImage,
   },
 ];

@@ -88,7 +88,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "Black Mirror",
     image:
-      "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=900&q=80",
+      "/covers/black-mirror.jpg",
     fallbackImage: cinemaImage,
   },
   {
@@ -115,7 +115,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "Filme Parasita",
     image:
-      "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=900&q=80",
+      "/covers/parasita.jpg",
     fallbackImage: cinemaImage,
   },
   {
@@ -142,7 +142,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "Ruptura Severance",
     image:
-      "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=80",
+      "/covers/ruptura-severance.jpg",
     fallbackImage: cinemaImage,
   },
   {
@@ -169,7 +169,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "O Show de Truman",
     image:
-      "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80",
+      "/covers/show-de-truman.jpg",
     fallbackImage: cinemaImage,
   },
   {
@@ -196,7 +196,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "Years and Years",
     image:
-      "https://images.unsplash.com/photo-1541872703-74c5e44368f9?auto=format&fit=crop&w=900&q=80",
+      "/covers/years-and-years.jpg",
     fallbackImage: cinemaImage,
   },
   {
@@ -223,7 +223,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "Que Horas Ela Volta",
     image:
-      "https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=900&q=80",
+      "/covers/que-horas-ela-volta.jpg",
     fallbackImage: cinemaImage,
   },
   {
@@ -250,7 +250,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "Divertida Mente",
     image:
-      "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=900&q=80",
+      "/covers/divertida-mente.jpg",
     fallbackImage: cinemaImage,
   },
   {
@@ -277,7 +277,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "Olhos que Condenam",
     image:
-      "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=900&q=80",
+      "/covers/olhos-que-condenam.jpg",
     fallbackImage: estacaoCarandiruImage,
   },
   {
@@ -304,7 +304,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "Dilema das Redes",
     image:
-      "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=900&q=80",
+      "/covers/dilema-das-redes.jpg",
     fallbackImage: cinemaImage,
   },
   {
@@ -330,7 +330,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
       "Herança africana e racismo estrutural",
     ],
     analyzerQuery: "A 13ª Emenda",
-    image: massacreCarandiruImage,
+    image: "/covers/a-13a-emenda.png",
     fallbackImage: estacaoCarandiruImage,
   },
   {
@@ -357,7 +357,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "WALL-E",
     image:
-      "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=900&q=80",
+      "/covers/wall-e.jpg",
     fallbackImage: cinemaImage,
   },
   {
@@ -384,7 +384,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "Intocáveis",
     image:
-      "https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=900&q=80",
+      "/covers/intocaveis.jpg",
     fallbackImage: cinemaImage,
   },
   {
@@ -411,7 +411,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "CODA",
     image:
-      "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=900&q=80",
+      "/covers/coda.jpg",
     fallbackImage: cinemaImage,
   },
   {
@@ -438,7 +438,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "Bacurau",
     image:
-      "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=80",
+      "/covers/bacurau.jpg",
     fallbackImage: geografiaImage,
   },
   {
@@ -465,7 +465,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "Central do Brasil",
     image:
-      "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=900&q=80",
+      "/covers/central-do-brasil.jpg",
     fallbackImage: cinemaImage,
   },
   {
@@ -491,7 +491,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
       "Economia sustentável e descarte de resíduos",
     ],
     analyzerQuery: "Ilha das Flores",
-    image: geografiaImage,
+    image: "/covers/ilha-das-flores.png",
     fallbackImage: cinemaImage,
   },
   {
@@ -518,7 +518,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "Muito Além do Peso",
     image:
-      "https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=900&q=80",
+      "/covers/muito-alem-do-peso.jpg",
     fallbackImage: geografiaImage,
   },
   {
@@ -545,7 +545,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "Meu Pai",
     image:
-      "https://images.unsplash.com/photo-1581579438747-1dc8d17bbce4?auto=format&fit=crop&w=900&q=80",
+      "/covers/meu-pai.jpg",
     fallbackImage: cinemaImage,
   },
   {
@@ -572,7 +572,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "13 Reasons Why",
     image:
-      "https://images.unsplash.com/photo-1541199249251-f713e6145474?auto=format&fit=crop&w=900&q=80",
+      "/covers/13-reasons-why.jpg",
     fallbackImage: cinemaImage,
   },
   {
@@ -599,7 +599,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "Anne with an E",
     image:
-      "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=900&q=80",
+      "/covers/anne-with-an-e.jpg",
     fallbackImage: cinemaImage,
   },
   {
@@ -626,7 +626,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "Série 3%",
     image:
-      "https://images.unsplash.com/photo-1477959858617-67f30bc75b82?auto=format&fit=crop&w=900&q=80",
+      "/covers/serie-3-porcento.jpg",
     fallbackImage: cinemaImage,
   },
   {
@@ -653,7 +653,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "Escritores da Liberdade",
     image:
-      "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=900&q=80",
+      "/covers/escritores-da-liberdade.jpg",
     fallbackImage: cinemaImage,
   },
   {
@@ -679,7 +679,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
       "Saúde mental de trabalhadores públicos",
     ],
     analyzerQuery: "Carcereiros",
-    image: estacaoCarandiruImage,
+    image: "/covers/carcereiros.jpg",
     fallbackImage: cinemaImage,
   },
   {
@@ -706,7 +706,7 @@ export const REPERTOIRE_WATCHLIST: RepertoireWatchItem[] = [
     ],
     analyzerQuery: "Coringa",
     image:
-      "https://images.unsplash.com/photo-1508739773434-c26b3d09e071?auto=format&fit=crop&w=900&q=80",
+      "/covers/coringa.jpg",
     fallbackImage: cinemaImage,
   },
 ];
