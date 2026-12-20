@@ -3,7 +3,7 @@ import {
   Search, Award, MapPin, Calendar, Target, UserPlus, 
   MessageCircle, Medal, BrainCircuit, BookOpen, Flame, 
   FileText, ArrowRight, CheckCircle2, Camera, Trash2, Loader2,
-  ArrowLeft
+  ArrowLeft, X
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SafeAvatar } from "./SafeAvatar";
@@ -17,6 +17,10 @@ type Profile = {
   id: string;
   name: string | null;
   avatar_url: string | null;
+  course?: string | null;
+  college?: string | null;
+  age?: number | null;
+  state?: string | null;
 };
 
 type ExtendedProfile = Profile & {
@@ -47,11 +51,16 @@ export function StudentProfile({
   
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Profile[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [viewingProfile, setViewingProfile] = useState<ExtendedProfile | null>(null);
   const [isFollowing, setIsFollowing] = useState(false);
   const [followersCount, setFollowersCount] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
+  const searchSeqRef = useRef(0);
+  const followPendingRef = useRef(false);
 
   // Carrega meu próprio perfil
   const loadMyProfile = useCallback(async () => {
@@ -100,12 +109,20 @@ export function StudentProfile({
     });
 
     try {
-      const { data: dbProfile } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", target.id)
-        .maybeSingle();
+      const [profileRes, countRes, followRes] = await Promise.all([
+        supabase.from("profiles").select("*").eq("id", target.id).maybeSingle(),
+        supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', target.id),
+        user
+          ? supabase
+              .from('follows')
+              .select('id')
+              .eq('follower_id', user.id)
+              .eq('following_id', target.id)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+      ]);
 
+      const dbProfile = profileRes.data;
       if (dbProfile) {
         setViewingProfile({
           id: dbProfile.id,
@@ -120,20 +137,9 @@ export function StudentProfile({
         });
       }
 
-      const { count } = await supabase
-        .from('follows')
-        .select('*', { count: 'exact', head: true })
-        .eq('following_id', target.id);
-      setFollowersCount(count || 0);
-
+      setFollowersCount(countRes.count || 0);
       if (user) {
-        const { data: followRel } = await supabase
-          .from('follows')
-          .select('id')
-          .eq('follower_id', user.id)
-          .eq('following_id', target.id)
-          .maybeSingle();
-        setIsFollowing(!!followRel);
+        setIsFollowing(!!followRes.data);
       }
     } catch {
       // ignore
@@ -210,35 +216,80 @@ export function StudentProfile({
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
+  // Fecha o dropdown ao clicar fora ou pressionar Escape
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(event.target as Node)) {
+        setSearchOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSearchOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
   // Função para buscar alunos no banco
-  const handleSearch = async () => {
-    if (!searchQuery.trim()) {
+  const handleSearch = useCallback(async (queryOverride?: string) => {
+    const term = (queryOverride ?? searchQuery).trim();
+    const seq = ++searchSeqRef.current;
+
+    if (!term) {
       setSearchResults([]);
+      setIsSearching(false);
+      setSearchOpen(false);
       return;
     }
-    
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('id, name:full_name, avatar_url, course, college, age, state')
-      .ilike('full_name', `%${searchQuery}%`)
-      .limit(5);
-      
-    if (error) console.error("Search error:", error);
-    if (data) setSearchResults(data);
-  };
 
-  // Busca inteligente em tempo real com debounce
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      handleSearch();
-    }, 300);
-    return () => clearTimeout(timer);
+    setIsSearching(true);
+    setSearchOpen(true);
+
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, name:full_name, avatar_url, course, college, age, state')
+        .ilike('full_name', `%${term}%`)
+        .limit(6);
+
+      if (seq !== searchSeqRef.current) return;
+      if (error) console.error("Search error:", error);
+      setSearchResults(data || []);
+    } finally {
+      if (seq === searchSeqRef.current) {
+        setIsSearching(false);
+      }
+    }
   }, [searchQuery]);
 
+  // Busca inteligente em tempo real com debounce rápido
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
+      searchSeqRef.current += 1;
+      setSearchResults([]);
+      setIsSearching(false);
+      setSearchOpen(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void handleSearch(trimmed);
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery, handleSearch]);
+
   // Carrega o perfil selecionado da busca
-  const loadProfile = async (profile: any) => {
+  const loadProfile = async (profile: Profile) => {
     setViewingProfile({
-      ...profile,
+      id: profile.id,
+      name: profile.name || "Estudante",
+      avatar_url: profile.avatar_url || null,
       course: profile.course || "Não informado",
       college: profile.college || "Não informado",
       age: profile.age || null,
@@ -246,47 +297,71 @@ export function StudentProfile({
     });
     setSearchResults([]);
     setSearchQuery("");
-    
-    // Busca número de seguidores
-    const { count } = await supabase
-      .from('follows')
-      .select('*', { count: 'exact', head: true })
-      .eq('following_id', profile.id);
-    setFollowersCount(count || 0);
+    setSearchOpen(false);
 
-    // Verifica se já sigo esse usuário
-    if (user && profile.id !== user.id) {
-      const { data } = await supabase
-        .from('follows')
-        .select('id')
-        .eq('follower_id', user.id)
-        .eq('following_id', profile.id)
-        .maybeSingle();
-      
-      setIsFollowing(!!data);
+    try {
+      const [countRes, followRes] = await Promise.all([
+        supabase
+          .from('follows')
+          .select('*', { count: 'exact', head: true })
+          .eq('following_id', profile.id),
+        user && profile.id !== user.id
+          ? supabase
+              .from('follows')
+              .select('id')
+              .eq('follower_id', user.id)
+              .eq('following_id', profile.id)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+      ]);
+
+      setFollowersCount(countRes.count || 0);
+      if (user && profile.id !== user.id) {
+        setIsFollowing(!!followRes.data);
+      } else {
+        setIsFollowing(false);
+      }
+    } catch {
+      // ignore
     }
   };
 
   const toggleFollow = async () => {
     if (!user || !viewingProfile || viewingProfile.id === user.id) return;
+    if (followPendingRef.current) return;
 
-    if (isFollowing) {
-      await supabase
-        .from('follows')
-        .delete()
-        .eq('follower_id', user.id)
-        .eq('following_id', viewingProfile.id);
-      setIsFollowing(false);
-      setFollowersCount(prev => Math.max(0, prev - 1));
-    } else {
-      await supabase
-        .from('follows')
-        .insert({
-          follower_id: user.id,
-          following_id: viewingProfile.id
-        });
-      setIsFollowing(true);
-      setFollowersCount(prev => prev + 1);
+    const wasFollowing = isFollowing;
+    followPendingRef.current = true;
+
+    // Atualização otimista instantânea (zero delay no botão)
+    setIsFollowing(!wasFollowing);
+    setFollowersCount(prev => Math.max(0, prev + (wasFollowing ? -1 : 1)));
+
+    try {
+      const { error } = wasFollowing
+        ? await supabase
+            .from('follows')
+            .delete()
+            .eq('follower_id', user.id)
+            .eq('following_id', viewingProfile.id)
+        : await supabase
+            .from('follows')
+            .insert({
+              follower_id: user.id,
+              following_id: viewingProfile.id
+            });
+
+      if (error) {
+        setIsFollowing(wasFollowing);
+        setFollowersCount(prev => Math.max(0, prev + (wasFollowing ? 1 : -1)));
+        toast.error("Não foi possível atualizar. Tente novamente.");
+      }
+    } catch {
+      setIsFollowing(wasFollowing);
+      setFollowersCount(prev => Math.max(0, prev + (wasFollowing ? 1 : -1)));
+      toast.error("Não foi possível atualizar. Tente novamente.");
+    } finally {
+      followPendingRef.current = false;
     }
   };
 
@@ -297,6 +372,7 @@ export function StudentProfile({
 
   const isOwnProfile = user?.id === viewingProfile.id;
   const name = viewingProfile.name || "Estudante";
+  const showDropdown = searchOpen && searchQuery.trim().length > 0;
 
   return (
     <>
@@ -305,7 +381,10 @@ export function StudentProfile({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => onBackToMyProfile ? onBackToMyProfile() : goTo("perfil")}
+            onClick={() => {
+              onBackToMyProfile?.();
+              void loadMyProfile();
+            }}
             className="gap-2 text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <ArrowLeft className="size-4" />
@@ -315,47 +394,90 @@ export function StudentProfile({
         </div>
       )}
 
-      <div className="mb-8 relative z-0">
+      <div ref={searchBoxRef} className="mb-8 relative z-20">
         <div className="flex items-center gap-3 sm:gap-4 rounded-xl border border-border bg-card p-2 shadow-sm">
           <div className="flex flex-1 items-center gap-2 px-2 sm:px-3 text-muted-foreground min-w-0">
-            <Search className="size-4 sm:size-5 shrink-0" />
+            {isSearching ? (
+              <Loader2 className="size-4 sm:size-5 shrink-0 animate-spin text-primary" />
+            ) : (
+              <Search className="size-4 sm:size-5 shrink-0" />
+            )}
             <input 
               type="text" 
               value={searchQuery}
+              onFocus={() => {
+                if (searchQuery.trim()) setSearchOpen(true);
+              }}
               onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void handleSearch();
+                }
+              }}
               placeholder="Buscar estudantes por nome..." 
               className="w-full bg-transparent p-1.5 sm:p-2 text-sm text-foreground outline-none placeholder:text-muted-foreground min-w-0" 
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setSearchResults([]);
+                  setSearchOpen(false);
+                }}
+                aria-label="Limpar busca"
+                className="rounded-md p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
+              >
+                <X className="size-4" />
+              </button>
+            )}
           </div>
-          <Button onClick={handleSearch} className="rounded-lg shrink-0 px-3 sm:px-4">Buscar</Button>
+          <Button type="button" onClick={() => void handleSearch()} className="rounded-lg shrink-0 px-3 sm:px-4">Buscar</Button>
         </div>
         
-        {/* Dropdown de resultados */}
-        {searchResults.length > 0 && (
-          <div className="absolute top-full left-0 right-0 mt-2 bg-card border border-border rounded-xl shadow-lg p-2 max-h-60 overflow-y-auto z-10">
-            {searchResults.map(p => (
-              <div 
-                key={p.id} 
-                onClick={() => loadProfile(p)}
-                className="flex items-center gap-3 p-3 hover:bg-accent rounded-lg cursor-pointer transition-colors"
-              >
-                <SafeAvatar
-                  src={p.avatar_url}
-                  name={p.name}
-                  fallbackText={p.name ? p.name.substring(0, 2).toUpperCase() : "US"}
-                  className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary font-bold overflow-hidden"
-                />
-                <div>
-                  <p className="font-bold text-sm">{p.name || "Estudante"}</p>
-                </div>
+        {/* Dropdown de resultados (sempre acima do cartão do perfil) */}
+        {showDropdown && (
+          <div className="absolute top-full left-0 right-0 mt-2 bg-popover text-popover-foreground border border-border rounded-xl shadow-xl shadow-black/15 p-1.5 max-h-72 overflow-y-auto z-30">
+            {searchResults.length > 0 ? (
+              searchResults.map(p => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => void loadProfile(p)}
+                  className="flex w-full items-center gap-3 p-2.5 text-left hover:bg-accent rounded-lg cursor-pointer"
+                >
+                  <SafeAvatar
+                    src={p.avatar_url}
+                    name={p.name}
+                    fallbackText={p.name ? p.name.substring(0, 2).toUpperCase() : "US"}
+                    className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary font-bold overflow-hidden"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-sm text-foreground truncate">{p.name || "Estudante"}</p>
+                    {(p.course || p.state) && (
+                      <p className="text-xs text-muted-foreground truncate">
+                        {[p.course, p.state].filter(Boolean).join(" · ")}
+                      </p>
+                    )}
+                  </div>
+                </button>
+              ))
+            ) : isSearching ? (
+              <div className="flex items-center justify-center gap-2 py-4 text-xs text-muted-foreground">
+                <Loader2 className="size-3.5 animate-spin" />
+                <span>Buscando perfis...</span>
               </div>
-            ))}
+            ) : (
+              <div className="py-4 text-center text-xs text-muted-foreground">
+                Nenhum estudante encontrado para “{searchQuery.trim()}”.
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      <div className="animate-card-rise relative mb-8 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#18181b] via-[#111113] to-[#09090b] p-6 md:p-9 text-white shadow-lg shadow-black/20">
+      <div className="animate-card-rise relative z-0 mb-8 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#18181b] via-[#111113] to-[#09090b] p-6 md:p-9 text-white shadow-lg shadow-black/20">
         <div className="pointer-events-none absolute inset-0 editorial-dots opacity-45" />
         <div
           className="animate-hero-float pointer-events-none absolute -top-20 -right-16 size-64 rounded-full opacity-20 blur-3xl"

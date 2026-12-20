@@ -581,7 +581,7 @@ export function EssayApp() {
     }
     setSection(next);
     setMobileOpen(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "auto" });
   }
 
   function applyTranscribedTextToLab(nextText: string) {
@@ -930,7 +930,7 @@ export function EssayApp() {
                       key={item.id}
                       type="button"
                       onClick={() => goTo(item.id)}
-                      className={`btn-tactile group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition-all duration-200 ${isActive
+                      className={`btn-tactile group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition-colors duration-100 ${isActive
                           ? "bg-accent/95 text-accent-foreground font-semibold ring-1 ring-border/75 shadow-2xs"
                           : "text-muted-foreground font-medium hover:bg-secondary/75 hover:text-foreground"
                         }`}
@@ -938,7 +938,7 @@ export function EssayApp() {
                       {isActive && (
                         <span className="animate-pop-in absolute left-1 top-2 bottom-2 w-1 rounded-full bg-primary" />
                       )}
-                      <item.icon className={`size-4 shrink-0 transition-all duration-200 ${isActive ? "text-primary scale-105" : "text-muted-foreground group-hover:text-foreground group-hover:scale-110"}`} />
+                      <item.icon className={`size-4 shrink-0 transition-transform duration-100 ${isActive ? "text-primary scale-105" : "text-muted-foreground group-hover:text-foreground group-hover:scale-105"}`} />
                       <span>{item.label}</span>
                     </button>
                   );
@@ -959,7 +959,7 @@ export function EssayApp() {
                       key={item.id}
                       type="button"
                       onClick={() => goTo(item.id)}
-                      className={`btn-tactile group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition-all duration-200 ${isActive
+                      className={`btn-tactile group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition-colors duration-100 ${isActive
                           ? "bg-accent/95 text-accent-foreground font-semibold ring-1 ring-border/75 shadow-2xs"
                           : "text-muted-foreground font-medium hover:bg-secondary/75 hover:text-foreground"
                         }`}
@@ -967,7 +967,7 @@ export function EssayApp() {
                       {isActive && (
                         <span className="animate-pop-in absolute left-1 top-2 bottom-2 w-1 rounded-full bg-primary" />
                       )}
-                      <item.icon className={`size-4 shrink-0 transition-all duration-200 ${isActive ? "text-primary scale-105" : "text-muted-foreground group-hover:text-foreground group-hover:scale-110"}`} />
+                      <item.icon className={`size-4 shrink-0 transition-transform duration-100 ${isActive ? "text-primary scale-105" : "text-muted-foreground group-hover:text-foreground group-hover:scale-105"}`} />
                       <span>{item.label}</span>
                     </button>
                   );
