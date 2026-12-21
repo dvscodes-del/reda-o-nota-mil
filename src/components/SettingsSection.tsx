@@ -12,6 +12,7 @@ import {
   Palette,
   RotateCcw,
   Save,
+  Smartphone,
   Sparkles,
   Sun,
   TrendingUp,
@@ -57,13 +58,19 @@ export function ThemeQuickToggle({
 }) {
   const { resolvedTheme, toggleTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
+  const isIos = resolvedTheme === "ios";
+  const nextLabel = isDark
+    ? "Mudar para tema iOS (iPhone)"
+    : isIos
+    ? "Mudar para tema branco (Claro)"
+    : "Mudar para tema preto (Escuro)";
 
   return (
     <button
       type="button"
       onClick={(e) => toggleTheme(e)}
-      title={isDark ? "Mudar para tema branco (Claro)" : "Mudar para tema preto (Escuro)"}
-      aria-label={isDark ? "Mudar para tema branco" : "Mudar para tema preto"}
+      title={nextLabel}
+      aria-label={nextLabel}
       className={cn(
         "btn-tactile group relative inline-flex items-center justify-center gap-2 rounded-xl border border-border/80 bg-card px-2.5 h-9 text-xs font-semibold text-foreground shadow-2xs hover:border-primary/35 hover:bg-secondary/80 cursor-pointer",
         !showLabel && "w-9 px-0",
@@ -74,7 +81,7 @@ export function ThemeQuickToggle({
         <Sun
           className={cn(
             "absolute size-4 text-amber-500 transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
-            isDark ? "scale-0 -rotate-90 opacity-0" : "scale-100 rotate-0 opacity-100"
+            !isDark && !isIos ? "scale-100 rotate-0 opacity-100" : "scale-0 -rotate-90 opacity-0"
           )}
         />
         <Moon
@@ -83,10 +90,16 @@ export function ThemeQuickToggle({
             isDark ? "scale-100 rotate-0 opacity-100" : "scale-0 rotate-90 opacity-0"
           )}
         />
+        <Smartphone
+          className={cn(
+            "absolute size-4 text-[#007aff] transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
+            isIos ? "scale-100 rotate-0 opacity-100" : "scale-0 rotate-90 opacity-0"
+          )}
+        />
       </span>
       {showLabel && (
         <span className="truncate">
-          {isDark ? "Tema Preto" : "Tema Branco"}
+          {isDark ? "Tema Preto" : isIos ? "Tema iOS" : "Tema Branco"}
         </span>
       )}
     </button>
@@ -218,6 +231,12 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
       icon: Moon,
     },
     {
+      id: "ios",
+      title: "iOS (iPhone)",
+      subtitle: "Interface estilo Apple iOS com vidro fosco, azul sistema e cantos suaves",
+      icon: Smartphone,
+    },
+    {
       id: "system",
       title: "Automático",
       subtitle: "Acompanha o modo claro ou escuro do seu dispositivo",
@@ -268,7 +287,7 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
             Configurações
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Alterne o tema entre branco e preto com transição suave, ajuste sua folha de redação e mantenha suas metas em dia.
+            Alterne entre os temas Branco, Preto e iOS (iPhone) com transição suave, ajuste sua folha de redação e mantenha suas metas em dia.
           </p>
         </div>
 
@@ -280,11 +299,22 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
           <span
             className={cn(
               "size-2.5 rounded-full transition-colors",
-              resolvedTheme === "dark" ? "bg-emerald-400" : "bg-amber-500"
+              resolvedTheme === "dark"
+                ? "bg-emerald-400"
+                : resolvedTheme === "ios"
+                ? "bg-[#007aff]"
+                : "bg-amber-500"
             )}
           />
           <span>
-            Modo atual: <strong>{resolvedTheme === "dark" ? "Preto (Escuro)" : "Branco (Claro)"}</strong>
+            Modo atual:{" "}
+            <strong>
+              {resolvedTheme === "dark"
+                ? "Preto (Escuro)"
+                : resolvedTheme === "ios"
+                ? "iOS (iPhone)"
+                : "Branco (Claro)"}
+            </strong>
           </span>
           <span className="rounded-lg bg-secondary px-2 py-0.5 text-[11px] font-bold text-foreground">
             Trocar agora
@@ -292,7 +322,7 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
         </button>
       </div>
 
-      {/* 1. APARÊNCIA & TEMA (BRANCO <-> PRETO) */}
+      {/* 1. APARÊNCIA & TEMA (BRANCO <-> PRETO <-> iOS) */}
       <section
         style={{ "--stagger": 0 } as React.CSSProperties}
         className="animate-card-rise rounded-3xl border border-border bg-card p-6 sm:p-7 shadow-xs"
@@ -300,7 +330,13 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <span className="grid size-10 place-items-center rounded-xl bg-accent text-primary">
-              {resolvedTheme === "dark" ? <Moon className="size-5" /> : <Sun className="size-5 text-amber-500" />}
+              {resolvedTheme === "dark" ? (
+                <Moon className="size-5" />
+              ) : resolvedTheme === "ios" ? (
+                <Smartphone className="size-5 text-[#007aff]" />
+              ) : (
+                <Sun className="size-5 text-amber-500" />
+              )}
             </span>
             <div>
               <h2 className="font-heading text-base font-bold text-foreground">
@@ -313,7 +349,7 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
           </div>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {themeOptions.map((opt) => {
             const isSelected = theme === opt.id;
             const Icon = opt.icon;
@@ -379,6 +415,36 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
                           <div className="h-1.5 w-8 rounded-full bg-emerald-400 mb-1.5" />
                           <div className="h-2 w-12 rounded-full bg-white/85 mb-1" />
                           <div className="h-1.5 w-10 rounded-full bg-white/30" />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {opt.id === "ios" && (
+                    <div className="flex h-full flex-col bg-[#f2f2f7] p-2.5 text-[#1c1c1e]">
+                      <div className="mb-2 flex items-center justify-between">
+                        <span className="text-[8px] font-bold tracking-tight text-[#1c1c1e]">9:41</span>
+                        <span className="h-2 w-10 rounded-full bg-[#1c1c1e]" />
+                        <span className="h-2.5 w-6 rounded-full bg-[#34c759] p-0.5 flex justify-end items-center">
+                          <span className="size-1.5 rounded-full bg-white" />
+                        </span>
+                      </div>
+                      <div className="grid flex-1 grid-cols-2 gap-2">
+                        <div className="rounded-xl border border-black/8 bg-white/95 p-2 shadow-2xs flex flex-col justify-between">
+                          <div className="h-1.5 w-10 rounded-full bg-[#007aff] mb-1" />
+                          <div className="space-y-1">
+                            <div className="h-1.5 w-12 rounded-full bg-black/75" />
+                            <div className="h-1.5 w-8 rounded-full bg-black/25" />
+                          </div>
+                        </div>
+                        <div className="rounded-xl border border-black/8 bg-white/95 p-2 shadow-2xs flex flex-col justify-between">
+                          <span className="self-end rounded-full bg-[#007aff] px-1.5 py-0.5 text-[7px] font-bold text-white leading-none">
+                            iOS
+                          </span>
+                          <div className="space-y-1">
+                            <div className="h-1.5 w-11 rounded-full bg-black/75" />
+                            <div className="h-1.5 w-9 rounded-full bg-black/25" />
+                          </div>
                         </div>
                       </div>
                     </div>

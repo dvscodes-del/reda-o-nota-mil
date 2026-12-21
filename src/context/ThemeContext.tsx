@@ -1,8 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 
-export type ThemeMode = "light" | "dark" | "system";
-export type ResolvedTheme = "light" | "dark";
+export type ThemeMode = "light" | "dark" | "ios" | "system";
+export type ResolvedTheme = "light" | "dark" | "ios";
 export type EditorFontSize = "sm" | "md" | "lg";
 export type EvolutionChartStyle = "line" | "area" | "bar";
 
@@ -46,7 +46,7 @@ const DEV_BYPASS_AI_BLOCK_KEY = "aprova_red_dev_bypass_ai_block";
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
-function getSystemTheme(): ResolvedTheme {
+function getSystemTheme(): "light" | "dark" {
   if (typeof window === "undefined") return "light";
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
@@ -54,11 +54,15 @@ function getSystemTheme(): ResolvedTheme {
 function applyDomTheme(resolved: ResolvedTheme) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
+  root.setAttribute("data-theme", resolved);
+  root.classList.remove("dark", "theme-ios");
   if (resolved === "dark") {
     root.classList.add("dark");
     root.style.colorScheme = "dark";
+  } else if (resolved === "ios") {
+    root.classList.add("theme-ios");
+    root.style.colorScheme = "light";
   } else {
-    root.classList.remove("dark");
     root.style.colorScheme = "light";
   }
 }
@@ -67,11 +71,11 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [theme, setThemeState] = useState<ThemeMode>(() => {
     if (typeof window === "undefined") return "light";
     const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === "light" || saved === "dark" || saved === "system") return saved;
+    if (saved === "light" || saved === "dark" || saved === "ios" || saved === "system") return saved;
     return "light";
   });
 
-  const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(() => getSystemTheme());
+  const [systemTheme, setSystemTheme] = useState<"light" | "dark">(() => getSystemTheme());
 
   const [reducedMotion, setReducedMotionState] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
@@ -234,7 +238,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const toggleTheme = useCallback(
     (origin?: ThemeOrigin | React.MouseEvent) => {
-      const next: ThemeMode = resolvedTheme === "dark" ? "light" : "dark";
+      const next: ThemeMode =
+        resolvedTheme === "light" ? "dark" : resolvedTheme === "dark" ? "ios" : "light";
       setTheme(next, origin);
     },
     [resolvedTheme, setTheme]

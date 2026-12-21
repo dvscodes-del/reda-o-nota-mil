@@ -129,16 +129,23 @@ function RootShell({ children }: { children: ReactNode }) {
     (function() {
       try {
         var t = localStorage.getItem('aprova_red_theme');
-        var isDark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        if (isDark) {
-          document.documentElement.classList.add('dark');
-          document.documentElement.style.colorScheme = 'dark';
+        var resolved = t === 'system'
+          ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+          : (t === 'dark' || t === 'ios' ? t : 'light');
+        var root = document.documentElement;
+        root.dataset.theme = resolved;
+        root.classList.remove('dark', 'theme-ios');
+        if (resolved === 'dark') {
+          root.classList.add('dark');
+          root.style.colorScheme = 'dark';
+        } else if (resolved === 'ios') {
+          root.classList.add('theme-ios');
+          root.style.colorScheme = 'light';
         } else {
-          document.documentElement.classList.remove('dark');
-          document.documentElement.style.colorScheme = 'light';
+          root.style.colorScheme = 'light';
         }
         if (localStorage.getItem('aprova_red_reduced_motion') === 'true') {
-          document.documentElement.setAttribute('data-reduced-motion', 'true');
+          root.setAttribute('data-reduced-motion', 'true');
         }
       } catch (e) {}
     })();
