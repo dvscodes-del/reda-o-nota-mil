@@ -1621,8 +1621,8 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
         }
       />
 
-      {/* Proposta do Dia — Banner Preto Editorial Moderno */}
-      <section className="animate-card-rise relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#18181b] via-[#111113] to-[#09090b] text-white p-6 sm:p-8 md:p-9 shadow-lg shadow-black/20 transition-shadow duration-300 hover:shadow-xl hover:shadow-black/30">
+      {/* Proposta do Dia — Banner Preto Editorial Moderno (vidro azul/índigo no Apple Glass) */}
+      <section className="dashboard-hero-banner animate-card-rise relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#18181b] via-[#111113] to-[#09090b] text-white p-6 sm:p-8 md:p-9 shadow-lg shadow-black/20 transition-shadow duration-300 hover:shadow-xl hover:shadow-black/30">
         <div className="pointer-events-none absolute inset-0 editorial-dots opacity-45" />
         <div
           className="animate-hero-float pointer-events-none absolute -top-20 -right-20 size-72 rounded-full opacity-20 blur-3xl"
@@ -1650,7 +1650,7 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
           <div className="shrink-0">
             <Button
               onClick={() => goTo("laboratorio")}
-              className="group h-11 rounded-xl bg-white text-zinc-950 hover:bg-zinc-100 font-semibold px-5 gap-2 shadow-sm hover:shadow-md"
+              className="dashboard-hero-cta group h-11 rounded-xl bg-white text-zinc-950 hover:bg-zinc-100 font-semibold px-5 gap-2 shadow-sm hover:shadow-md"
             >
               <PenLine className="size-4 transition-transform duration-200 group-hover:-rotate-6" />
               Começar redação
@@ -2556,7 +2556,7 @@ function MediaCoverArtwork({
 }) {
   return (
     <div
-      className={`relative overflow-hidden bg-zinc-950/90 border border-border/80 shadow-md ${className}`}
+      className={`media-cover-frame relative overflow-hidden bg-zinc-950/90 border border-border/80 shadow-md ${className}`}
     >
       <img
         src={src}
@@ -3513,6 +3513,10 @@ function Repertory({
                     <img
                       src={media.themeImage}
                       alt={theme.topic}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = constituicaoImage;
+                      }}
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       loading="lazy"
                     />
@@ -3547,6 +3551,10 @@ function Repertory({
           <img
             src={themeMedia.themeImage}
             alt={currentTheme.topic}
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = constituicaoImage;
+            }}
             className="absolute inset-0 h-full w-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/75 to-black/35 md:from-black/90 md:via-black/60 md:to-black/30" />
@@ -4429,7 +4437,7 @@ function Repertory({
         <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto p-0">
           {selectedWatchItem && (
             <div>
-              <div className="relative overflow-hidden bg-zinc-950 p-5 sm:p-6">
+              <div className="media-modal-hero relative overflow-hidden bg-zinc-950 p-5 sm:p-6">
                 <img
                   src={selectedWatchItem.image}
                   alt=""
@@ -4582,7 +4590,7 @@ function Repertory({
                 const modalImage = getRepertoryImage(currentTheme.day, selectedItem.title, selectedItem.category);
                 if (modalImage.startsWith("/covers/")) {
                   return (
-                    <div className="relative overflow-hidden bg-zinc-950 p-5 sm:p-6">
+                    <div className="media-modal-hero relative overflow-hidden bg-zinc-950 p-5 sm:p-6">
                       <img
                         src={modalImage}
                         alt=""

@@ -422,51 +422,45 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
 
                   {opt.id === "ios" && (
                     <div
-                      className="relative flex h-full gap-1.5 overflow-hidden bg-cover bg-center p-2 text-[#102030]"
+                      className="relative flex h-full gap-1.5 overflow-hidden bg-cover bg-center p-2 text-[#1d1d1f]"
                       style={{ backgroundImage: 'url("/wallpapers/macos-tahoe.jpg")' }}
                     >
-                      <div className="flex h-full w-16 shrink-0 flex-col gap-1.5 rounded-lg border border-white/65 bg-white/42 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-md">
-                        <div className="h-2.5 w-full rounded-full bg-white/95 shadow-2xs" />
+                      <div className="flex h-full w-16 shrink-0 flex-col gap-1.5 rounded-lg border border-white/85 bg-white/74 p-1.5 shadow-[inset_0_1px_0_#ffffff] backdrop-blur-md">
+                        <div className="h-2.5 w-full rounded-full bg-white shadow-2xs" />
                         <div className="space-y-1">
-                          <div className="flex items-center gap-1 rounded bg-white/55 px-0.5 py-0.5">
+                          <div className="flex items-center gap-1 rounded bg-[#0071e3]/14 px-0.5 py-0.5">
                             <span className="size-2 shrink-0 rounded-[3px] bg-gradient-to-b from-[#3395ff] to-[#0071e3]" />
-                            <span className="h-1 flex-1 rounded-full bg-[#0d1f30]/75" />
+                            <span className="h-1 flex-1 rounded-full bg-[#0055b3]/80" />
                           </div>
                           <div className="flex items-center gap-1 px-0.5">
                             <span className="size-2 shrink-0 rounded-[3px] bg-gradient-to-b from-[#5ce077] to-[#26b847]" />
-                            <span className="h-1 flex-1 rounded-full bg-[#0d1f30]/55" />
+                            <span className="h-1 flex-1 rounded-full bg-[#1d1d1f]/50" />
                           </div>
                           <div className="flex items-center gap-1 px-0.5">
                             <span className="size-2 shrink-0 rounded-[3px] bg-gradient-to-b from-[#ffab40] to-[#ff7a00]" />
-                            <span className="h-1 w-7 rounded-full bg-[#0d1f30]/55" />
+                            <span className="h-1 w-7 rounded-full bg-[#1d1d1f]/50" />
                           </div>
                           <div className="flex items-center gap-1 px-0.5">
                             <span className="size-2 shrink-0 rounded-[3px] bg-gradient-to-b from-[#a77dff] to-[#6e4aff]" />
-                            <span className="h-1 w-6 rounded-full bg-[#0d1f30]/55" />
+                            <span className="h-1 w-6 rounded-full bg-[#1d1d1f]/50" />
                           </div>
                         </div>
                       </div>
                       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                        <div className="flex items-center justify-end gap-1 rounded-full border border-white/60 bg-white/35 px-1.5 py-0.5 backdrop-blur-md">
+                        <div className="flex items-center justify-end gap-1 rounded-full border border-white/85 bg-white/72 px-1.5 py-0.5 backdrop-blur-md">
                           <span className="size-1.5 rounded-full bg-[#34c759]" />
-                          <span className="h-1 w-6 rounded-full bg-[#0d1f30]/60" />
+                          <span className="h-1 w-6 rounded-full bg-[#1d1d1f]/55" />
                         </div>
-                        <div className="flex flex-1 flex-col justify-between rounded-lg border border-white/60 bg-[#dbeeff]/52 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-md">
-                          <div className="grid grid-cols-2 gap-1">
-                            <div className="rounded-md bg-[#486884]/45 p-1 backdrop-blur-sm">
-                              <div className="mb-0.5 h-1 w-6 rounded-full bg-white/90" />
-                              <div className="h-1 w-4 rounded-full bg-white/55" />
-                            </div>
-                            <div className="rounded-md bg-[#486884]/45 p-1 backdrop-blur-sm">
-                              <div className="mb-0.5 h-1 w-5 rounded-full bg-white/90" />
-                              <div className="h-1 w-6 rounded-full bg-white/55" />
-                            </div>
+                        <div className="flex flex-1 flex-col justify-between rounded-lg border border-white/85 bg-white/78 p-1.5 shadow-[inset_0_1px_0_#ffffff] backdrop-blur-md">
+                          <div className="rounded-md bg-gradient-to-r from-[#0071e3] to-[#5856d6] px-1.5 py-1">
+                            <div className="mb-0.5 h-1 w-9 rounded-full bg-white/95" />
+                            <div className="h-1 w-6 rounded-full bg-white/65" />
                           </div>
                           <div className="flex items-center justify-between pt-1">
                             <span className="h-2.5 w-6 rounded-full bg-[#34c759] p-0.5 flex items-center justify-end">
                               <span className="size-1.5 rounded-full bg-white" />
                             </span>
-                            <span className="rounded-full bg-gradient-to-b from-[#2f8fff] to-[#0066ff] px-2 py-0.5 text-[7px] font-bold leading-none text-white shadow-[0_1px_4px_rgba(0,113,227,0.5),inset_0_1px_0_rgba(255,255,255,0.45)]">
+                            <span className="rounded-full bg-gradient-to-b from-[#1a86f5] to-[#0066d6] px-2 py-0.5 text-[7px] font-bold leading-none text-white shadow-[0_1px_4px_rgba(0,113,227,0.45),inset_0_1px_0_rgba(255,255,255,0.45)]">
                               OK
                             </span>
                           </div>

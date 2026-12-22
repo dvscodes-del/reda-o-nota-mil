@@ -134,81 +134,81 @@
 
 /* ============================================================
    Tema Apple Liquid Glass (macOS / iOS Tahoe)
-   Baseado em vidro translúcido, wallpaper alpino, specular rims,
-   barra lateral flutuante e cápsulas azul sistema.
+   Paleta pérola translúcida + vidro fosco claro + Azul Apple
+   e Índigo translúcido (sem tons azul-bebê lavados nem preto chapado).
    ============================================================ */
 .theme-ios {
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", -apple-system, sans-serif;
   --radius: 1.15rem;
   --background: transparent;
-  --foreground: #0d1d2d;
-  --card: rgba(232, 244, 253, 0.56);
-  --card-foreground: #0d1d2d;
-  --popover: rgba(236, 247, 255, 0.84);
-  --popover-foreground: #0d1d2d;
-  --primary: #0a84ff;
+  --foreground: #1d1d1f;
+  --card: rgba(255, 255, 255, 0.76);
+  --card-foreground: #1d1d1f;
+  --popover: rgba(252, 253, 255, 0.90);
+  --popover-foreground: #1d1d1f;
+  --primary: #0071e3;
   --primary-foreground: #ffffff;
-  --secondary: rgba(112, 152, 184, 0.24);
-  --secondary-foreground: #0f2438;
-  --muted: rgba(120, 158, 188, 0.20);
-  --muted-foreground: #284661;
-  --accent: rgba(255, 255, 255, 0.44);
-  --accent-foreground: #0b2238;
+  --secondary: rgba(118, 128, 148, 0.11);
+  --secondary-foreground: #1d1d1f;
+  --muted: rgba(118, 128, 148, 0.10);
+  --muted-foreground: #555966;
+  --accent: rgba(0, 113, 227, 0.10);
+  --accent-foreground: #0058b8;
   --destructive: #ff3b30;
   --destructive-foreground: #ffffff;
-  --border: rgba(255, 255, 255, 0.55);
-  --input: rgba(255, 255, 255, 0.82);
-  --ring: #0a84ff;
-  --success: #28c152;
+  --border: rgba(255, 255, 255, 0.84);
+  --input: rgba(255, 255, 255, 0.92);
+  --ring: #0071e3;
+  --success: #34c759;
   --highlight: #ff9500;
-  --line: rgba(18, 52, 82, 0.14);
-  --chart-1: #007aff;
-  --chart-2: #28c152;
+  --line: rgba(29, 29, 31, 0.08);
+  --chart-1: #0071e3;
+  --chart-2: #34c759;
   --chart-3: #5856d6;
   --chart-4: #ff9500;
   --chart-5: #af52de;
-  --sidebar: rgba(226, 242, 253, 0.52);
-  --sidebar-foreground: #0e2032;
-  --sidebar-primary: #007aff;
+  --sidebar: rgba(255, 255, 255, 0.70);
+  --sidebar-foreground: #1d1d1f;
+  --sidebar-primary: #0071e3;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: rgba(145, 190, 224, 0.42);
-  --sidebar-accent-foreground: #081c30;
-  --sidebar-border: rgba(255, 255, 255, 0.62);
-  --sidebar-ring: #007aff;
+  --sidebar-accent: rgba(0, 113, 227, 0.11);
+  --sidebar-accent-foreground: #0058b8;
+  --sidebar-border: rgba(255, 255, 255, 0.86);
+  --sidebar-ring: #0071e3;
 }
 
 .theme-ios body {
-  background-color: #7ea8c4;
+  background-color: #dce4ee;
   background-image:
-    linear-gradient(180deg, rgba(22, 58, 92, 0.08) 0%, rgba(16, 46, 72, 0.14) 100%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(235, 240, 248, 0.24) 100%),
     url("/wallpapers/macos-tahoe.jpg");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
   background-attachment: fixed;
-  color: #0d1d2d;
+  color: #1d1d1f;
 }
 
 .theme-ios .app-shell-root {
   background: transparent !important;
 }
 
-/* Barra lateral flutuante em vidro líquido */
+/* Barra lateral flutuante em vidro pérola fosco */
 .theme-ios .app-sidebar {
   background: linear-gradient(
-    165deg,
-    rgba(232, 246, 255, 0.62) 0%,
-    rgba(196, 224, 242, 0.48) 52%,
-    rgba(196, 224, 226, 0.52) 100%
+    168deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(246, 248, 252, 0.66) 58%,
+    rgba(242, 246, 252, 0.68) 100%
   ) !important;
-  -webkit-backdrop-filter: saturate(185%) blur(32px);
-  backdrop-filter: saturate(185%) blur(32px);
-  border: 1px solid rgba(255, 255, 255, 0.62) !important;
+  -webkit-backdrop-filter: saturate(200%) blur(36px);
+  backdrop-filter: saturate(200%) blur(36px);
+  border: 1px solid rgba(255, 255, 255, 0.88) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.82),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.28),
-    0 24px 60px -18px rgba(10, 34, 58, 0.34);
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.45),
+    0 24px 60px -20px rgba(15, 23, 42, 0.20);
 }
 
 @media (min-width: 1024px) {
@@ -229,7 +229,7 @@
     margin: 14px 20px 0 14px;
     border-radius: 9999px;
     height: 54px;
-    border: 1px solid rgba(255, 255, 255, 0.58) !important;
+    border: 1px solid rgba(255, 255, 255, 0.86) !important;
   }
 }
 
@@ -237,29 +237,29 @@
 .theme-ios .app-header {
   background: linear-gradient(
     180deg,
-    rgba(232, 245, 255, 0.56) 0%,
-    rgba(202, 226, 244, 0.42) 100%
+    rgba(255, 255, 255, 0.76) 0%,
+    rgba(246, 248, 252, 0.64) 100%
   ) !important;
-  -webkit-backdrop-filter: saturate(185%) blur(28px);
-  backdrop-filter: saturate(185%) blur(28px);
-  border-bottom-color: rgba(255, 255, 255, 0.55) !important;
+  -webkit-backdrop-filter: saturate(200%) blur(32px);
+  backdrop-filter: saturate(200%) blur(32px);
+  border-bottom-color: rgba(255, 255, 255, 0.80) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.78),
-    0 12px 32px -14px rgba(10, 34, 58, 0.24);
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 12px 32px -16px rgba(15, 23, 42, 0.16);
 }
 
-/* Item ativo da barra lateral: pílula de vidro fosco iluminada */
+/* Item ativo da barra lateral: cápsula Apple Blue + vidro pérola */
 .theme-ios .app-nav-item[data-active="true"] {
   background: linear-gradient(
     180deg,
-    rgba(164, 206, 236, 0.58) 0%,
-    rgba(130, 178, 214, 0.44) 100%
+    rgba(0, 113, 227, 0.14) 0%,
+    rgba(88, 86, 214, 0.09) 100%
   ) !important;
-  border: 1px solid rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(0, 113, 227, 0.22);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.76),
-    0 4px 12px -6px rgba(12, 42, 72, 0.22);
-  color: #081c30 !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.82),
+    0 4px 14px -8px rgba(0, 113, 227, 0.30);
+  color: #0055b3 !important;
 }
 
 .theme-ios .app-nav-item[data-active="true"] .app-nav-indicator {
@@ -276,7 +276,7 @@
   color: #ffffff !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    0 2px 6px rgba(10, 32, 54, 0.18);
+    0 2px 6px rgba(15, 23, 42, 0.16);
   transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -287,7 +287,7 @@
 }
 
 .theme-ios .app-nav-icon-wrap[data-nav-id="dashboard"] {
-  background: linear-gradient(180deg, #3ba0ff 0%, #006ee6 100%);
+  background: linear-gradient(180deg, #3ba0ff 0%, #0071e3 100%);
 }
 .theme-ios .app-nav-icon-wrap[data-nav-id="feed"] {
   background: linear-gradient(180deg, #56ccf2 0%, #0086d6 100%);
@@ -305,7 +305,7 @@
   background: linear-gradient(180deg, #8e96a3 0%, #5b6270 100%);
 }
 .theme-ios .app-nav-icon-wrap[data-nav-id="treinamento"] {
-  background: linear-gradient(180deg, #7c7aff 0%, #524ed6 100%);
+  background: linear-gradient(180deg, #7c7aff 0%, #5856d6 100%);
 }
 .theme-ios .app-nav-icon-wrap[data-nav-id="mural"] {
   background: linear-gradient(180deg, #ffd447 0%, #e89b00 100%);
@@ -317,39 +317,74 @@
   background: linear-gradient(180deg, #ff6482 0%, #d9264c 100%);
 }
 
-/* Painéis e cards translúcidos em camadas Liquid Glass */
+/* Painéis e cards translúcidos em vidro pérola limpo */
 .theme-ios .bg-card {
   background: linear-gradient(
-    158deg,
-    rgba(232, 246, 255, 0.62) 0%,
-    rgba(196, 224, 242, 0.46) 60%,
-    rgba(204, 229, 236, 0.50) 100%
+    160deg,
+    rgba(255, 255, 255, 0.80) 0%,
+    rgba(247, 249, 253, 0.68) 100%
   ) !important;
-  -webkit-backdrop-filter: saturate(175%) blur(26px);
-  backdrop-filter: saturate(175%) blur(26px);
-  border-color: rgba(255, 255, 255, 0.60) !important;
+  -webkit-backdrop-filter: saturate(190%) blur(28px);
+  backdrop-filter: saturate(190%) blur(28px);
+  border-color: rgba(255, 255, 255, 0.88) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.80),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.20),
-    0 18px 42px -22px rgba(11, 35, 58, 0.28);
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.40),
+    0 16px 40px -22px rgba(15, 23, 42, 0.16);
 }
 
 .theme-ios .bg-popover,
 .theme-ios [role="dialog"] {
   background: linear-gradient(
-    160deg,
-    rgba(236, 247, 255, 0.84) 0%,
-    rgba(210, 232, 246, 0.78) 100%
+    162deg,
+    rgba(252, 253, 255, 0.92) 0%,
+    rgba(245, 248, 253, 0.86) 100%
   ) !important;
-  -webkit-backdrop-filter: saturate(190%) blur(34px);
-  backdrop-filter: saturate(190%) blur(34px);
-  border: 1px solid rgba(255, 255, 255, 0.68) !important;
+  -webkit-backdrop-filter: saturate(200%) blur(40px);
+  backdrop-filter: saturate(200%) blur(40px);
+  border: 1px solid rgba(255, 255, 255, 0.90) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.86),
-    0 28px 64px -20px rgba(8, 30, 52, 0.36);
+    inset 0 1px 0 #ffffff,
+    0 28px 64px -20px rgba(15, 23, 42, 0.24);
 }
 
-/* Blocos internos estilo tiles translúcidos da Central de Controle macOS */
+/* Banner "Tema do dia" no Dashboard — vidro Apple Blue / Índigo luminoso */
+.theme-ios .dashboard-hero-banner {
+  background:
+    radial-gradient(110% 130% at 92% 6%, rgba(164, 214, 255, 0.44) 0%, transparent 52%),
+    radial-gradient(85% 120% at 8% 96%, rgba(152, 146, 255, 0.36) 0%, transparent 56%),
+    linear-gradient(135deg, rgba(0, 113, 227, 0.92) 0%, rgba(32, 122, 244, 0.86) 46%, rgba(88, 86, 214, 0.90) 100%) !important;
+  -webkit-backdrop-filter: saturate(190%) blur(28px);
+  backdrop-filter: saturate(190%) blur(28px);
+  border: 1px solid rgba(255, 255, 255, 0.48) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.58),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.16),
+    0 24px 52px -20px rgba(0, 82, 180, 0.42) !important;
+}
+
+.theme-ios .dashboard-hero-cta {
+  background: rgba(255, 255, 255, 0.96) !important;
+  color: #0055b8 !important;
+  border: 1px solid rgba(255, 255, 255, 0.92) !important;
+  border-radius: 9999px !important;
+  box-shadow:
+    0 10px 24px -10px rgba(0, 42, 102, 0.42),
+    inset 0 1px 0 #ffffff !important;
+}
+
+.theme-ios .dashboard-hero-cta:hover {
+  background: #ffffff !important;
+  color: #004494 !important;
+}
+
+/* Molduras escuras de capa e cabeçalhos de modal em vidro slate-índigo */
+.theme-ios .media-cover-frame,
+.theme-ios .media-modal-hero {
+  background: linear-gradient(145deg, rgba(22, 34, 58, 0.82) 0%, rgba(16, 24, 44, 0.90) 100%) !important;
+}
+
+/* Blocos internos estilo tertiarySystemFill neutro da Apple */
 .theme-ios .bg-secondary\/20,
 .theme-ios .bg-secondary\/25,
 .theme-ios .bg-secondary\/30,
@@ -359,58 +394,58 @@
 .theme-ios .bg-secondary\/70,
 .theme-ios .bg-background\/50,
 .theme-ios .bg-background\/60 {
-  background: rgba(118, 158, 188, 0.22) !important;
-  border-color: rgba(255, 255, 255, 0.45) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  background: rgba(118, 128, 148, 0.10) !important;
+  border-color: rgba(255, 255, 255, 0.68) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.62);
 }
 
-/* Campos de busca e inputs brancos brilhantes estilo macOS */
+/* Campos de busca e inputs em branco pérola Apple */
 .theme-ios input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 .theme-ios textarea {
-  background: rgba(255, 255, 255, 0.82) !important;
-  border-color: rgba(255, 255, 255, 0.90) !important;
-  color: #0d1d2d !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: rgba(29, 29, 31, 0.08) !important;
+  color: #1d1d1f !important;
   box-shadow:
-    inset 0 1px 2px rgba(15, 42, 68, 0.08),
-    0 1px 0 rgba(255, 255, 255, 0.65);
+    inset 0 1px 2px rgba(15, 23, 42, 0.05),
+    0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
 .theme-ios input::placeholder,
 .theme-ios textarea::placeholder {
-  color: #4d6b86 !important;
+  color: #6e7280 !important;
 }
 
-/* Botões principais em pílula azul brilhante (Done / Nova redação) */
+/* Botões principais em pílula Apple System Blue */
 .theme-ios button.bg-primary,
 .theme-ios a.bg-primary {
-  background: linear-gradient(180deg, #2194ff 0%, #006ee6 100%) !important;
+  background: linear-gradient(180deg, #1a86f5 0%, #0066d6 100%) !important;
   color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 8px 20px -6px rgba(0, 108, 230, 0.50);
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 8px 20px -8px rgba(0, 102, 214, 0.48);
 }
 
 .theme-ios button.bg-primary:hover,
 .theme-ios a.bg-primary:hover {
-  background: linear-gradient(180deg, #339eff 0%, #0077f5 100%) !important;
+  background: linear-gradient(180deg, #2b92ff 0%, #0071e3 100%) !important;
 }
 
-/* Sliders / barras de progresso estilo Display & Sound do macOS */
+/* Barras de progresso estilo sliders do macOS/iOS */
 .theme-ios [role="progressbar"] {
-  background: rgba(16, 48, 76, 0.18) !important;
-  box-shadow: inset 0 1px 2px rgba(12, 34, 54, 0.16);
+  background: rgba(29, 29, 31, 0.10) !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
 .theme-ios [role="progressbar"] > div {
-  background: linear-gradient(90deg, #007aff 0%, #48a7ff 100%) !important;
-  box-shadow: 0 0 10px rgba(0, 122, 255, 0.35);
+  background: linear-gradient(90deg, #0071e3 0%, #5856d6 100%) !important;
+  box-shadow: 0 0 10px rgba(0, 113, 227, 0.30);
 }
 
 /* Switch verde clássico da Apple */
 .theme-ios [role="switch"] {
-  background-color: rgba(120, 150, 178, 0.35) !important;
-  box-shadow: inset 0 1px 2px rgba(12, 34, 54, 0.16);
+  background-color: rgba(120, 128, 144, 0.28) !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.12);
 }
 
 .theme-ios [role="switch"][data-state="checked"] {
@@ -420,15 +455,15 @@
 
 /* Títulos em fundo aberto sobre o papel de parede ganham halo sutil de leitura */
 .theme-ios main h1 {
-  color: #091826;
-  text-shadow: 0 1px 18px rgba(255, 255, 255, 0.55);
+  color: #111827;
+  text-shadow: 0 1px 20px rgba(255, 255, 255, 0.72);
 }
 
 .theme-ios .card-interactive:hover {
-  border-color: rgba(255, 255, 255, 0.85) !important;
+  border-color: rgba(255, 255, 255, 0.96) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    0 22px 46px -18px rgba(8, 42, 74, 0.34);
+    inset 0 1px 0 #ffffff,
+    0 22px 44px -18px rgba(15, 23, 42, 0.20);
 }
 
 @layer base {
@@ -523,7 +558,7 @@ html.vt-theme-active.vt-theme-circle::view-transition-new(root) {
 
 /* Entrando no Apple Glass (macOS/iOS Tahoe Wake) */
 html.vt-theme-active.vt-theme-ios-enter::view-transition {
-  background: linear-gradient(145deg, #8abce0 0%, #c8e5f7 55%, #b9dfe0 100%);
+  background: linear-gradient(145deg, #dce8f5 0%, #eef2f8 55%, #e6ebf6 100%);
 }
 
 html.vt-theme-active.vt-theme-ios-enter::view-transition-old(root) {

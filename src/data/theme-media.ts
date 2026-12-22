@@ -25,7 +25,7 @@ export const THEME_MEDIA: Record<number, ThemeMediaInfo> = {
     },
   },
   2: {
-    themeImage: "https://images.unsplash.com/photo-1677442136019-21780efad99a?auto=format&fit=crop&w=1200&q=80",
+    themeImage: "/themes/ai-regulation.jpg",
     themeTag: "Tecnologia & Inteligência Artificial",
     themeAccent: "from-rose-900/90 to-stone-950/90",
     repertoryImages: {
@@ -55,7 +55,7 @@ export const THEME_MEDIA: Record<number, ThemeMediaInfo> = {
     repertoryImages: {
       "Acordo de Paris e COP 30": "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=800&q=80",
       "Ideias para Adiar o Fim do Mundo": "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=800&q=80",
-      "Greenwashing (Maquiagem Verde)": "https://images.unsplash.com/photo-1509391365360-2e959784a276?auto=format&fit=crop&w=800&q=80",
+      "Greenwashing (Maquiagem Verde)": "/themes/greenwashing.jpg",
       "Política Nacional de Meio Ambiente": constituicaoImage,
       "Ilha das Flores": cinemaImage,
     },
@@ -69,7 +69,7 @@ export const THEME_MEDIA: Record<number, ThemeMediaInfo> = {
       "Quarto de Despejo": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=800&q=80",
       "Parasita": cinemaImage,
       "Arquitetura Hostil": "https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=800&q=80",
-      "Reforma Urbana de Pereira Passos (Bota-Abaixo)": "https://images.unsplash.com/photo-1477959858617-67f30bc75b82?auto=format&fit=crop&w=800&q=80",
+      "Reforma Urbana de Pereira Passos (Bota-Abaixo)": "/themes/reforma-urbana.jpg",
     },
   },
   6: {
@@ -145,11 +145,11 @@ export const THEME_MEDIA: Record<number, ThemeMediaInfo> = {
     },
   },
   12: {
-    themeImage: "https://images.unsplash.com/photo-1517649763962-0c623266ddc0?auto=format&fit=crop&w=1200&q=80",
+    themeImage: "/themes/urban-mobility.jpg",
     themeTag: "Mobilidade Urbana & Cidade",
     themeAccent: "from-cyan-700/90 to-blue-950/90",
     repertoryImages: {
-      "O Direito à Cidade": "https://images.unsplash.com/photo-1477959858617-67f30bc75b82?auto=format&fit=crop&w=800&q=80",
+      "O Direito à Cidade": "/themes/reforma-urbana.jpg",
       "Rodoviarismo de Juscelino Kubitschek": "https://images.unsplash.com/photo-1506521781263-d8422e82f27a?auto=format&fit=crop&w=800&q=80",
       "Gentrificação": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80",
       "Política Nacional de Mobilidade Urbana": "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80",
