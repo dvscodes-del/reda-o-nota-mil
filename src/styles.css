@@ -348,9 +348,11 @@
     0 28px 64px -20px rgba(15, 23, 42, 0.24);
 }
 
-/* Banner "Tema do dia" no Dashboard — vidro Apple Blue / Índigo luminoso */
-.theme-ios .dashboard-hero-banner {
-  background:
+/* Banner "Tema do dia" no Dashboard e Perfil — vidro Apple Blue / Índigo luminoso */
+html.theme-ios .dashboard-hero-banner,
+html[data-theme="ios"] .dashboard-hero-banner {
+  background-color: #0071e3 !important;
+  background-image:
     radial-gradient(110% 130% at 92% 6%, rgba(164, 214, 255, 0.44) 0%, transparent 52%),
     radial-gradient(85% 120% at 8% 96%, rgba(152, 146, 255, 0.36) 0%, transparent 56%),
     linear-gradient(135deg, rgba(0, 113, 227, 0.92) 0%, rgba(32, 122, 244, 0.86) 46%, rgba(88, 86, 214, 0.90) 100%) !important;
@@ -363,8 +365,9 @@
     0 24px 52px -20px rgba(0, 82, 180, 0.42) !important;
 }
 
-.theme-ios .dashboard-hero-cta {
-  background: rgba(255, 255, 255, 0.96) !important;
+html.theme-ios .dashboard-hero-cta,
+html[data-theme="ios"] .dashboard-hero-cta {
+  background-color: rgba(255, 255, 255, 0.96) !important;
   color: #0055b8 !important;
   border: 1px solid rgba(255, 255, 255, 0.92) !important;
   border-radius: 9999px !important;
@@ -373,8 +376,9 @@
     inset 0 1px 0 #ffffff !important;
 }
 
-.theme-ios .dashboard-hero-cta:hover {
-  background: #ffffff !important;
+html.theme-ios .dashboard-hero-cta:hover,
+html[data-theme="ios"] .dashboard-hero-cta:hover {
+  background-color: #ffffff !important;
   color: #004494 !important;
 }
 

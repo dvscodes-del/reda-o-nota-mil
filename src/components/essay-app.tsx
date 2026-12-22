@@ -1457,7 +1457,8 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
   const { preferences } = useUserPreferences();
   const { user } = useAuth();
   const { stats: essayStats, essays } = useEssays();
-  const { chartStyle, setChartStyle, showChartGoalLine, reducedMotion } = useTheme();
+  const { chartStyle, setChartStyle, showChartGoalLine, reducedMotion, resolvedTheme } = useTheme();
+  const isIosTheme = resolvedTheme === "ios";
   const targetScoreNum = preferences?.targetScore ? parseInt(preferences.targetScore, 10) : 900;
 
   const [replayTick, setReplayTick] = useState(0);
@@ -1622,11 +1623,30 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
       />
 
       {/* Proposta do Dia — Banner Preto Editorial Moderno (vidro azul/índigo no Apple Glass) */}
-      <section className="dashboard-hero-banner animate-card-rise relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#18181b] via-[#111113] to-[#09090b] text-white p-6 sm:p-8 md:p-9 shadow-lg shadow-black/20 transition-shadow duration-300 hover:shadow-xl hover:shadow-black/30">
+      <section
+        className={`dashboard-hero-banner animate-card-rise relative overflow-hidden rounded-3xl border text-white p-6 sm:p-8 md:p-9 transition-shadow duration-300 ${
+          isIosTheme
+            ? "border-white/50 shadow-[0_24px_52px_-20px_rgba(0,82,180,0.42)] hover:shadow-[0_28px_60px_-20px_rgba(0,82,180,0.52)] backdrop-blur-2xl"
+            : "border-white/10 bg-gradient-to-br from-[#18181b] via-[#111113] to-[#09090b] shadow-lg shadow-black/20 hover:shadow-xl hover:shadow-black/30"
+        }`}
+        style={
+          isIosTheme
+            ? {
+                backgroundColor: "#0071e3",
+                backgroundImage:
+                  "radial-gradient(110% 130% at 92% 6%, rgba(164, 214, 255, 0.44) 0%, transparent 52%), radial-gradient(85% 120% at 8% 96%, rgba(152, 146, 255, 0.38) 0%, transparent 56%), linear-gradient(135deg, rgba(0, 113, 227, 0.92) 0%, rgba(32, 122, 244, 0.86) 46%, rgba(88, 86, 214, 0.90) 100%)",
+              }
+            : undefined
+        }
+      >
         <div className="pointer-events-none absolute inset-0 editorial-dots opacity-45" />
         <div
-          className="animate-hero-float pointer-events-none absolute -top-20 -right-20 size-72 rounded-full opacity-20 blur-3xl"
-          style={{ background: "radial-gradient(circle, #e4e4e7 0%, transparent 70%)" }}
+          className="animate-hero-float pointer-events-none absolute -top-20 -right-20 size-72 rounded-full opacity-25 blur-3xl"
+          style={{
+            background: isIosTheme
+              ? "radial-gradient(circle, rgba(255,255,255,0.68) 0%, transparent 70%)"
+              : "radial-gradient(circle, #e4e4e7 0%, transparent 70%)",
+          }}
         />
         <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl space-y-3">
@@ -1650,7 +1670,20 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
           <div className="shrink-0">
             <Button
               onClick={() => goTo("laboratorio")}
-              className="dashboard-hero-cta group h-11 rounded-xl bg-white text-zinc-950 hover:bg-zinc-100 font-semibold px-5 gap-2 shadow-sm hover:shadow-md"
+              className={`dashboard-hero-cta group h-11 font-semibold px-5 gap-2 shadow-sm hover:shadow-md ${
+                isIosTheme
+                  ? "rounded-full bg-white text-[#0055b8] hover:bg-white border border-white/90"
+                  : "rounded-xl bg-white text-zinc-950 hover:bg-zinc-100"
+              }`}
+              style={
+                isIosTheme
+                  ? {
+                      backgroundColor: "rgba(255, 255, 255, 0.96)",
+                      color: "#0055b8",
+                      borderRadius: "9999px",
+                    }
+                  : undefined
+              }
             >
               <PenLine className="size-4 transition-transform duration-200 group-hover:-rotate-6" />
               Começar redação

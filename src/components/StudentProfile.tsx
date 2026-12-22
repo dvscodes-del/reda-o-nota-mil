@@ -8,6 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { SafeAvatar } from "./SafeAvatar";
 import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
 import { useUserPreferences } from "@/context/UserPreferencesContext";
 import { useEssays } from "@/context/EssaysContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -47,6 +48,8 @@ export function StudentProfile({
 }) {
   const { preferences, updateAvatar } = useUserPreferences();
   const { user } = useAuth();
+  const { resolvedTheme } = useTheme();
+  const isIosTheme = resolvedTheme === "ios";
   const { stats: essayStats } = useEssays();
   
   const [searchQuery, setSearchQuery] = useState("");
@@ -477,11 +480,30 @@ export function StudentProfile({
         )}
       </div>
 
-      <div className="animate-card-rise relative z-0 mb-8 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#18181b] via-[#111113] to-[#09090b] p-6 md:p-9 text-white shadow-lg shadow-black/20">
+      <div
+        className={`dashboard-hero-banner animate-card-rise relative z-0 mb-8 overflow-hidden rounded-3xl border p-6 md:p-9 text-white ${
+          isIosTheme
+            ? "border-white/50 shadow-[0_24px_52px_-20px_rgba(0,82,180,0.42)] backdrop-blur-2xl"
+            : "border-white/10 bg-gradient-to-br from-[#18181b] via-[#111113] to-[#09090b] shadow-lg shadow-black/20"
+        }`}
+        style={
+          isIosTheme
+            ? {
+                backgroundColor: "#0071e3",
+                backgroundImage:
+                  "radial-gradient(110% 130% at 92% 6%, rgba(164, 214, 255, 0.44) 0%, transparent 52%), radial-gradient(85% 120% at 8% 96%, rgba(152, 146, 255, 0.38) 0%, transparent 56%), linear-gradient(135deg, rgba(0, 113, 227, 0.92) 0%, rgba(32, 122, 244, 0.86) 46%, rgba(88, 86, 214, 0.90) 100%)",
+              }
+            : undefined
+        }
+      >
         <div className="pointer-events-none absolute inset-0 editorial-dots opacity-45" />
         <div
-          className="animate-hero-float pointer-events-none absolute -top-20 -right-16 size-64 rounded-full opacity-20 blur-3xl"
-          style={{ background: "radial-gradient(circle, #e4e4e7 0%, transparent 70%)" }}
+          className="animate-hero-float pointer-events-none absolute -top-20 -right-16 size-64 rounded-full opacity-25 blur-3xl"
+          style={{
+            background: isIosTheme
+              ? "radial-gradient(circle, rgba(255,255,255,0.68) 0%, transparent 70%)"
+              : "radial-gradient(circle, #e4e4e7 0%, transparent 70%)",
+          }}
         />
         <div className="relative z-10 flex flex-col md:flex-row gap-6 items-center md:items-end">
           {/* Avatar com ação de troca de foto */}
