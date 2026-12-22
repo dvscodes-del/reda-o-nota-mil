@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 export type ThemeMode = "light" | "dark" | "ios" | "system";
@@ -125,6 +125,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return saved === null ? true : saved === "true";
   });
 
+  const transitionIdRef = useRef(0);
+
   const resolvedTheme: ResolvedTheme = theme === "system" ? systemTheme : theme;
 
   // Escuta mudanças no tema do sistema operacional
@@ -185,13 +187,37 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ? origin.clientY
           : 32;
 
+      const isEnteringIos = nextResolved === "ios";
+      const isExitingIos = resolvedTheme === "ios" && nextResolved !== "ios";
+      const rootEl = document.documentElement;
+      const clearTransitionClasses = () => {
+        rootEl.classList.remove(
+          "vt-theme-active",
+          "vt-theme-circle",
+          "vt-theme-ios-enter",
+          "vt-theme-ios-exit",
+          "theme-transitioning",
+          "theme-transitioning-ios"
+        );
+      };
+
+      const currentTransitionId = ++transitionIdRef.current;
+
       if (!prefersReduced && typeof docAny.startViewTransition === "function") {
         const endRadius = Math.hypot(
           Math.max(x, window.innerWidth - x),
           Math.max(y, window.innerHeight - y)
         );
 
-        document.documentElement.classList.add("vt-theme-active");
+        clearTransitionClasses();
+        rootEl.classList.add("vt-theme-active");
+        if (isEnteringIos) {
+          rootEl.classList.add("vt-theme-ios-enter");
+        } else if (isExitingIos) {
+          rootEl.classList.add("vt-theme-ios-exit");
+        } else {
+          rootEl.classList.add("vt-theme-circle");
+        }
 
         const transition = docAny.startViewTransition(() => {
           flushSync(() => {
@@ -202,35 +228,153 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
         transition.ready
           .then(() => {
-            document.documentElement.animate(
-              {
-                clipPath: [
-                  `circle(0px at ${x}px ${y}px)`,
-                  `circle(${endRadius}px at ${x}px ${y}px)`,
+            if (isEnteringIos) {
+              // Efeito macOS/iOS Liquid Glass Wake: foco óptico, profundidade e brilho suave
+              rootEl.animate(
+                [
+                  {
+                    opacity: 1,
+                    transform: "scale(1)",
+                    filter: "blur(0px) saturate(1) brightness(1)",
+                  },
+                  {
+                    opacity: 0,
+                    transform: "scale(0.955)",
+                    filter: "blur(12px) saturate(0.84) brightness(0.95)",
+                  },
                 ],
-              },
-              {
-                duration: 520,
-                easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-                pseudoElement: "::view-transition-new(root)",
-              }
-            );
+                {
+                  duration: 620,
+                  easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                  fill: "forwards",
+                  pseudoElement: "::view-transition-old(root)",
+                }
+              );
+              rootEl.animate(
+                [
+                  {
+                    opacity: 0,
+                    transform: "scale(1.055)",
+                    filter: "blur(24px) brightness(1.09) saturate(1.32)",
+                    borderRadius: "28px",
+                  },
+                  {
+                    offset: 0.42,
+                    opacity: 0.94,
+                    transform: "scale(1.014)",
+                    filter: "blur(7px) brightness(1.04) saturate(1.14)",
+                    borderRadius: "12px",
+                  },
+                  {
+                    opacity: 1,
+                    transform: "scale(1)",
+                    filter: "blur(0px) brightness(1) saturate(1)",
+                    borderRadius: "0px",
+                  },
+                ],
+                {
+                  duration: 720,
+                  easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+                  fill: "forwards",
+                  pseudoElement: "::view-transition-new(root)",
+                }
+              );
+            } else if (isExitingIos) {
+              // Saída estilo iOS/macOS Sheet Dismiss: camada de vidro dissolve para o canvas nítido
+              rootEl.animate(
+                [
+                  {
+                    opacity: 1,
+                    transform: "scale(1)",
+                    filter: "blur(0px) brightness(1)",
+                    borderRadius: "0px",
+                  },
+                  {
+                    opacity: 0,
+                    transform: "scale(1.04)",
+                    filter: "blur(18px) brightness(1.05)",
+                    borderRadius: "26px",
+                  },
+                ],
+                {
+                  duration: 520,
+                  easing: "cubic-bezier(0.32, 0.72, 0, 1)",
+                  fill: "forwards",
+                  pseudoElement: "::view-transition-old(root)",
+                }
+              );
+              rootEl.animate(
+                [
+                  {
+                    opacity: 0.38,
+                    transform: "scale(0.972)",
+                    filter: "blur(6px) brightness(0.96)",
+                  },
+                  {
+                    opacity: 1,
+                    transform: "scale(1)",
+                    filter: "blur(0px) brightness(1)",
+                  },
+                ],
+                {
+                  duration: 560,
+                  easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+                  fill: "forwards",
+                  pseudoElement: "::view-transition-new(root)",
+                }
+              );
+            } else {
+              // Branco <-> Preto: ripple circular refinado com leve profundidade no fundo
+              rootEl.animate(
+                [
+                  { transform: "scale(1)", filter: "brightness(1)" },
+                  { transform: "scale(0.986)", filter: "brightness(0.93)" },
+                ],
+                {
+                  duration: 560,
+                  easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+                  fill: "forwards",
+                  pseudoElement: "::view-transition-old(root)",
+                }
+              );
+              rootEl.animate(
+                {
+                  clipPath: [
+                    `circle(0px at ${x}px ${y}px)`,
+                    `circle(${endRadius}px at ${x}px ${y}px)`,
+                  ],
+                },
+                {
+                  duration: 560,
+                  easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+                  fill: "forwards",
+                  pseudoElement: "::view-transition-new(root)",
+                }
+              );
+            }
           })
           .catch(() => {});
 
         transition.finished
           .finally(() => {
-            document.documentElement.classList.remove("vt-theme-active");
+            if (transitionIdRef.current === currentTransitionId) {
+              clearTransitionClasses();
+            }
           })
           .catch(() => {});
       } else {
-        // Fallback suave de interpolação de cores
-        document.documentElement.classList.add("theme-transitioning");
+        // Fallback suave de interpolação de cores e blur
+        clearTransitionClasses();
+        rootEl.classList.add(
+          isEnteringIos || isExitingIos ? "theme-transitioning-ios" : "theme-transitioning"
+        );
         setThemeState(next);
         applyDomTheme(nextResolved);
         window.setTimeout(() => {
-          document.documentElement.classList.remove("theme-transitioning");
-        }, 420);
+          if (transitionIdRef.current === currentTransitionId) {
+            clearTransitionClasses();
+          }
+        }, isEnteringIos || isExitingIos ? 620 : 420);
       }
     },
     [resolvedTheme, reducedMotion]

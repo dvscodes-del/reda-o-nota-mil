@@ -495,21 +495,56 @@
 }
 
 /* ============================================================
-   Transição Circular Suave de Tema (Branco ↔ Preto)
+   Transições de Tema:
+   - Branco ↔ Preto: ripple circular suave com leve profundidade
+   - Apple Glass (macOS/iOS): Wake/Dissolve óptico Liquid Glass
    ============================================================ */
+
+html.vt-theme-active::view-transition-group(root) {
+  overflow: hidden;
+  animation: none;
+}
 
 html.vt-theme-active::view-transition-old(root),
 html.vt-theme-active::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
+  transform-origin: center center;
+  will-change: transform, opacity, filter;
 }
 
-html.vt-theme-active::view-transition-old(root) {
+html.vt-theme-active.vt-theme-circle::view-transition-old(root) {
   z-index: 1;
 }
 
-html.vt-theme-active::view-transition-new(root) {
+html.vt-theme-active.vt-theme-circle::view-transition-new(root) {
   z-index: 9999;
+}
+
+/* Entrando no Apple Glass (macOS/iOS Tahoe Wake) */
+html.vt-theme-active.vt-theme-ios-enter::view-transition {
+  background: linear-gradient(145deg, #8abce0 0%, #c8e5f7 55%, #b9dfe0 100%);
+}
+
+html.vt-theme-active.vt-theme-ios-enter::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.vt-theme-active.vt-theme-ios-enter::view-transition-new(root) {
+  z-index: 9999;
+  overflow: hidden;
+  box-shadow: 0 32px 90px rgba(8, 34, 58, 0.28);
+}
+
+/* Saindo do Apple Glass (iOS/macOS Sheet Dismiss) */
+html.vt-theme-active.vt-theme-ios-exit::view-transition-new(root) {
+  z-index: 1;
+}
+
+html.vt-theme-active.vt-theme-ios-exit::view-transition-old(root) {
+  z-index: 9999;
+  overflow: hidden;
+  box-shadow: 0 28px 80px rgba(8, 34, 58, 0.24);
 }
 
 html.theme-transitioning,
@@ -521,6 +556,189 @@ html.theme-transitioning *::after {
     border-color 360ms ease,
     color 300ms ease,
     box-shadow 360ms ease !important;
+}
+
+html.theme-transitioning-ios,
+html.theme-transitioning-ios *,
+html.theme-transitioning-ios *::before,
+html.theme-transitioning-ios *::after {
+  transition:
+    background-color 540ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 540ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 540ms cubic-bezier(0.16, 1, 0.3, 1),
+    backdrop-filter 540ms cubic-bezier(0.16, 1, 0.3, 1),
+    -webkit-backdrop-filter 540ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 540ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+/* ============================================================
+   Sistema de Movimento Exclusivo Apple Glass (macOS / iOS)
+   Curvas fluidas ProMotion: foco óptico, molas táteis e Dock.
+   ============================================================ */
+
+.theme-ios {
+  --apple-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --apple-bounce: cubic-bezier(0.34, 1.48, 0.64, 1);
+  --apple-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes iosViewEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.976);
+    filter: blur(10px) saturate(1.12);
+  }
+  58% {
+    opacity: 1;
+    filter: blur(1.5px) saturate(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes iosCardRise {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.968);
+    filter: blur(6px);
+  }
+  65% {
+    opacity: 1;
+    filter: blur(0.6px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes iosTabIn {
+  0% {
+    opacity: 0;
+    transform: translateX(10px) scale(0.985);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes iosNavPillPop {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.72;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes iosSheetIn {
+  0% {
+    opacity: 0;
+    scale: 0.94;
+    filter: blur(10px);
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+    filter: none;
+  }
+}
+
+.theme-ios .animate-view-enter {
+  animation: iosViewEnter 440ms var(--apple-spring) both;
+}
+
+.theme-ios .animate-card-rise {
+  animation: iosCardRise 460ms var(--apple-spring) both;
+  animation-delay: calc(var(--stagger, 0) * 38ms);
+}
+
+.theme-ios .animate-tab-in {
+  animation: iosTabIn 360ms var(--apple-sheet) both;
+}
+
+.theme-ios .app-nav-item {
+  transition:
+    transform 240ms var(--apple-spring),
+    background-color 220ms var(--apple-sheet),
+    border-color 220ms var(--apple-sheet),
+    box-shadow 260ms var(--apple-spring),
+    color 180ms ease;
+}
+
+.theme-ios .app-nav-item:hover .app-nav-icon-wrap {
+  transform: scale(1.16) translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.56),
+    0 5px 12px rgba(10, 32, 54, 0.24);
+}
+
+.theme-ios .app-nav-item[data-active="true"] {
+  animation: iosNavPillPop 280ms var(--apple-bounce) both;
+}
+
+.theme-ios .app-nav-item[data-active="true"] .app-nav-icon-wrap {
+  transform: scale(1.06);
+}
+
+.theme-ios .app-nav-icon-wrap {
+  transition:
+    transform 260ms var(--apple-bounce),
+    box-shadow 240ms var(--apple-spring);
+}
+
+.theme-ios .card-interactive {
+  transition:
+    transform 320ms var(--apple-spring),
+    box-shadow 320ms var(--apple-spring),
+    border-color 240ms ease,
+    background-color 240ms ease;
+}
+
+.theme-ios .card-interactive:hover {
+  transform: translateY(-3px) scale(1.006);
+}
+
+.theme-ios .card-interactive:active {
+  transform: translateY(-0.5px) scale(0.992);
+  transition-duration: 140ms;
+}
+
+.theme-ios button:not(:disabled):not(.card-interactive):not(.app-nav-item),
+.theme-ios [role="button"]:not([aria-disabled="true"]):not(.card-interactive),
+.theme-ios .btn-tactile:not(.app-nav-item) {
+  transition:
+    transform 280ms var(--apple-bounce),
+    box-shadow 240ms var(--apple-spring),
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 180ms ease;
+}
+
+.theme-ios button:active:not(:disabled):not(.card-interactive):not(.app-nav-item),
+.theme-ios [role="button"]:active:not([aria-disabled="true"]):not(.card-interactive),
+.theme-ios .btn-tactile:active:not(:disabled):not(.app-nav-item) {
+  transform: scale(0.955);
+  transition-duration: 100ms;
+}
+
+.theme-ios .app-nav-item:active {
+  transform: scale(0.972);
+  transition-duration: 100ms;
+}
+
+.theme-ios [role="dialog"] {
+  animation: iosSheetIn 320ms var(--apple-sheet) both;
 }
 
 /* ============================================================
@@ -888,14 +1106,23 @@ html[data-reduced-motion="true"] .animate-tab-in,
 html[data-reduced-motion="true"] .animate-heart-pop,
 html[data-reduced-motion="true"] .animate-hero-float,
 html[data-reduced-motion="true"] .animate-ring-glow,
-html[data-reduced-motion="true"] .progress-sheen::after {
+html[data-reduced-motion="true"] .progress-sheen::after,
+html[data-reduced-motion="true"].theme-ios .app-nav-item[data-active="true"],
+html[data-reduced-motion="true"].theme-ios [role="dialog"] {
   animation: none !important;
 }
 
 html[data-reduced-motion="true"] .card-interactive,
 html[data-reduced-motion="true"] .btn-tactile,
-html[data-reduced-motion="true"] .row-interactive {
+html[data-reduced-motion="true"] .row-interactive,
+html[data-reduced-motion="true"].theme-ios .app-nav-item,
+html[data-reduced-motion="true"].theme-ios .app-nav-icon-wrap {
   transition: none !important;
+}
+
+html[data-reduced-motion="true"].theme-ios .card-interactive:hover,
+html[data-reduced-motion="true"].theme-ios .app-nav-item:hover .app-nav-icon-wrap {
+  transform: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -909,18 +1136,23 @@ html[data-reduced-motion="true"] .row-interactive {
   .animate-heart-pop,
   .animate-hero-float,
   .animate-ring-glow,
-  .progress-sheen::after {
+  .progress-sheen::after,
+  .theme-ios .app-nav-item[data-active="true"],
+  .theme-ios [role="dialog"] {
     animation: none !important;
   }
 
   .card-interactive,
   .btn-tactile,
-  .row-interactive {
+  .row-interactive,
+  .theme-ios .app-nav-item,
+  .theme-ios .app-nav-icon-wrap {
     transition: none !important;
   }
 
   .card-interactive:hover,
-  .btn-tactile:hover:not(:disabled) {
+  .btn-tactile:hover:not(:disabled),
+  .theme-ios .app-nav-item:hover .app-nav-icon-wrap {
     transform: none;
   }
 }
