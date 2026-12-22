@@ -6,13 +6,13 @@ import {
   Code2,
   FileText,
   GraduationCap,
+  Laptop,
   LogOut,
   Monitor,
   Moon,
   Palette,
   RotateCcw,
   Save,
-  Smartphone,
   Sparkles,
   Sun,
   TrendingUp,
@@ -60,7 +60,7 @@ export function ThemeQuickToggle({
   const isDark = resolvedTheme === "dark";
   const isIos = resolvedTheme === "ios";
   const nextLabel = isDark
-    ? "Mudar para tema iOS (iPhone)"
+    ? "Mudar para tema Apple Glass (macOS/iOS)"
     : isIos
     ? "Mudar para tema branco (Claro)"
     : "Mudar para tema preto (Escuro)";
@@ -90,7 +90,7 @@ export function ThemeQuickToggle({
             isDark ? "scale-100 rotate-0 opacity-100" : "scale-0 rotate-90 opacity-0"
           )}
         />
-        <Smartphone
+        <Laptop
           className={cn(
             "absolute size-4 text-[#007aff] transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
             isIos ? "scale-100 rotate-0 opacity-100" : "scale-0 rotate-90 opacity-0"
@@ -99,7 +99,7 @@ export function ThemeQuickToggle({
       </span>
       {showLabel && (
         <span className="truncate">
-          {isDark ? "Tema Preto" : isIos ? "Tema iOS" : "Tema Branco"}
+          {isDark ? "Tema Preto" : isIos ? "Tema Glass" : "Tema Branco"}
         </span>
       )}
     </button>
@@ -232,9 +232,9 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
     },
     {
       id: "ios",
-      title: "iOS (iPhone)",
-      subtitle: "Interface estilo Apple iOS com vidro fosco, azul sistema e cantos suaves",
-      icon: Smartphone,
+      title: "Apple Glass (macOS/iOS)",
+      subtitle: "Vidro líquido translúcido estilo MacBook/iOS com wallpaper, ícones coloridos e barra flutuante",
+      icon: Laptop,
     },
     {
       id: "system",
@@ -287,7 +287,7 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
             Configurações
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Alterne entre os temas Branco, Preto e iOS (iPhone) com transição suave, ajuste sua folha de redação e mantenha suas metas em dia.
+            Alterne entre os temas Branco, Preto e Apple Glass (macOS/iOS) com transição suave, ajuste sua folha de redação e mantenha suas metas em dia.
           </p>
         </div>
 
@@ -312,7 +312,7 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
               {resolvedTheme === "dark"
                 ? "Preto (Escuro)"
                 : resolvedTheme === "ios"
-                ? "iOS (iPhone)"
+                ? "Apple Glass (macOS/iOS)"
                 : "Branco (Claro)"}
             </strong>
           </span>
@@ -333,7 +333,7 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
               {resolvedTheme === "dark" ? (
                 <Moon className="size-5" />
               ) : resolvedTheme === "ios" ? (
-                <Smartphone className="size-5 text-[#007aff]" />
+                <Laptop className="size-5 text-[#007aff]" />
               ) : (
                 <Sun className="size-5 text-amber-500" />
               )}
@@ -421,29 +421,54 @@ export function SettingsSection({ onGoToProfile, onSignOut }: SettingsSectionPro
                   )}
 
                   {opt.id === "ios" && (
-                    <div className="flex h-full flex-col bg-[#f2f2f7] p-2.5 text-[#1c1c1e]">
-                      <div className="mb-2 flex items-center justify-between">
-                        <span className="text-[8px] font-bold tracking-tight text-[#1c1c1e]">9:41</span>
-                        <span className="h-2 w-10 rounded-full bg-[#1c1c1e]" />
-                        <span className="h-2.5 w-6 rounded-full bg-[#34c759] p-0.5 flex justify-end items-center">
-                          <span className="size-1.5 rounded-full bg-white" />
-                        </span>
-                      </div>
-                      <div className="grid flex-1 grid-cols-2 gap-2">
-                        <div className="rounded-xl border border-black/8 bg-white/95 p-2 shadow-2xs flex flex-col justify-between">
-                          <div className="h-1.5 w-10 rounded-full bg-[#007aff] mb-1" />
-                          <div className="space-y-1">
-                            <div className="h-1.5 w-12 rounded-full bg-black/75" />
-                            <div className="h-1.5 w-8 rounded-full bg-black/25" />
+                    <div
+                      className="relative flex h-full gap-1.5 overflow-hidden bg-cover bg-center p-2 text-[#102030]"
+                      style={{ backgroundImage: 'url("/wallpapers/macos-tahoe.jpg")' }}
+                    >
+                      <div className="flex h-full w-16 shrink-0 flex-col gap-1.5 rounded-lg border border-white/65 bg-white/42 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-md">
+                        <div className="h-2.5 w-full rounded-full bg-white/95 shadow-2xs" />
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-1 rounded bg-white/55 px-0.5 py-0.5">
+                            <span className="size-2 shrink-0 rounded-[3px] bg-gradient-to-b from-[#3395ff] to-[#0071e3]" />
+                            <span className="h-1 flex-1 rounded-full bg-[#0d1f30]/75" />
+                          </div>
+                          <div className="flex items-center gap-1 px-0.5">
+                            <span className="size-2 shrink-0 rounded-[3px] bg-gradient-to-b from-[#5ce077] to-[#26b847]" />
+                            <span className="h-1 flex-1 rounded-full bg-[#0d1f30]/55" />
+                          </div>
+                          <div className="flex items-center gap-1 px-0.5">
+                            <span className="size-2 shrink-0 rounded-[3px] bg-gradient-to-b from-[#ffab40] to-[#ff7a00]" />
+                            <span className="h-1 w-7 rounded-full bg-[#0d1f30]/55" />
+                          </div>
+                          <div className="flex items-center gap-1 px-0.5">
+                            <span className="size-2 shrink-0 rounded-[3px] bg-gradient-to-b from-[#a77dff] to-[#6e4aff]" />
+                            <span className="h-1 w-6 rounded-full bg-[#0d1f30]/55" />
                           </div>
                         </div>
-                        <div className="rounded-xl border border-black/8 bg-white/95 p-2 shadow-2xs flex flex-col justify-between">
-                          <span className="self-end rounded-full bg-[#007aff] px-1.5 py-0.5 text-[7px] font-bold text-white leading-none">
-                            iOS
-                          </span>
-                          <div className="space-y-1">
-                            <div className="h-1.5 w-11 rounded-full bg-black/75" />
-                            <div className="h-1.5 w-9 rounded-full bg-black/25" />
+                      </div>
+                      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                        <div className="flex items-center justify-end gap-1 rounded-full border border-white/60 bg-white/35 px-1.5 py-0.5 backdrop-blur-md">
+                          <span className="size-1.5 rounded-full bg-[#34c759]" />
+                          <span className="h-1 w-6 rounded-full bg-[#0d1f30]/60" />
+                        </div>
+                        <div className="flex flex-1 flex-col justify-between rounded-lg border border-white/60 bg-[#dbeeff]/52 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-md">
+                          <div className="grid grid-cols-2 gap-1">
+                            <div className="rounded-md bg-[#486884]/45 p-1 backdrop-blur-sm">
+                              <div className="mb-0.5 h-1 w-6 rounded-full bg-white/90" />
+                              <div className="h-1 w-4 rounded-full bg-white/55" />
+                            </div>
+                            <div className="rounded-md bg-[#486884]/45 p-1 backdrop-blur-sm">
+                              <div className="mb-0.5 h-1 w-5 rounded-full bg-white/90" />
+                              <div className="h-1 w-6 rounded-full bg-white/55" />
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-between pt-1">
+                            <span className="h-2.5 w-6 rounded-full bg-[#34c759] p-0.5 flex items-center justify-end">
+                              <span className="size-1.5 rounded-full bg-white" />
+                            </span>
+                            <span className="rounded-full bg-gradient-to-b from-[#2f8fff] to-[#0066ff] px-2 py-0.5 text-[7px] font-bold leading-none text-white shadow-[0_1px_4px_rgba(0,113,227,0.5),inset_0_1px_0_rgba(255,255,255,0.45)]">
+                              OK
+                            </span>
                           </div>
                         </div>
                       </div>

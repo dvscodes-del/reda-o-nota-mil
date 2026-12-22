@@ -871,7 +871,7 @@ export function EssayApp() {
   }, [mobileOpen]);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="app-shell-root min-h-screen bg-background text-foreground">
       {mobileOpen && (
         <button
           type="button"
@@ -880,7 +880,7 @@ export function EssayApp() {
           className="fixed inset-0 z-[65] bg-black/60 backdrop-blur-xs lg:hidden"
         />
       )}
-      <aside className={`fixed inset-y-0 left-0 z-[70] w-68 border-r border-sidebar-border bg-sidebar shadow-2xl lg:shadow-none p-4 lg:px-4 lg:py-5 transition-transform duration-300 lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
+      <aside className={`app-sidebar fixed inset-y-0 left-0 z-[70] w-68 border-r border-sidebar-border bg-sidebar shadow-2xl lg:shadow-none p-4 lg:px-4 lg:py-5 transition-transform duration-300 lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="flex h-full flex-col">
           {/* Logo & Marca Aprova Red */}
           <div className="mb-5 flex items-center justify-between px-1">
@@ -929,16 +929,19 @@ export function EssayApp() {
                     <button
                       key={item.id}
                       type="button"
+                      data-active={isActive ? "true" : "false"}
                       onClick={() => goTo(item.id)}
-                      className={`btn-tactile group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition-colors duration-100 ${isActive
+                      className={`app-nav-item btn-tactile group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition-colors duration-100 ${isActive
                           ? "bg-accent/95 text-accent-foreground font-semibold ring-1 ring-border/75 shadow-2xs"
                           : "text-muted-foreground font-medium hover:bg-secondary/75 hover:text-foreground"
                         }`}
                     >
                       {isActive && (
-                        <span className="animate-pop-in absolute left-1 top-2 bottom-2 w-1 rounded-full bg-primary" />
+                        <span className="app-nav-indicator animate-pop-in absolute left-1 top-2 bottom-2 w-1 rounded-full bg-primary" />
                       )}
-                      <item.icon className={`size-4 shrink-0 transition-transform duration-100 ${isActive ? "text-primary scale-105" : "text-muted-foreground group-hover:text-foreground group-hover:scale-105"}`} />
+                      <span className="app-nav-icon-wrap inline-grid shrink-0 place-items-center" data-nav-id={item.id}>
+                        <item.icon className={`size-4 shrink-0 transition-transform duration-100 ${isActive ? "text-primary scale-105" : "text-muted-foreground group-hover:text-foreground group-hover:scale-105"}`} />
+                      </span>
                       <span>{item.label}</span>
                     </button>
                   );
@@ -958,16 +961,19 @@ export function EssayApp() {
                     <button
                       key={item.id}
                       type="button"
+                      data-active={isActive ? "true" : "false"}
                       onClick={() => goTo(item.id)}
-                      className={`btn-tactile group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition-colors duration-100 ${isActive
+                      className={`app-nav-item btn-tactile group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition-colors duration-100 ${isActive
                           ? "bg-accent/95 text-accent-foreground font-semibold ring-1 ring-border/75 shadow-2xs"
                           : "text-muted-foreground font-medium hover:bg-secondary/75 hover:text-foreground"
                         }`}
                     >
                       {isActive && (
-                        <span className="animate-pop-in absolute left-1 top-2 bottom-2 w-1 rounded-full bg-primary" />
+                        <span className="app-nav-indicator animate-pop-in absolute left-1 top-2 bottom-2 w-1 rounded-full bg-primary" />
                       )}
-                      <item.icon className={`size-4 shrink-0 transition-transform duration-100 ${isActive ? "text-primary scale-105" : "text-muted-foreground group-hover:text-foreground group-hover:scale-105"}`} />
+                      <span className="app-nav-icon-wrap inline-grid shrink-0 place-items-center" data-nav-id={item.id}>
+                        <item.icon className={`size-4 shrink-0 transition-transform duration-100 ${isActive ? "text-primary scale-105" : "text-muted-foreground group-hover:text-foreground group-hover:scale-105"}`} />
+                      </span>
                       <span>{item.label}</span>
                     </button>
                   );
@@ -1066,8 +1072,8 @@ export function EssayApp() {
         </div>
       </aside>
 
-      <main className="lg:ml-68">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border/70 bg-background/85 px-4 backdrop-blur-xl md:px-8">
+      <main className="app-main lg:ml-68">
+        <header className="app-header sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border/70 bg-background/85 px-4 backdrop-blur-xl md:px-8">
           <div className="flex items-center gap-3 min-w-0">
             <Button variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={() => setMobileOpen(true)} aria-label="Abrir menu">
               <Menu className="size-5" />
