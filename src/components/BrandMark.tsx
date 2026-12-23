@@ -78,7 +78,7 @@ export function BrandMark({
   };
 
   return (
-    <span className={cn("group inline-flex items-center gap-2.5 text-left", className)}>
+    <span className={cn("group inline-flex shrink-0 items-center gap-2 text-left whitespace-nowrap sm:gap-2.5", className)}>
       <BrandLogoIcon
         className={cn(
           iconSizes[size],
@@ -86,10 +86,10 @@ export function BrandMark({
         )}
         inverted={isLight}
       />
-      <span className="flex flex-col">
+      <span className="flex flex-col whitespace-nowrap">
         <span
           className={cn(
-            "font-heading font-extrabold leading-none tracking-[-0.03em]",
+            "font-heading font-extrabold leading-none tracking-[-0.03em] whitespace-nowrap",
             titleSizes[size],
             isLight ? "text-white" : "text-foreground"
           )}

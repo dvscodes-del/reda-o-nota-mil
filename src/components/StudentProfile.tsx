@@ -483,7 +483,7 @@ export function StudentProfile({
       <div
         className={`dashboard-hero-banner animate-card-rise relative z-0 mb-8 overflow-hidden rounded-3xl border p-6 md:p-9 text-white ${
           isIosTheme
-            ? "border-white/50 shadow-[0_24px_52px_-20px_rgba(0,82,180,0.42)] backdrop-blur-2xl"
+            ? "border-white/50 shadow-[0_20px_44px_-20px_rgba(0,82,180,0.40)]"
             : "border-white/10 bg-gradient-to-br from-[#18181b] via-[#111113] to-[#09090b] shadow-lg shadow-black/20"
         }`}
         style={
@@ -491,14 +491,14 @@ export function StudentProfile({
             ? {
                 backgroundColor: "#0071e3",
                 backgroundImage:
-                  "radial-gradient(110% 130% at 92% 6%, rgba(164, 214, 255, 0.44) 0%, transparent 52%), radial-gradient(85% 120% at 8% 96%, rgba(152, 146, 255, 0.38) 0%, transparent 56%), linear-gradient(135deg, rgba(0, 113, 227, 0.92) 0%, rgba(32, 122, 244, 0.86) 46%, rgba(88, 86, 214, 0.90) 100%)",
+                  "radial-gradient(110% 130% at 92% 6%, rgba(164, 214, 255, 0.44) 0%, transparent 52%), radial-gradient(85% 120% at 8% 96%, rgba(152, 146, 255, 0.38) 0%, transparent 56%), linear-gradient(135deg, rgba(0, 113, 227, 0.94) 0%, rgba(32, 122, 244, 0.89) 46%, rgba(88, 86, 214, 0.92) 100%)",
               }
             : undefined
         }
       >
         <div className="pointer-events-none absolute inset-0 editorial-dots opacity-45" />
         <div
-          className="animate-hero-float pointer-events-none absolute -top-20 -right-16 size-64 rounded-full opacity-25 blur-3xl"
+          className="pointer-events-none absolute -top-20 -right-16 size-64 rounded-full opacity-25"
           style={{
             background: isIosTheme
               ? "radial-gradient(circle, rgba(255,255,255,0.68) 0%, transparent 70%)"

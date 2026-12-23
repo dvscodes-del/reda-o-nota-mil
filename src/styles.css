@@ -178,7 +178,23 @@
   --sidebar-ring: #0071e3;
 }
 
+html.theme-ios {
+  background-color: #dce4ee;
+}
+
 .theme-ios body {
+  position: relative;
+  background: transparent;
+  color: #1d1d1f;
+}
+
+/* Camada fixa em GPU: evita o repaint brutal de background-attachment: fixed no PC e celular */
+html.theme-ios body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-color: #dce4ee;
   background-image:
     linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(235, 240, 248, 0.24) 100%),
@@ -186,29 +202,24 @@
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  background-attachment: fixed;
-  color: #1d1d1f;
+  transform: translateZ(0);
 }
 
 .theme-ios .app-shell-root {
   background: transparent !important;
 }
 
-/* Barra lateral flutuante em vidro pérola fosco */
+/* Barra lateral: opaca suave no celular (0 lag) e vidro leve no desktop */
 .theme-ios .app-sidebar {
   background: linear-gradient(
     168deg,
-    rgba(255, 255, 255, 0.78) 0%,
-    rgba(246, 248, 252, 0.66) 58%,
-    rgba(242, 246, 252, 0.68) 100%
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(246, 248, 252, 0.94) 100%
   ) !important;
-  -webkit-backdrop-filter: saturate(200%) blur(36px);
-  backdrop-filter: saturate(200%) blur(36px);
   border: 1px solid rgba(255, 255, 255, 0.88) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.45),
-    0 24px 60px -20px rgba(15, 23, 42, 0.20);
+    0 18px 42px -18px rgba(15, 23, 42, 0.22);
 }
 
 @media (min-width: 1024px) {
@@ -218,6 +229,13 @@
     bottom: 14px;
     width: 266px;
     border-radius: 26px;
+    background: linear-gradient(
+      168deg,
+      rgba(255, 255, 255, 0.82) 0%,
+      rgba(246, 248, 252, 0.74) 100%
+    ) !important;
+    -webkit-backdrop-filter: saturate(135%) blur(14px);
+    backdrop-filter: saturate(135%) blur(14px);
   }
 
   .theme-ios .app-main {
@@ -230,22 +248,23 @@
     border-radius: 9999px;
     height: 54px;
     border: 1px solid rgba(255, 255, 255, 0.86) !important;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.82) 0%,
+      rgba(246, 248, 252, 0.72) 100%
+    ) !important;
+    -webkit-backdrop-filter: saturate(135%) blur(14px);
+    backdrop-filter: saturate(135%) blur(14px);
   }
 }
 
-/* Barra superior flutuante translúcida estilo Menu Bar macOS */
+/* Barra superior flutuante: leve no celular (sem blur pesado) */
 .theme-ios .app-header {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.76) 0%,
-    rgba(246, 248, 252, 0.64) 100%
-  ) !important;
-  -webkit-backdrop-filter: saturate(200%) blur(32px);
-  backdrop-filter: saturate(200%) blur(32px);
-  border-bottom-color: rgba(255, 255, 255, 0.80) !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-bottom-color: rgba(29, 29, 31, 0.08) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.94),
-    0 12px 32px -16px rgba(15, 23, 42, 0.16);
+    0 8px 24px -16px rgba(15, 23, 42, 0.14);
 }
 
 /* Item ativo da barra lateral: cápsula Apple Blue + vidro pérola */
@@ -317,52 +336,58 @@
   background: linear-gradient(180deg, #ff6482 0%, #d9264c 100%);
 }
 
-/* Painéis e cards translúcidos em vidro pérola limpo */
+/* Cards em pérola fosco leve (sem backdrop-filter em massa para 60/120fps no PC e celular) */
 .theme-ios .bg-card {
   background: linear-gradient(
     160deg,
-    rgba(255, 255, 255, 0.80) 0%,
-    rgba(247, 249, 253, 0.68) 100%
+    rgba(255, 255, 255, 0.90) 0%,
+    rgba(246, 248, 253, 0.84) 100%
   ) !important;
-  -webkit-backdrop-filter: saturate(190%) blur(28px);
-  backdrop-filter: saturate(190%) blur(28px);
-  border-color: rgba(255, 255, 255, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.92) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.94),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.40),
-    0 16px 40px -22px rgba(15, 23, 42, 0.16);
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 12px 28px -18px rgba(15, 23, 42, 0.14);
 }
 
 .theme-ios .bg-popover,
 .theme-ios [role="dialog"] {
   background: linear-gradient(
     162deg,
-    rgba(252, 253, 255, 0.92) 0%,
-    rgba(245, 248, 253, 0.86) 100%
+    rgba(252, 253, 255, 0.96) 0%,
+    rgba(245, 248, 253, 0.94) 100%
   ) !important;
-  -webkit-backdrop-filter: saturate(200%) blur(40px);
-  backdrop-filter: saturate(200%) blur(40px);
-  border: 1px solid rgba(255, 255, 255, 0.90) !important;
+  border: 1px solid rgba(255, 255, 255, 0.92) !important;
   box-shadow:
     inset 0 1px 0 #ffffff,
-    0 28px 64px -20px rgba(15, 23, 42, 0.24);
+    0 24px 56px -20px rgba(15, 23, 42, 0.24);
 }
 
-/* Banner "Tema do dia" no Dashboard e Perfil — vidro Apple Blue / Índigo luminoso */
+@media (min-width: 1024px) {
+  .theme-ios .bg-popover,
+  .theme-ios [role="dialog"] {
+    background: linear-gradient(
+      162deg,
+      rgba(252, 253, 255, 0.90) 0%,
+      rgba(245, 248, 253, 0.84) 100%
+    ) !important;
+    -webkit-backdrop-filter: saturate(135%) blur(16px);
+    backdrop-filter: saturate(135%) blur(16px);
+  }
+}
+
+/* Banner "Tema do dia" no Dashboard e Perfil — vidro Apple Blue / Índigo luminoso (sem blur redundante) */
 html.theme-ios .dashboard-hero-banner,
 html[data-theme="ios"] .dashboard-hero-banner {
   background-color: #0071e3 !important;
   background-image:
     radial-gradient(110% 130% at 92% 6%, rgba(164, 214, 255, 0.44) 0%, transparent 52%),
     radial-gradient(85% 120% at 8% 96%, rgba(152, 146, 255, 0.36) 0%, transparent 56%),
-    linear-gradient(135deg, rgba(0, 113, 227, 0.92) 0%, rgba(32, 122, 244, 0.86) 46%, rgba(88, 86, 214, 0.90) 100%) !important;
-  -webkit-backdrop-filter: saturate(190%) blur(28px);
-  backdrop-filter: saturate(190%) blur(28px);
+    linear-gradient(135deg, rgba(0, 113, 227, 0.94) 0%, rgba(32, 122, 244, 0.89) 46%, rgba(88, 86, 214, 0.92) 100%) !important;
   border: 1px solid rgba(255, 255, 255, 0.48) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.58),
     inset 0 -1px 0 rgba(255, 255, 255, 0.16),
-    0 24px 52px -20px rgba(0, 82, 180, 0.42) !important;
+    0 20px 44px -20px rgba(0, 82, 180, 0.40) !important;
 }
 
 html.theme-ios .dashboard-hero-cta,
@@ -602,18 +627,14 @@ html.theme-transitioning-ios *,
 html.theme-transitioning-ios *::before,
 html.theme-transitioning-ios *::after {
   transition:
-    background-color 540ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 540ms cubic-bezier(0.16, 1, 0.3, 1),
-    color 420ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 540ms cubic-bezier(0.16, 1, 0.3, 1),
-    backdrop-filter 540ms cubic-bezier(0.16, 1, 0.3, 1),
-    -webkit-backdrop-filter 540ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 540ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+    background-color 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 260ms cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 /* ============================================================
    Sistema de Movimento Exclusivo Apple Glass (macOS / iOS)
-   Curvas fluidas ProMotion: foco óptico, molas táteis e Dock.
+   Apenas transform + opacity em GPU (60/120fps sem blur pesado).
    ============================================================ */
 
 .theme-ios {
@@ -625,54 +646,40 @@ html.theme-transitioning-ios *::after {
 @keyframes iosViewEnter {
   0% {
     opacity: 0;
-    transform: translateY(12px) scale(0.976);
-    filter: blur(10px) saturate(1.12);
-  }
-  58% {
-    opacity: 1;
-    filter: blur(1.5px) saturate(1.03);
+    transform: translate3d(0, 10px, 0) scale(0.985);
   }
   100% {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 }
 
 @keyframes iosCardRise {
   0% {
     opacity: 0;
-    transform: translateY(14px) scale(0.968);
-    filter: blur(6px);
-  }
-  65% {
-    opacity: 1;
-    filter: blur(0.6px);
+    transform: translate3d(0, 10px, 0) scale(0.985);
   }
   100% {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 }
 
 @keyframes iosTabIn {
   0% {
     opacity: 0;
-    transform: translateX(10px) scale(0.985);
-    filter: blur(6px);
+    transform: translate3d(8px, 0, 0);
   }
   100% {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 }
 
 @keyframes iosNavPillPop {
   0% {
-    transform: scale(0.95);
-    opacity: 0.72;
+    transform: scale(0.96);
+    opacity: 0.78;
   }
   100% {
     transform: none;
@@ -683,27 +690,32 @@ html.theme-transitioning-ios *::after {
 @keyframes iosSheetIn {
   0% {
     opacity: 0;
-    scale: 0.94;
-    filter: blur(10px);
+    scale: 0.96;
   }
   100% {
     opacity: 1;
     scale: 1;
-    filter: none;
   }
 }
 
 .theme-ios .animate-view-enter {
-  animation: iosViewEnter 440ms var(--apple-spring) both;
+  animation: iosViewEnter 260ms var(--apple-spring) both;
 }
 
 .theme-ios .animate-card-rise {
-  animation: iosCardRise 460ms var(--apple-spring) both;
-  animation-delay: calc(var(--stagger, 0) * 38ms);
+  animation: iosCardRise 280ms var(--apple-spring) both;
+  animation-delay: min(calc(var(--stagger, 0) * 20ms), 120ms);
+}
+
+@media (max-width: 767px) {
+  .theme-ios .animate-card-rise {
+    animation-duration: 180ms;
+    animation-delay: 0ms;
+  }
 }
 
 .theme-ios .animate-tab-in {
-  animation: iosTabIn 360ms var(--apple-sheet) both;
+  animation: iosTabIn 220ms var(--apple-sheet) both;
 }
 
 .theme-ios .app-nav-item {

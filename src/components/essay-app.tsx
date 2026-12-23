@@ -877,32 +877,37 @@ export function EssayApp() {
           type="button"
           aria-label="Fechar menu"
           onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 z-[65] bg-black/60 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-[65] bg-black/45 lg:hidden"
         />
       )}
-      <aside className={`app-sidebar fixed inset-y-0 left-0 z-[70] w-68 border-r border-sidebar-border bg-sidebar shadow-2xl lg:shadow-none p-4 lg:px-4 lg:py-5 transition-transform duration-300 lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
+      <aside className={`app-sidebar fixed inset-y-0 left-0 z-[70] w-[272px] max-w-[82vw] overflow-hidden border-r border-sidebar-border bg-sidebar shadow-2xl lg:shadow-none p-3.5 lg:w-68 lg:max-w-none lg:px-4 lg:py-5 transition-transform duration-200 ease-out lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="flex h-full flex-col">
           {/* Logo & Marca Aprova Red */}
-          <div className="mb-5 flex items-center justify-between px-1">
+          <div className="mb-3.5 flex items-center justify-between px-1 lg:mb-5">
             <button
               type="button"
               onClick={() => goTo("dashboard")}
               className="group text-left transition-opacity hover:opacity-90"
               aria-label="Ir para o início do Aprova Red"
             >
-              <BrandMark size="md" subtitle="Redação ENEM" />
+              <span className="lg:hidden">
+                <BrandMark size="sm" subtitle={null} />
+              </span>
+              <span className="hidden lg:inline-flex">
+                <BrandMark size="md" subtitle="Redação ENEM" />
+              </span>
             </button>
-            <Button variant="ghost" size="icon" className="lg:hidden rounded-lg" onClick={() => setMobileOpen(false)} aria-label="Fechar menu">
-              <X className="size-5" />
+            <Button variant="ghost" size="icon" className="lg:hidden size-8 rounded-lg shrink-0" onClick={() => setMobileOpen(false)} aria-label="Fechar menu">
+              <X className="size-4.5" />
             </Button>
           </div>
 
           {/* Ação Principal: Laboratório */}
-          <div className="mb-5">
+          <div className="mb-3.5 lg:mb-5">
             <button
               type="button"
               onClick={() => goTo("laboratorio")}
-              className={`group flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-150 ${section === "laboratorio"
+              className={`group flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors duration-150 ${section === "laboratorio"
                   ? "bg-primary text-primary-foreground shadow-md shadow-primary/25"
                   : "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm shadow-primary/20"
                 }`}
@@ -915,23 +920,26 @@ export function EssayApp() {
             </button>
           </div>
 
-          {/* Navegação Principal em Categorias */}
-          <div className="flex-1 space-y-5 overflow-y-auto pr-1 -mr-1">
+          {/* Navegação Principal em Categorias (simplificada no celular) */}
+          <div className="flex-1 space-y-3.5 lg:space-y-5 overflow-y-auto pr-1 -mr-1">
             {/* Seção Principal */}
             <div>
-              <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.09em] text-muted-foreground/65">
+              <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-muted-foreground/65 lg:pb-1.5">
                 Menu
               </p>
               <nav className="space-y-0.5" aria-label="Navegação principal">
                 {mainNavItems.map((item) => {
                   const isActive = section === item.id;
+                  const hideOnMobile = item.id === "notificacoes" || item.id === "configuracoes";
                   return (
                     <button
                       key={item.id}
                       type="button"
                       data-active={isActive ? "true" : "false"}
                       onClick={() => goTo(item.id)}
-                      className={`app-nav-item btn-tactile group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition-colors duration-100 ${isActive
+                      className={`app-nav-item btn-tactile group relative w-full items-center gap-3 rounded-xl px-3 py-2 lg:py-2.5 text-[13.5px] transition-colors duration-100 ${
+                        hideOnMobile ? "hidden lg:flex" : "flex"
+                      } ${isActive
                           ? "bg-accent/95 text-accent-foreground font-semibold ring-1 ring-border/75 shadow-2xs"
                           : "text-muted-foreground font-medium hover:bg-secondary/75 hover:text-foreground"
                         }`}
@@ -942,7 +950,7 @@ export function EssayApp() {
                       <span className="app-nav-icon-wrap inline-grid shrink-0 place-items-center" data-nav-id={item.id}>
                         <item.icon className={`size-4 shrink-0 transition-transform duration-100 ${isActive ? "text-primary scale-105" : "text-muted-foreground group-hover:text-foreground group-hover:scale-105"}`} />
                       </span>
-                      <span>{item.label}</span>
+                      <span className="truncate">{item.label}</span>
                     </button>
                   );
                 })}
@@ -951,7 +959,7 @@ export function EssayApp() {
 
             {/* Seção de Estudo & Prática */}
             <div>
-              <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.09em] text-muted-foreground/65">
+              <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-muted-foreground/65 lg:pb-1.5">
                 Estudos
               </p>
               <nav className="space-y-0.5" aria-label="Navegação de estudos">
@@ -963,7 +971,7 @@ export function EssayApp() {
                       type="button"
                       data-active={isActive ? "true" : "false"}
                       onClick={() => goTo(item.id)}
-                      className={`app-nav-item btn-tactile group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition-colors duration-100 ${isActive
+                      className={`app-nav-item btn-tactile group relative flex w-full items-center gap-3 rounded-xl px-3 py-2 lg:py-2.5 text-[13.5px] transition-colors duration-100 ${isActive
                           ? "bg-accent/95 text-accent-foreground font-semibold ring-1 ring-border/75 shadow-2xs"
                           : "text-muted-foreground font-medium hover:bg-secondary/75 hover:text-foreground"
                         }`}
@@ -974,15 +982,15 @@ export function EssayApp() {
                       <span className="app-nav-icon-wrap inline-grid shrink-0 place-items-center" data-nav-id={item.id}>
                         <item.icon className={`size-4 shrink-0 transition-transform duration-100 ${isActive ? "text-primary scale-105" : "text-muted-foreground group-hover:text-foreground group-hover:scale-105"}`} />
                       </span>
-                      <span>{item.label}</span>
+                      <span className="truncate">{item.label}</span>
                     </button>
                   );
                 })}
               </nav>
             </div>
 
-            {/* Atalhos Rápidos Compactos (Chat e Notificações) */}
-            <div className="rounded-2xl border border-border/70 bg-secondary/40 p-2.5">
+            {/* Atalhos Rápidos Compactos (Chat e Notificações) — apenas desktop */}
+            <div className="hidden lg:block rounded-2xl border border-border/70 bg-secondary/40 p-2.5">
               <div className="mb-2 flex items-center justify-between px-1">
                 <span className="text-[11px] font-semibold text-muted-foreground">
                   Comunidade
@@ -1039,10 +1047,10 @@ export function EssayApp() {
           </div>
 
           {/* Rodapé: Sequência & Logout */}
-          <div className="mt-4 pt-3 border-t border-border/70 space-y-2">
-            <div className="rounded-2xl border border-border/75 bg-secondary/35 p-3.5 transition-colors hover:border-border">
-              <div className="mb-2.5 flex items-center justify-between">
-                <div className="flex items-center gap-2.5 text-xs font-semibold text-foreground">
+          <div className="mt-2.5 pt-2.5 lg:mt-4 lg:pt-3 border-t border-border/70 space-y-1.5 lg:space-y-2">
+            <div className="rounded-2xl border border-border/75 bg-secondary/35 p-2.5 lg:p-3.5 transition-colors hover:border-border">
+              <div className="flex items-center justify-between lg:mb-2.5">
+                <div className="flex items-center gap-2 text-xs font-semibold text-foreground lg:gap-2.5">
                   <InteractiveFlame size="sm" active={streakDays > 0} animated />
                   <span className="tabular-nums">{streakDays} {streakDays === 1 ? "dia" : "dias"}</span>
                   <span className="text-muted-foreground font-normal">seguidos</span>
@@ -1053,8 +1061,8 @@ export function EssayApp() {
                   </span>
                 )}
               </div>
-              <Progress value={streakDays > 0 ? Math.min(100, streakDays * 20) : 0} className="h-1 bg-background" />
-              <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
+              <Progress value={streakDays > 0 ? Math.min(100, streakDays * 20) : 0} className="hidden lg:block h-1 bg-background" />
+              <p className="hidden lg:block mt-2 text-[11px] leading-snug text-muted-foreground">
                 {streakDays > 0
                   ? "Ótimo ritmo. Mantenha sua constância semanal."
                   : "Escreva hoje no laboratório para iniciar sua sequência."}
@@ -1073,12 +1081,12 @@ export function EssayApp() {
       </aside>
 
       <main className="app-main lg:ml-68">
-        <header className="app-header sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border/70 bg-background/85 px-4 backdrop-blur-xl md:px-8">
-          <div className="flex items-center gap-3 min-w-0">
-            <Button variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={() => setMobileOpen(true)} aria-label="Abrir menu">
+        <header className="app-header sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-border/70 bg-background/95 px-3 md:h-16 md:px-6 lg:bg-background/85 lg:backdrop-blur-md lg:px-8">
+          <div className="flex items-center gap-2 min-w-0 shrink-0 sm:gap-3">
+            <Button variant="ghost" size="icon" className="lg:hidden size-9 shrink-0 rounded-xl" onClick={() => setMobileOpen(true)} aria-label="Abrir menu">
               <Menu className="size-5" />
             </Button>
-            <div className="lg:hidden">
+            <div className="lg:hidden shrink-0">
               <BrandMark size="sm" subtitle={null} />
             </div>
             <div key={section} className="animate-tab-in hidden lg:flex items-center gap-2 text-sm min-w-0">
@@ -1094,7 +1102,7 @@ export function EssayApp() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="flex items-center gap-1 sm:gap-2 lg:gap-2.5 shrink-0">
             {section !== "laboratorio" && (
               <Button
                 onClick={() => goTo("laboratorio")}
@@ -1106,13 +1114,13 @@ export function EssayApp() {
               </Button>
             )}
 
-            <ThemeQuickToggle />
+            <ThemeQuickToggle className="hidden sm:inline-flex" />
 
             <Button
               variant="ghost"
               size="icon"
               onClick={() => goTo("configuracoes")}
-              className={`group relative size-9 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors ${section === "configuracoes" ? "bg-accent text-primary" : ""
+              className={`group relative size-9 shrink-0 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors ${section === "configuracoes" ? "bg-accent text-primary" : ""
                 }`}
               title="Configurações"
               aria-label="Abrir configurações"
@@ -1124,14 +1132,14 @@ export function EssayApp() {
               variant="ghost"
               size="icon"
               onClick={() => goTo("mensagens")}
-              className={`relative size-9 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors ${section === "mensagens" ? "bg-accent text-primary" : ""
+              className={`hidden sm:inline-flex relative size-9 shrink-0 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors ${section === "mensagens" ? "bg-accent text-primary" : ""
                 }`}
               title="Mensagens"
               aria-label="Abrir mensagens"
             >
               <MessageCircle className="size-4" />
               {unreadMessagesCount > 0 && (
-                <span className="animate-pop-in tabular-nums absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground shadow-xs">
+                <span className="animate-pop-in tabular-nums absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground shadow-xs">
                   {unreadMessagesCount > 9 ? "9+" : unreadMessagesCount}
                 </span>
               )}
@@ -1141,14 +1149,14 @@ export function EssayApp() {
               variant="ghost"
               size="icon"
               onClick={() => goTo("notificacoes")}
-              className={`relative size-9 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors ${section === "notificacoes" ? "bg-accent text-primary" : ""
+              className={`relative size-9 shrink-0 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors ${section === "notificacoes" ? "bg-accent text-primary" : ""
                 }`}
               title="Notificações"
               aria-label="Abrir notificações"
             >
               <Bell className="size-4" />
               {unreadNotifsCount > 0 && (
-                <span className="animate-pop-in tabular-nums absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground shadow-xs">
+                <span className="animate-pop-in tabular-nums absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground shadow-xs">
                   {unreadNotifsCount > 9 ? "9+" : unreadNotifsCount}
                 </span>
               )}
@@ -1159,7 +1167,7 @@ export function EssayApp() {
             <button
               type="button"
               onClick={() => { setProfileTarget(null); goTo("perfil"); }}
-              className="flex items-center gap-2.5 rounded-xl p-1 pr-2 hover:bg-secondary transition-colors text-left"
+              className="flex shrink-0 items-center gap-2.5 rounded-xl p-0.5 sm:p-1 sm:pr-2 hover:bg-secondary transition-colors text-left"
               aria-label="Ir para meu perfil"
               title="Meu perfil"
             >
@@ -1174,7 +1182,7 @@ export function EssayApp() {
               <SafeAvatar
                 src={preferences?.avatar_url}
                 name={preferences?.full_name || user?.email || "A"}
-                className="grid size-9 place-items-center rounded-full bg-accent text-primary text-xs font-bold ring-1 ring-primary/15 overflow-hidden"
+                className="grid size-8 sm:size-9 place-items-center rounded-full bg-accent text-primary text-xs font-bold ring-1 ring-primary/15 overflow-hidden"
               />
             </button>
           </div>
@@ -1626,7 +1634,7 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
       <section
         className={`dashboard-hero-banner animate-card-rise relative overflow-hidden rounded-3xl border text-white p-6 sm:p-8 md:p-9 transition-shadow duration-300 ${
           isIosTheme
-            ? "border-white/50 shadow-[0_24px_52px_-20px_rgba(0,82,180,0.42)] hover:shadow-[0_28px_60px_-20px_rgba(0,82,180,0.52)] backdrop-blur-2xl"
+            ? "border-white/50 shadow-[0_20px_44px_-20px_rgba(0,82,180,0.40)]"
             : "border-white/10 bg-gradient-to-br from-[#18181b] via-[#111113] to-[#09090b] shadow-lg shadow-black/20 hover:shadow-xl hover:shadow-black/30"
         }`}
         style={
@@ -1634,14 +1642,14 @@ function Dashboard({ goTo }: { goTo: (section: Section) => void }) {
             ? {
                 backgroundColor: "#0071e3",
                 backgroundImage:
-                  "radial-gradient(110% 130% at 92% 6%, rgba(164, 214, 255, 0.44) 0%, transparent 52%), radial-gradient(85% 120% at 8% 96%, rgba(152, 146, 255, 0.38) 0%, transparent 56%), linear-gradient(135deg, rgba(0, 113, 227, 0.92) 0%, rgba(32, 122, 244, 0.86) 46%, rgba(88, 86, 214, 0.90) 100%)",
+                  "radial-gradient(110% 130% at 92% 6%, rgba(164, 214, 255, 0.44) 0%, transparent 52%), radial-gradient(85% 120% at 8% 96%, rgba(152, 146, 255, 0.38) 0%, transparent 56%), linear-gradient(135deg, rgba(0, 113, 227, 0.94) 0%, rgba(32, 122, 244, 0.89) 46%, rgba(88, 86, 214, 0.92) 100%)",
               }
             : undefined
         }
       >
         <div className="pointer-events-none absolute inset-0 editorial-dots opacity-45" />
         <div
-          className="animate-hero-float pointer-events-none absolute -top-20 -right-20 size-72 rounded-full opacity-25 blur-3xl"
+          className="pointer-events-none absolute -top-20 -right-20 size-72 rounded-full opacity-25"
           style={{
             background: isIosTheme
               ? "radial-gradient(circle, rgba(255,255,255,0.68) 0%, transparent 70%)"
@@ -3554,7 +3562,7 @@ function Repertory({
                       loading="lazy"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-                    <span className="absolute top-1.5 left-1.5 rounded-md bg-black/60 backdrop-blur-xs px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    <span className="absolute top-1.5 left-1.5 rounded-md bg-black/68 px-1.5 py-0.5 text-[10px] font-bold text-white">
                       Dia {theme.day}
                     </span>
                     {theme.hot && (
@@ -4424,7 +4432,7 @@ function Repertory({
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
                 <div className="absolute top-3 left-3">
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-black/60 backdrop-blur-md px-2.5 py-1 text-xs font-bold text-white border border-white/20 shadow-xs">
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-black/68 px-2.5 py-1 text-xs font-bold text-white border border-white/20 shadow-xs">
                     <CategoryIcon className="size-3 text-primary" />
                     {item.category}
                   </span>
@@ -7390,7 +7398,7 @@ function TrainingSection({ goTo }: { goTo: (section: Section) => void }) {
                           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
-                        <span className="absolute left-3 top-3 rounded-full bg-black/70 backdrop-blur-xs px-2.5 py-0.5 text-[10px] font-bold text-white">
+                        <span className="absolute left-3 top-3 rounded-full bg-black/72 px-2.5 py-0.5 text-[10px] font-bold text-white">
                           {catMeta?.shortLabel}
                         </span>
                         {isWatched && (

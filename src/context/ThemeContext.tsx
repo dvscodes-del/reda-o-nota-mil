@@ -229,22 +229,22 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         transition.ready
           .then(() => {
             if (isEnteringIos) {
-              // Efeito macOS/iOS Liquid Glass Wake: foco óptico, profundidade e brilho suave
+              // Efeito macOS/iOS Liquid Glass Wake (leve em GPU): foco suave, profundidade e brilho
               rootEl.animate(
                 [
                   {
                     opacity: 1,
                     transform: "scale(1)",
-                    filter: "blur(0px) saturate(1) brightness(1)",
+                    filter: "blur(0px) brightness(1)",
                   },
                   {
                     opacity: 0,
-                    transform: "scale(0.955)",
-                    filter: "blur(12px) saturate(0.84) brightness(0.95)",
+                    transform: "scale(0.968)",
+                    filter: "blur(5px) brightness(0.96)",
                   },
                 ],
                 {
-                  duration: 620,
+                  duration: 420,
                   easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                   fill: "forwards",
                   pseudoElement: "::view-transition-old(root)",
@@ -254,50 +254,50 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 [
                   {
                     opacity: 0,
-                    transform: "scale(1.055)",
-                    filter: "blur(24px) brightness(1.09) saturate(1.32)",
-                    borderRadius: "28px",
+                    transform: "scale(1.032)",
+                    filter: "blur(10px) brightness(1.05)",
+                    borderRadius: "20px",
                   },
                   {
-                    offset: 0.42,
+                    offset: 0.45,
                     opacity: 0.94,
-                    transform: "scale(1.014)",
-                    filter: "blur(7px) brightness(1.04) saturate(1.14)",
-                    borderRadius: "12px",
+                    transform: "scale(1.008)",
+                    filter: "blur(2.5px) brightness(1.02)",
+                    borderRadius: "8px",
                   },
-                  {
-                    opacity: 1,
-                    transform: "scale(1)",
-                    filter: "blur(0px) brightness(1) saturate(1)",
-                    borderRadius: "0px",
-                  },
-                ],
-                {
-                  duration: 720,
-                  easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-                  fill: "forwards",
-                  pseudoElement: "::view-transition-new(root)",
-                }
-              );
-            } else if (isExitingIos) {
-              // Saída estilo iOS/macOS Sheet Dismiss: camada de vidro dissolve para o canvas nítido
-              rootEl.animate(
-                [
                   {
                     opacity: 1,
                     transform: "scale(1)",
                     filter: "blur(0px) brightness(1)",
                     borderRadius: "0px",
                   },
+                ],
+                {
+                  duration: 480,
+                  easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+                  fill: "forwards",
+                  pseudoElement: "::view-transition-new(root)",
+                }
+              );
+            } else if (isExitingIos) {
+              // Saída estilo iOS/macOS Sheet Dismiss (leve em GPU)
+              rootEl.animate(
+                [
+                  {
+                    opacity: 1,
+                    transform: "scale(1)",
+                    filter: "blur(0px)",
+                    borderRadius: "0px",
+                  },
                   {
                     opacity: 0,
-                    transform: "scale(1.04)",
-                    filter: "blur(18px) brightness(1.05)",
-                    borderRadius: "26px",
+                    transform: "scale(1.028)",
+                    filter: "blur(8px)",
+                    borderRadius: "18px",
                   },
                 ],
                 {
-                  duration: 520,
+                  duration: 380,
                   easing: "cubic-bezier(0.32, 0.72, 0, 1)",
                   fill: "forwards",
                   pseudoElement: "::view-transition-old(root)",
@@ -306,18 +306,16 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               rootEl.animate(
                 [
                   {
-                    opacity: 0.38,
-                    transform: "scale(0.972)",
-                    filter: "blur(6px) brightness(0.96)",
+                    opacity: 0.45,
+                    transform: "scale(0.982)",
                   },
                   {
                     opacity: 1,
                     transform: "scale(1)",
-                    filter: "blur(0px) brightness(1)",
                   },
                 ],
                 {
-                  duration: 560,
+                  duration: 420,
                   easing: "cubic-bezier(0.16, 1, 0.3, 1)",
                   fill: "forwards",
                   pseudoElement: "::view-transition-new(root)",
